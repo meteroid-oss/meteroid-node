@@ -11,6 +11,21 @@ npm install @meteroid/node
 The package ships ESM and CommonJS builds and runs on Node.js 20+, Deno, Bun, browsers and edge
 runtimes: it only needs `fetch`. Every method of the API is listed in [api.md](api.md).
 
+## API v1 (this branch)
+
+This is the SDK's **v1 line**: it calls Meteroid's API v1 (`/api/v1`), is released as 0.x from the
+`v1` branch, and gets fixes only. New integrations should use the API v2 SDK, released from 1.0.0
+on `main`. Stay on 0.x by pinning it:
+
+```sh
+npm install @meteroid/node@^0.32
+```
+
+The operations API v1 alone keeps are only in this line: batch jobs, the per-owner entitlement
+writes (add-ons, plan versions, products, `PATCH`/`DELETE` of an entitlement), a plan's `PUT`,
+publish and minimum, a credit unit's prices, a customer's `PUT`, and the invoice and credit note
+downloads. API v2 covers the rest under its own model.
+
 ## Usage
 
 ```ts
