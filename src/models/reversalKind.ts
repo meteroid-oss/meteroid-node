@@ -11,17 +11,15 @@ export const ReversalKind = {
   Dispute: "DISPUTE",
   Other: "OTHER",
 } as const;
-export type ReversalKind =
-  | (typeof ReversalKind)[keyof typeof ReversalKind]
-  | (string & {});
+export type ReversalKind = (typeof ReversalKind)[keyof typeof ReversalKind];
 
 /** Converts `ReversalKind` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ReversalKindSerializer = {
   parse(json: any, path = "$"): ReversalKind {
-    return decodeString(json, path);
+    return decodeString(json, path) as ReversalKind;
   },
 
-  serialize(value: ReversalKind): any {
+  serialize(value: ReversalKind | (string & {})): any {
     return value;
   },
 };

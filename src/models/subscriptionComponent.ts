@@ -12,7 +12,7 @@ import {
 export interface SubscriptionComponent {
   fee: SubscriptionFee;
   name: string;
-  period: SubscriptionFeeBillingPeriodEnum;
+  period: SubscriptionFeeBillingPeriodEnum | (string & {});
   priceComponentId?: PriceComponentId | null | undefined;
   productId?: ProductId | null | undefined;
 }

@@ -11,7 +11,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface CustomerEvent extends CustomerEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `CustomerEvent` values from (`parse`) and to (`serialize`) their JSON form. */

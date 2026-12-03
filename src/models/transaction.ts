@@ -50,21 +50,23 @@ export interface Transaction {
    * before). Never applied to the invoice or credit: contest it with the provider.
    */
   amountReversedExcess?: number | undefined;
+  /** Set on a REFUND drawn against a finalized Refund credit note. */
   creditNoteId?: CreditNoteId | null | undefined;
   currency: string;
   error?: string | null | undefined;
   id: PaymentTransactionId;
+  /** Set on a REFUND: the settled payment the money is given back from. */
   parentTransactionId?: PaymentTransactionId | null | undefined;
   paymentMethodId?: CustomerPaymentMethodId | null | undefined;
   paymentMethodInfo?: PaymentMethodInfo | null | undefined;
-  paymentType: PaymentTypeEnum;
+  paymentType: PaymentTypeEnum | (string & {});
   processedAt?: Date | null | undefined;
   providerTransactionId?: string | null | undefined;
-  refundMode?: RefundMode | null | undefined;
-  reversalKind?: ReversalKind | null | undefined;
+  refundMode?: (RefundMode | (string & {})) | null | undefined;
+  reversalKind?: (ReversalKind | (string & {})) | null | undefined;
   /** The provider's raw cause, or what the operator typed when reversing by hand. */
   reversalReason?: string | null | undefined;
-  status: PaymentStatusEnum;
+  status: PaymentStatusEnum | (string & {});
 }
 
 /** Converts `Transaction` values from (`parse`) and to (`serialize`) their JSON form. */

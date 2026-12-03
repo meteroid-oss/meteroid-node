@@ -11,7 +11,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface AutoTopUpConsentChangedEvent extends AutoTopUpConsentChangedEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `AutoTopUpConsentChangedEvent` values from (`parse`) and to (`serialize`) their JSON form. */

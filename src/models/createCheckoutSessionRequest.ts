@@ -51,9 +51,18 @@ export interface CreateCheckoutSessionRequest {
   invoiceThreshold?: string | null | undefined;
   metadata?: unknown | undefined;
   netTerms?: number | null | undefined;
+  /**
+   * The plan option bought, by alias (e.g. `annual`, as the plan names it) or id; one the plan
+   * sells in the customer's currency, else refused with 400. Defaults to the plan's default
+   * option sold in that currency.
+   */
+  option?: string | null | undefined;
+  /** Payment methods configuration. If not specified, inherits from the invoicing entity. */
   paymentMethodsConfig?: PaymentMethodsConfig | null | undefined;
   planVersionId: PlanVersionId;
   purchaseOrder?: string | null | undefined;
+  /** One of the customer's stored resources the subscription is for; omit for the customer. */
+  resourceId?: string | null | undefined;
   /**
    * Absolute http(s) URL the customer is sent to after a successful checkout.
    * `checkout_session_id` is appended as a query parameter. Without it the customer stays on
@@ -85,9 +94,11 @@ export const CreateCheckoutSessionRequestSerializer = {
         "invoice_threshold",
         "metadata",
         "net_terms",
+        "option",
         "payment_methods_config",
         "plan_version_id",
         "purchase_order",
+        "resource_id",
         "success_url",
         "trial_duration_days",
       ]),
@@ -164,6 +175,10 @@ export const CreateCheckoutSessionRequestSerializer = {
         json["net_terms"] != null
           ? decodeInteger(json["net_terms"], path, "net_terms")
           : json["net_terms"],
+      option:
+        json["option"] != null
+          ? decodeString(json["option"], path, "option")
+          : json["option"],
       paymentMethodsConfig:
         json["payment_methods_config"] != null
           ? PaymentMethodsConfigSerializer.parse(
@@ -179,6 +194,10 @@ export const CreateCheckoutSessionRequestSerializer = {
         json["purchase_order"] != null
           ? decodeString(json["purchase_order"], path, "purchase_order")
           : json["purchase_order"],
+      resourceId:
+        json["resource_id"] != null
+          ? decodeString(json["resource_id"], path, "resource_id")
+          : json["resource_id"],
       successUrl:
         json["success_url"] != null
           ? decodeString(json["success_url"], path, "success_url")
@@ -209,9 +228,11 @@ export const CreateCheckoutSessionRequestSerializer = {
         "invoiceThreshold",
         "metadata",
         "netTerms",
+        "option",
         "paymentMethodsConfig",
         "planVersionId",
         "purchaseOrder",
+        "resourceId",
         "successUrl",
         "trialDurationDays",
       ]),
@@ -242,12 +263,14 @@ export const CreateCheckoutSessionRequestSerializer = {
       invoice_threshold: value.invoiceThreshold,
       metadata: value.metadata,
       net_terms: value.netTerms,
+      option: value.option,
       payment_methods_config:
         value.paymentMethodsConfig != null
           ? PaymentMethodsConfigSerializer.serialize(value.paymentMethodsConfig)
           : value.paymentMethodsConfig,
       plan_version_id: PlanVersionIdSerializer.serialize(value.planVersionId),
       purchase_order: value.purchaseOrder,
+      resource_id: value.resourceId,
       success_url: value.successUrl,
       trial_duration_days: value.trialDurationDays,
     };

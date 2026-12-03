@@ -2,9 +2,17 @@
 import { extraProperties } from "../json.js";
 import { decodeBoolean, decodeInteger, decodeObject, decodePath } from "../decode.js";
 import { type PlanId, PlanIdSerializer } from "./planId.js";
-
+/**
+ * The plan's trial, the same on every version: a create or replace sets it at once (a replace
+ * sent without one removes it), a read shows the plan's trial whatever version it reads.
+ */
 export interface TrialConfig {
   durationDays: number;
+  /**
+   * Nothing is billed during it: `true` for every trial written now. A trial recorded billed
+   * before reads `false`, accepted back unchanged on a replace; any other `false` is refused
+   * (`422`).
+   */
   isFree: boolean;
   trialingPlanId?: PlanId | null | undefined;
 }

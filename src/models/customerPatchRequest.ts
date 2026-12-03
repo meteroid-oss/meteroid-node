@@ -12,6 +12,10 @@ import { type Currency, CurrencySerializer } from "./currency.js";
 import { type CustomTaxRate, CustomTaxRateSerializer } from "./customTaxRate.js";
 import { type CustomerType, CustomerTypeSerializer } from "./customerType.js";
 import {
+  type ElectronicAddress,
+  ElectronicAddressSerializer,
+} from "./electronicAddress.js";
+import {
   type InvoicingEntityId,
   InvoicingEntityIdSerializer,
 } from "./invoicingEntityId.js";
@@ -34,6 +38,11 @@ export interface CustomerPatchRequest {
   customProperties?: unknown | undefined;
   customTaxes?: CustomTaxRate[] | null | undefined;
   customerType?: CustomerType | null | undefined;
+  /**
+   * BT-49 — where the buyer receives e-invoices. Omit to leave it unchanged; an empty
+   * `scheme` and `value` clear it.
+   */
+  electronicAddress?: ElectronicAddress | null | undefined;
   /** Free-text legal exemption mention surfaced on exempt invoices. */
   exemptionReason?: string | null | undefined;
   firstName?: string | null | undefined;
@@ -75,6 +84,7 @@ export const CustomerPatchRequestSerializer = {
         "custom_properties",
         "custom_taxes",
         "customer_type",
+        "electronic_address",
         "exemption_reason",
         "first_name",
         "invoicing_emails",
@@ -130,6 +140,13 @@ export const CustomerPatchRequestSerializer = {
               decodePath(path, "customer_type")
             )
           : json["customer_type"],
+      electronicAddress:
+        json["electronic_address"] != null
+          ? ElectronicAddressSerializer.parse(
+              json["electronic_address"],
+              decodePath(path, "electronic_address")
+            )
+          : json["electronic_address"],
       exemptionReason:
         json["exemption_reason"] != null
           ? decodeString(json["exemption_reason"], path, "exemption_reason")
@@ -210,6 +227,7 @@ export const CustomerPatchRequestSerializer = {
         "customProperties",
         "customTaxes",
         "customerType",
+        "electronicAddress",
         "exemptionReason",
         "firstName",
         "invoicingEmails",
@@ -244,6 +262,10 @@ export const CustomerPatchRequestSerializer = {
         value.customerType != null
           ? CustomerTypeSerializer.serialize(value.customerType)
           : value.customerType,
+      electronic_address:
+        value.electronicAddress != null
+          ? ElectronicAddressSerializer.serialize(value.electronicAddress)
+          : value.electronicAddress,
       exemption_reason: value.exemptionReason,
       first_name: value.firstName,
       invoicing_emails: value.invoicingEmails,

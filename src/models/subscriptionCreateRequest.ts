@@ -21,6 +21,7 @@ import {
   PaymentMethodsConfigSerializer,
 } from "./paymentMethodsConfig.js";
 import { type PlanId, PlanIdSerializer } from "./planId.js";
+import { type ResourceId, ResourceIdSerializer } from "./resourceId.js";
 import {
   type SubscriptionActivationConditionEnum,
   SubscriptionActivationConditionEnumSerializer,
@@ -54,11 +55,19 @@ export interface SubscriptionCreateRequest {
   endDate?: string | undefined;
   invoiceMemo?: string | undefined;
   netTerms?: number | undefined;
+  /**
+   * The plan option bought, by its alias (e.g. `annual`, as the plan names it) or id; one sold
+   * in the customer's currency. Omitted: the plan's default option sold in that currency, or
+   * the option whose prices bill on the `billing_period`s given in `price_components`.
+   */
+  option?: string | undefined;
   /** Payment methods configuration. If not specified, inherits from the invoicing entity. */
   paymentMethodsConfig?: PaymentMethodsConfig | undefined;
   planId: PlanId;
   priceComponents?: CreateSubscriptionComponents | undefined;
   purchaseOrder?: string | null | undefined;
+  /** A stored resource of the customer to subscribe for. Omit for the whole customer. */
+  resourceId?: ResourceId | undefined;
   /**
    * Migration mode: when true with a past start_date, skip creating invoices for past cycles.
    * The subscription will be set to the current billing period with correct cycle_index.
@@ -67,8 +76,9 @@ export interface SubscriptionCreateRequest {
   startDate: string;
   trialDays?: number | undefined;
   /**
-   * Bill only the customer's events whose property has this value. Omit to bill the events
-   * no usage filter of the customer's other subscriptions matches.
+   * Deprecated, use `resource_id`: the customer's resource of the type keyed by `property`
+   * alone, with `value` as its key value, created when missing. Refused (400) when a usage
+   * metric the plan prices is not attributed to that type.
    */
   usageFilter?: UsageFilter | undefined;
   version?: number | undefined;
@@ -92,10 +102,12 @@ export const SubscriptionCreateRequestSerializer = {
         "end_date",
         "invoice_memo",
         "net_terms",
+        "option",
         "payment_methods_config",
         "plan_id",
         "price_components",
         "purchase_order",
+        "resource_id",
         "skip_past_invoices",
         "start_date",
         "trial_days",
@@ -159,6 +171,8 @@ export const SubscriptionCreateRequestSerializer = {
         json["net_terms"] != null
           ? decodeInteger(json["net_terms"], path, "net_terms")
           : undefined,
+      option:
+        json["option"] != null ? decodeString(json["option"], path, "option") : undefined,
       paymentMethodsConfig:
         json["payment_methods_config"] != null
           ? PaymentMethodsConfigSerializer.parse(
@@ -178,6 +192,13 @@ export const SubscriptionCreateRequestSerializer = {
         json["purchase_order"] != null
           ? decodeString(json["purchase_order"], path, "purchase_order")
           : json["purchase_order"],
+      resourceId:
+        json["resource_id"] != null
+          ? ResourceIdSerializer.parse(
+              json["resource_id"],
+              decodePath(path, "resource_id")
+            )
+          : undefined,
       skipPastInvoices:
         json["skip_past_invoices"] != null
           ? decodeBoolean(json["skip_past_invoices"], path, "skip_past_invoices")
@@ -216,10 +237,12 @@ export const SubscriptionCreateRequestSerializer = {
         "endDate",
         "invoiceMemo",
         "netTerms",
+        "option",
         "paymentMethodsConfig",
         "planId",
         "priceComponents",
         "purchaseOrder",
+        "resourceId",
         "skipPastInvoices",
         "startDate",
         "trialDays",
@@ -245,6 +268,7 @@ export const SubscriptionCreateRequestSerializer = {
       end_date: value.endDate,
       invoice_memo: value.invoiceMemo,
       net_terms: value.netTerms,
+      option: value.option,
       payment_methods_config:
         value.paymentMethodsConfig != null
           ? PaymentMethodsConfigSerializer.serialize(value.paymentMethodsConfig)
@@ -255,6 +279,10 @@ export const SubscriptionCreateRequestSerializer = {
           ? CreateSubscriptionComponentsSerializer.serialize(value.priceComponents)
           : undefined,
       purchase_order: value.purchaseOrder,
+      resource_id:
+        value.resourceId != null
+          ? ResourceIdSerializer.serialize(value.resourceId)
+          : undefined,
       skip_past_invoices: value.skipPastInvoices,
       start_date: value.startDate,
       trial_days: value.trialDays,

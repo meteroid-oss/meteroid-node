@@ -59,6 +59,8 @@ export class Events {
   /**
    * Amend an event
    *
+   * Plan feature.
+   *
    * Replaces the timestamp and the properties of an ingested event. The code and the customer
    * cannot change: void the event and send a new one instead. The change is applied asynchronously,
    * in order with the event's other copies.
@@ -89,6 +91,8 @@ export class Events {
 
   /**
    * Void an event
+   *
+   * Plan feature.
    *
    * Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
    * in order with the event's other copies.

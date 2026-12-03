@@ -1,7 +1,6 @@
 // this file is @generated
 import { AddOns } from "./api/addOns.js";
 import { BatchJobs } from "./api/batchJobs.js";
-import { Budgets } from "./api/budgets.js";
 import { CheckoutSessions } from "./api/checkoutSessions.js";
 import { Checks } from "./api/checks.js";
 import { Connect } from "./api/connect.js";
@@ -73,7 +72,7 @@ export { expandableId } from "./unions.js";
 export { LIB_VERSION, type RequestOptions } from "./request.js";
 export { APIPromise } from "./apiPromise.js";
 export { Page, PagePromise } from "./pagination.js";
-export { EventStream, Stream } from "./streaming.js";
+export { BinaryResponse, EventStream, Stream } from "./streaming.js";
 export type { WithResponse } from "./apiPromise.js";
 export * from "./webhook.js";
 export * from "./models/index.js";
@@ -85,11 +84,6 @@ export { AddOnsEntitlements } from "./api/addOnsEntitlements.js";
 export { BatchJobs } from "./api/batchJobs.js";
 export type { BatchJobsListOptions } from "./api/batchJobs.js";
 export type { BatchJobsListFailuresOptions } from "./api/batchJobs.js";
-export { Budgets } from "./api/budgets.js";
-export type { BudgetsListOptions } from "./api/budgets.js";
-export type { BudgetsCreateOptions } from "./api/budgets.js";
-export type { BudgetsUpdateOptions } from "./api/budgets.js";
-export type { BudgetsArchiveOptions } from "./api/budgets.js";
 export { CheckoutSessions } from "./api/checkoutSessions.js";
 export type { CheckoutSessionsListOptions } from "./api/checkoutSessions.js";
 export { Checks } from "./api/checks.js";
@@ -117,6 +111,7 @@ export { CustomProperties } from "./api/customProperties.js";
 export type { CustomPropertiesListCustomPropertyDefinitionsOptions } from "./api/customProperties.js";
 export { Customers } from "./api/customers.js";
 export type { CustomersListOptions } from "./api/customers.js";
+export type { CustomersListEntitlementsOptions } from "./api/customers.js";
 export { Entitlements } from "./api/entitlements.js";
 export { Events } from "./api/events.js";
 export { Features } from "./api/features.js";
@@ -210,9 +205,7 @@ const AUTH: { schemes: Record<string, SecurityScheme>; security: Security } = {
     bearer_auth: { kind: "bearer" },
   },
   security: [["bearer_auth"]],
-};
-
-/**
+}; /**
  * Meteroid API client.
  *
  * @example
@@ -239,9 +232,9 @@ export class Meteroid {
   static readonly APIDecodeError = APIDecodeError;
 
   private readonly requestCtx: MeteroidRequestContext;
+  readonly #options: MeteroidOptions;
   private _addOns?: AddOns;
   private _batchJobs?: BatchJobs;
-  private _budgets?: Budgets;
   private _checkoutSessions?: CheckoutSessions;
   private _checks?: Checks;
   private _connect?: Connect;
@@ -272,6 +265,7 @@ export class Meteroid {
    * unless `options` sets them.
    */
   public constructor(options: MeteroidOptions = {}) {
+    this.#options = options;
     const token = options.apiKey ?? readEnv("METEROID_API_KEY");
     const baseUrl = options.baseURL ?? readEnv("METEROID_BASE_URL") ?? DEFAULT_BASE_URL;
     this.requestCtx = {
@@ -292,6 +286,11 @@ export class Meteroid {
     };
   }
 
+  /** A client with the options of this one, `options` overriding them. */
+  public withOptions(options: Partial<MeteroidOptions>): Meteroid {
+    return new Meteroid({ ...this.#options, ...options });
+  }
+
   /** The add ons API. */
   public get addOns(): AddOns {
     this._addOns ??= new AddOns(this.requestCtx);
@@ -302,12 +301,6 @@ export class Meteroid {
   public get batchJobs(): BatchJobs {
     this._batchJobs ??= new BatchJobs(this.requestCtx);
     return this._batchJobs;
-  }
-
-  /** The budgets API. */
-  public get budgets(): Budgets {
-    this._budgets ??= new Budgets(this.requestCtx);
-    return this._budgets;
   }
 
   /** The checkout sessions API. */
@@ -454,3 +447,5 @@ export class Meteroid {
     return this._webhookEndpoints;
   }
 }
+
+export default Meteroid;

@@ -13,7 +13,7 @@ export interface LicenseSigningKey {
   /** Ed25519 public key, PEM-encoded. */
   publicKeyPem: string;
   retiredAt?: Date | null | undefined;
-  status: LicenseSigningKeyStatus;
+  status: LicenseSigningKeyStatus | (string & {});
 }
 
 /** Converts `LicenseSigningKey` values from (`parse`) and to (`serialize`) their JSON form. */

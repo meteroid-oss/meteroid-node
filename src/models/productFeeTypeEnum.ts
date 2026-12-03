@@ -11,16 +11,15 @@ export const ProductFeeTypeEnum = {
   Credit: "CREDIT",
 } as const;
 export type ProductFeeTypeEnum =
-  | (typeof ProductFeeTypeEnum)[keyof typeof ProductFeeTypeEnum]
-  | (string & {});
+  (typeof ProductFeeTypeEnum)[keyof typeof ProductFeeTypeEnum];
 
 /** Converts `ProductFeeTypeEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ProductFeeTypeEnumSerializer = {
   parse(json: any, path = "$"): ProductFeeTypeEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as ProductFeeTypeEnum;
   },
 
-  serialize(value: ProductFeeTypeEnum): any {
+  serialize(value: ProductFeeTypeEnum | (string & {})): any {
     return value;
   },
 };

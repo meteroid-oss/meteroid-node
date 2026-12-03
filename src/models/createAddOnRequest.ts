@@ -8,10 +8,21 @@ import {
   decodeString,
 } from "../decode.js";
 import { type PriceId, PriceIdSerializer } from "./priceId.js";
+import {
+  type ProductFeeStructure,
+  ProductFeeStructureSerializer,
+} from "./productFeeStructure.js";
 import { type ProductId, ProductIdSerializer } from "./productId.js";
 
 export interface CreateAddOnRequest {
   description?: string | null | undefined;
+  /**
+   * How the add-on bills its product. When absent, as the charges its price or product is
+   * linked to bill it, else as its pricing tells (a rate, a one-time fee, a credit pack, seats
+   * of the quantity the product names); required when that stays ambiguous. An add-on
+   * charging per seat has one instance at most.
+   */
+  feeStructure?: ProductFeeStructure | null | undefined;
   maxInstancesPerSubscription?: number | null | undefined;
   name: string;
   priceId: PriceId;
@@ -26,6 +37,7 @@ export const CreateAddOnRequestSerializer = {
     return {
       ...extraProperties(json, [
         "description",
+        "fee_structure",
         "max_instances_per_subscription",
         "name",
         "price_id",
@@ -36,6 +48,13 @@ export const CreateAddOnRequestSerializer = {
         json["description"] != null
           ? decodeString(json["description"], path, "description")
           : json["description"],
+      feeStructure:
+        json["fee_structure"] != null
+          ? ProductFeeStructureSerializer.parse(
+              json["fee_structure"],
+              decodePath(path, "fee_structure")
+            )
+          : json["fee_structure"],
       maxInstancesPerSubscription:
         json["max_instances_per_subscription"] != null
           ? decodeInteger(
@@ -61,6 +80,7 @@ export const CreateAddOnRequestSerializer = {
     return {
       ...extraProperties(value, [
         "description",
+        "feeStructure",
         "maxInstancesPerSubscription",
         "name",
         "priceId",
@@ -68,6 +88,10 @@ export const CreateAddOnRequestSerializer = {
         "selfServiceable",
       ]),
       description: value.description,
+      fee_structure:
+        value.feeStructure != null
+          ? ProductFeeStructureSerializer.serialize(value.feeStructure)
+          : value.feeStructure,
       max_instances_per_subscription: value.maxInstancesPerSubscription,
       name: value.name,
       price_id: PriceIdSerializer.serialize(value.priceId),

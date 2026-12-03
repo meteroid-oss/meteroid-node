@@ -13,31 +13,45 @@ import {
   EntitlementOverageBehaviorSerializer,
 } from "./entitlementOverageBehavior.js";
 import { type ResetPeriod, ResetPeriodSerializer } from "./resetPeriod.js";
-
+/**
+ * A limit: no `limit` is unlimited, `enabled: false` is off. Resets, behavior at the limit and
+ * thresholds are the feature's `policy` or a Set to row's `policy_override`. The deprecated terms
+ * are read on writes: a Set to row takes them as its override, others refuse them unless equal.
+ */
 export interface MeteredEntitlementValue {
-  /** Per-entitlement kill switch. `false` means disabled. */
   enabled?: boolean | undefined;
   /**
-   * `BLOCK` only: usage allowed beyond the limit before it is refused, in percent of the
-   * limit (1 to 1000).
+   * Deprecated: the policy's `grace_pct`.
+   *
+   * @deprecated
    */
   gracePct?: number | null | undefined;
-  /** Event property the limit applies to separately, one limit per value (e.g. `user_id`). */
-  groupBy?: string | null | undefined;
-  /** Cap on usage. Null means unlimited. */
-  limit?: string | null | undefined;
-  overageBehavior?: EntitlementOverageBehavior | null | undefined;
-  resetPeriod?: ResetPeriod | undefined;
   /**
-   * Percents of the limit (1 to 100, at most 10) at which an alert is sent, once per period:
-   * `entitlement.usage_threshold_reached`, or `entitlement.limit_reached` at 100. Requires a
-   * limit and a window that is not sliding.
+   * Deprecated: no longer supported, a limit applies per resource instead (`level`). Only
+   * `null` is accepted.
+   *
+   * @deprecated
+   */
+  groupBy?: string | null | undefined;
+  limit?: string | null | undefined;
+  /** Deprecated: the policy's `at_limit` (`ALLOW` is `ALLOW_AND_BILL`, `BLOCK` is `DENY`). */
+  overageBehavior?: EntitlementOverageBehavior | null | undefined;
+  /**
+   * Deprecated: the policy's `resets` and `period`. Write-only, like the terms below: one
+   * omitted keeps the policy in effect; `null` sets the others to their default.
+   */
+  resetPeriod?: ResetPeriod | null | undefined;
+  /**
+   * Deprecated: the policy's `thresholds`.
+   *
+   * @deprecated
    */
   thresholds?: number[] | null | undefined;
   type: "METERED";
   /**
-   * Deprecated: use `thresholds`. A single alert threshold, read only when `thresholds` is
-   * omitted; returned as the lowest of `thresholds`.
+   * Deprecated: a single threshold, read only when `thresholds` is omitted or empty.
+   *
+   * @deprecated
    */
   warningThresholdPct?: number | null | undefined;
 }
@@ -87,7 +101,7 @@ export const MeteredEntitlementValueSerializer = {
               json["reset_period"],
               decodePath(path, "reset_period")
             )
-          : undefined,
+          : json["reset_period"],
       thresholds:
         json["thresholds"] != null
           ? decodeList(
@@ -132,7 +146,7 @@ export const MeteredEntitlementValueSerializer = {
       reset_period:
         value.resetPeriod != null
           ? ResetPeriodSerializer.serialize(value.resetPeriod)
-          : undefined,
+          : value.resetPeriod,
       thresholds: value.thresholds,
       type: value.type ?? "METERED",
       warning_threshold_pct: value.warningThresholdPct,

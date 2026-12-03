@@ -14,7 +14,7 @@ test("customers.list", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_39","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_23","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+    body: '{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_27","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_67","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
   });
   await client.customers.list();
   assert.deepEqual(requests, ["GET /api/v1/customers"]);
@@ -24,11 +24,9 @@ test("customers.create", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
   });
-  await client.customers.create(
-    CustomerCreateRequestSerializer.parse(parseJson('{"currency":"ERN"}'))
-  );
+  await client.customers.create(CustomerCreateRequestSerializer.parse(parseJson("{}")));
   assert.deepEqual(requests, ["POST /api/v1/customers"]);
 });
 
@@ -36,7 +34,7 @@ test("customers.retrieve", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
   });
   await client.customers.retrieve("id_or_alias");
   assert.deepEqual(requests, ["GET /api/v1/customers/id_or_alias"]);
@@ -46,13 +44,13 @@ test("customers.replace", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
   });
   await client.customers.replace(
     "id_or_alias",
     CustomerUpdateRequestSerializer.parse(
       parseJson(
-        '{"currency":"MMK","custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_26"}'
+        '{"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83"}'
       )
     )
   );
@@ -73,7 +71,7 @@ test("customers.update", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_1","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83","name":"sample","preferred_locales":["sample"]}',
+    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
   });
   await client.customers.update(
     "id_or_alias",
@@ -86,7 +84,7 @@ test("customers.list_entitlements", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"feature":{"code":"sample","id":"feature_id_53","name":"sample"},"value":{"type":"BOOLEAN","enabled":false}}]}',
+    body: '{"attributes_ignored":["sample"],"data":[{"feature":{"code":"sample","id":"feature_id_41","name":"sample"},"levels":[{"path":"sample","policy":{"at_limit":"DENY","resets":"BILLING_CYCLE"}}],"scope":"resource","value":{"type":"BOOLEAN","enabled":true}}],"etag":"sample","warnings":["sample"]}',
   });
   await client.customers.listEntitlements("id_or_alias");
   assert.deepEqual(requests, ["GET /api/v1/customers/id_or_alias/entitlements"]);

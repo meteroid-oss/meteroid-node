@@ -11,7 +11,7 @@ import {
 export interface SubscriptionEvent extends SubscriptionEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `SubscriptionEvent` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -41,6 +41,7 @@ export const SubscriptionEventSerializer = {
         "invoice_threshold",
         "mrr_cents",
         "net_terms",
+        "origin",
         "period",
         "plan_name",
         "purchase_order",
@@ -69,6 +70,7 @@ export const SubscriptionEventSerializer = {
         "invoiceThreshold",
         "mrrCents",
         "netTerms",
+        "origin",
         "period",
         "planName",
         "purchaseOrder",
@@ -108,6 +110,7 @@ export const SubscriptionEventSerializer = {
         "invoiceThreshold",
         "mrrCents",
         "netTerms",
+        "origin",
         "period",
         "planName",
         "purchaseOrder",
@@ -136,6 +139,7 @@ export const SubscriptionEventSerializer = {
         "invoice_threshold",
         "mrr_cents",
         "net_terms",
+        "origin",
         "period",
         "plan_name",
         "purchase_order",

@@ -20,8 +20,14 @@ export interface CreateCouponRequest {
   code: string;
   description?: string | null | undefined;
   discount: CouponDiscount;
+  /**
+   * 1 to 120: applies to billing periods starting within this many months of the first paid
+   * period (see `Coupon.duration_months`). Not with `recurring_value`.
+   */
+  durationMonths?: number | null | undefined;
   expiresAt?: Date | null | undefined;
   planIds?: PlanId[] | undefined;
+  /** Invoices it discounts on a subscription. Not with `duration_months`. */
   recurringValue?: number | null | undefined;
   redemptionLimit?: number | null | undefined;
   /**
@@ -40,6 +46,7 @@ export const CreateCouponRequestSerializer = {
         "code",
         "description",
         "discount",
+        "duration_months",
         "expires_at",
         "plan_ids",
         "recurring_value",
@@ -55,6 +62,10 @@ export const CreateCouponRequestSerializer = {
         json["discount"],
         decodePath(path, "discount")
       ),
+      durationMonths:
+        json["duration_months"] != null
+          ? decodeInteger(json["duration_months"], path, "duration_months")
+          : json["duration_months"],
       expiresAt:
         json["expires_at"] != null
           ? decodeDateTime(json["expires_at"], path, "expires_at")
@@ -90,6 +101,7 @@ export const CreateCouponRequestSerializer = {
         "code",
         "description",
         "discount",
+        "durationMonths",
         "expiresAt",
         "planIds",
         "recurringValue",
@@ -99,6 +111,7 @@ export const CreateCouponRequestSerializer = {
       code: value.code,
       description: value.description,
       discount: CouponDiscountSerializer.serialize(value.discount),
+      duration_months: value.durationMonths,
       expires_at: value.expiresAt,
       plan_ids:
         value.planIds != null

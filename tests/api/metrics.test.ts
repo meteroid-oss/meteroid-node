@@ -12,7 +12,7 @@ test("metrics.list", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"aggregation_type":"COUNT","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_78","name":"sample"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+    body: '{"data":[{"aggregation_type":"COUNT","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_25","name":"sample"}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
   });
   await client.metrics.list();
   assert.deepEqual(requests, ["GET /api/v1/metrics"]);
@@ -22,12 +22,12 @@ test("metrics.create", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation_type":"LATEST","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_40","name":"sample","product_family_id":"product_family_id_90"}',
+    body: '{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}',
   });
   await client.metrics.create(
     CreateMetricRequestSerializer.parse(
       parseJson(
-        '{"aggregation_type":"LATEST","code":"sample","name":"sample","product_family_id":"product_family_id_13"}'
+        '{"aggregation_type":"LATEST","code":"sample","name":"sample","product_family_id":"product_family_id_40"}'
       )
     )
   );
@@ -38,7 +38,7 @@ test("metrics.retrieve", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation_type":"LATEST","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_40","name":"sample","product_family_id":"product_family_id_90"}',
+    body: '{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}',
   });
   await client.metrics.retrieve("metric_id");
   assert.deepEqual(requests, ["GET /api/v1/metrics/metric_id"]);
@@ -48,7 +48,7 @@ test("metrics.update", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation_type":"LATEST","code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","id":"billable_metric_id_40","name":"sample","product_family_id":"product_family_id_90"}',
+    body: '{"aggregation_type":"LATEST","attributed_to":{"kind":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","id":"billable_metric_id_99","name":"sample","product_family_id":"product_family_id_1"}',
   });
   await client.metrics.update(
     "metric_id",

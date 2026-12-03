@@ -25,9 +25,10 @@ export interface WalletFundedEventData {
   /** The products whose charges the grant pays; empty when it pays every product. */
   applicableProductIds: string[];
   /** What the grant pays: ALL any charge, USAGE only usage charges. */
-  appliesTo: CreditAppliesTo;
+  appliesTo: CreditAppliesTo | (string & {});
   /** The grant the credit entered. */
   creditGrantId: CreditGrantId;
+  /** The credit note that gave the credit back. */
   creditNoteId?: CreditNoteId | null | undefined;
   /** The credit unit (its code) the amounts are in; absent for a currency. */
   creditUnit?: string | null | undefined;
@@ -37,12 +38,13 @@ export interface WalletFundedEventData {
   currency?: string | null | undefined;
   customerId: CustomerId;
   /** PAID or PROMOTIONAL: whether the credit applies after or before tax. */
-  grantType: CreditGrantType;
+  grantType: CreditGrantType | (string & {});
+  /** The invoice that bought the credit, or whose void gave it back. */
   invoiceId?: InvoiceId | null | undefined;
   /** The credit ledger entry recording the movement. */
   ledgerEntryId: LedgerEntryId;
   /** Where the credit came from. */
-  source: CreditGrantSource;
+  source: CreditGrantSource | (string & {});
   /**
    * The subscription the grant belongs to: it pays only that subscription's charges. Null when
    * it pays any of the customer's subscriptions.

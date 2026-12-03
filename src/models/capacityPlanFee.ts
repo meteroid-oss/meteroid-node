@@ -17,6 +17,11 @@ import {
 /** Capacity-based fee with included committed usage and overage */
 export interface CapacityPlanFee {
   cadence: BillingPeriodEnum;
+  /**
+   * Prices the overage in a credit unit: `per_unit_overage` is then a number of credits, drawn
+   * from the customer's balance in that unit before anything is billed in money. Absent prices
+   * the overage in the plan currency. A replacement (`PUT`) must send it again to keep it.
+   */
   creditUnit?: PlanFeeCreditUnit | null | undefined;
   metricId: BillableMetricId;
   thresholds: CapacityThreshold[];

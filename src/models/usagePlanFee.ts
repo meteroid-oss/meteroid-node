@@ -17,6 +17,11 @@ import {
 /** Usage-based fee */
 export interface UsagePlanFee {
   cadence: BillingPeriodEnum;
+  /**
+   * Prices the usage in a credit unit: `pricing` amounts are then numbers of credits, drawn
+   * from the customer's balance in that unit before anything is billed in money. Absent prices
+   * the usage in the plan currency. A replacement (`PUT`) must send it again to keep it.
+   */
   creditUnit?: PlanFeeCreditUnit | null | undefined;
   metricId: BillableMetricId;
   pricing: PlanUsagePricingModel;

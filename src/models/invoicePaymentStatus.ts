@@ -10,16 +10,15 @@ export const InvoicePaymentStatus = {
   Carried: "CARRIED",
 } as const;
 export type InvoicePaymentStatus =
-  | (typeof InvoicePaymentStatus)[keyof typeof InvoicePaymentStatus]
-  | (string & {});
+  (typeof InvoicePaymentStatus)[keyof typeof InvoicePaymentStatus];
 
 /** Converts `InvoicePaymentStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const InvoicePaymentStatusSerializer = {
   parse(json: any, path = "$"): InvoicePaymentStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as InvoicePaymentStatus;
   },
 
-  serialize(value: InvoicePaymentStatus): any {
+  serialize(value: InvoicePaymentStatus | (string & {})): any {
     return value;
   },
 };

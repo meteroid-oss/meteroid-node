@@ -33,7 +33,7 @@ export interface CreditNoteEventData {
   memo?: string | null | undefined;
   reason?: string | null | undefined;
   refundedAmountCents: number;
-  status: CreditNoteStatus;
+  status: CreditNoteStatus | (string & {});
   subtotal: number;
   taxAmount: number;
   /** Per-rate tax (VAT) breakdown for the credited amount. */

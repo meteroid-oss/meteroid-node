@@ -4,6 +4,7 @@ import { decodeObject, decodeString } from "../decode.js";
 
 export interface CustomTaxRate {
   name: string;
+  /** A decimal string; a JSON number is read too. */
   rate: string;
   taxCode: string;
 }

@@ -11,7 +11,7 @@ import {
 export interface WalletBalanceLowEvent extends WalletBalanceLowEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `WalletBalanceLowEvent` values from (`parse`) and to (`serialize`) their JSON form. */

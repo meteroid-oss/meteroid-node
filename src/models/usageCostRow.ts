@@ -11,6 +11,10 @@ import { type UsageCost, UsageCostSerializer } from "./usageCost.js";
 
 export interface UsageCostRow {
   bucketStart: Date;
+  /**
+   * Rounded to the currency's minor unit so that the rows of a billing period add up to the
+   * invoiced amount. Absent when the metric's aggregation cannot be priced per bucket.
+   */
   cost?: UsageCost | null | undefined;
   /**
    * False when the price depends on the whole period's usage (tiered, volume, package,

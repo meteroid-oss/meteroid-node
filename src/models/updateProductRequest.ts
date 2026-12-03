@@ -8,6 +8,7 @@ import {
 
 export interface UpdateProductRequest {
   description?: string | null | undefined;
+  /** Ignored: the charges using the product own how it is billed. */
   feeStructure?: ProductFeeStructure | null | undefined;
   name?: string | null | undefined;
 }

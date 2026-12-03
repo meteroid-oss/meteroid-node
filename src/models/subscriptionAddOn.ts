@@ -17,7 +17,7 @@ export interface SubscriptionAddOn {
   fee: SubscriptionFee;
   id?: SubscriptionAddOnId | undefined;
   name: string;
-  period: SubscriptionFeeBillingPeriodEnum;
+  period: SubscriptionFeeBillingPeriodEnum | (string & {});
   quantity: number;
 }
 

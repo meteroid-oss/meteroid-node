@@ -9,17 +9,15 @@ export const ConfigValueType = {
   Json: "JSON",
   Select: "SELECT",
 } as const;
-export type ConfigValueType =
-  | (typeof ConfigValueType)[keyof typeof ConfigValueType]
-  | (string & {});
+export type ConfigValueType = (typeof ConfigValueType)[keyof typeof ConfigValueType];
 
 /** Converts `ConfigValueType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ConfigValueTypeSerializer = {
   parse(json: any, path = "$"): ConfigValueType {
-    return decodeString(json, path);
+    return decodeString(json, path) as ConfigValueType;
   },
 
-  serialize(value: ConfigValueType): any {
+  serialize(value: ConfigValueType | (string & {})): any {
     return value;
   },
 };

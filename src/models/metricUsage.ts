@@ -7,8 +7,9 @@ import { type UsageCost, UsageCostSerializer } from "./usageCost.js";
 
 export interface MetricUsage {
   /**
-   * Beta: what the metric's usage adds so far to the subscription's next invoice, per currency
-   * or credit unit; empty while it bills nothing, as during a free trial or once cancelled.
+   * Beta: what the metric's usage adds so far to the subscription's next invoice, before
+   * discounts and credits, per currency or credit unit; empty while it bills nothing, as during
+   * a free trial or once cancelled.
    */
   costs?: UsageCost[] | null | undefined;
   groupedUsage: GroupedUsage[];

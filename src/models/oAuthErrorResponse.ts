@@ -4,7 +4,7 @@ import { decodeObject, decodePath, decodeString } from "../decode.js";
 import { type OAuthErrorCode, OAuthErrorCodeSerializer } from "./oAuthErrorCode.js";
 /** OAuth 2.0 error response as per RFC 6749 Section 5.2 */
 export interface OAuthErrorResponse {
-  error: OAuthErrorCode;
+  error: OAuthErrorCode | (string & {});
   errorDescription?: string | null | undefined;
   errorUri?: string | null | undefined;
 }

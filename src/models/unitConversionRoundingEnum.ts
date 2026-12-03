@@ -10,16 +10,15 @@ export const UnitConversionRoundingEnum = {
   None: "NONE",
 } as const;
 export type UnitConversionRoundingEnum =
-  | (typeof UnitConversionRoundingEnum)[keyof typeof UnitConversionRoundingEnum]
-  | (string & {});
+  (typeof UnitConversionRoundingEnum)[keyof typeof UnitConversionRoundingEnum];
 
 /** Converts `UnitConversionRoundingEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const UnitConversionRoundingEnumSerializer = {
   parse(json: any, path = "$"): UnitConversionRoundingEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as UnitConversionRoundingEnum;
   },
 
-  serialize(value: UnitConversionRoundingEnum): any {
+  serialize(value: UnitConversionRoundingEnum | (string & {})): any {
     return value;
   },
 };

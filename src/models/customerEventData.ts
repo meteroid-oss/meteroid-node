@@ -6,7 +6,8 @@ import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
 export interface CustomerEventData {
   alias?: string | null | undefined;
   billingEmail?: string | null | undefined;
-  currency: string;
+  /** Absent until the customer's first subscription, invoice or wallet credit. */
+  currency?: string | null | undefined;
   /** User-defined custom property values, keyed by definition key. */
   customProperties: unknown;
   customerId: CustomerId;
@@ -38,7 +39,10 @@ export const CustomerEventDataSerializer = {
         json["billing_email"] != null
           ? decodeString(json["billing_email"], path, "billing_email")
           : json["billing_email"],
-      currency: decodeString(json["currency"], path, "currency"),
+      currency:
+        json["currency"] != null
+          ? decodeString(json["currency"], path, "currency")
+          : json["currency"],
       customProperties: json["custom_properties"],
       customerId: CustomerIdSerializer.parse(
         json["customer_id"],

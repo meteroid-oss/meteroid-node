@@ -9,16 +9,15 @@ export const WebhookDeliveryStatus = {
   Cancelled: "CANCELLED",
 } as const;
 export type WebhookDeliveryStatus =
-  | (typeof WebhookDeliveryStatus)[keyof typeof WebhookDeliveryStatus]
-  | (string & {});
+  (typeof WebhookDeliveryStatus)[keyof typeof WebhookDeliveryStatus];
 
 /** Converts `WebhookDeliveryStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const WebhookDeliveryStatusSerializer = {
   parse(json: any, path = "$"): WebhookDeliveryStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as WebhookDeliveryStatus;
   },
 
-  serialize(value: WebhookDeliveryStatus): any {
+  serialize(value: WebhookDeliveryStatus | (string & {})): any {
     return value;
   },
 };

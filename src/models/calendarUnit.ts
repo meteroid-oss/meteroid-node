@@ -8,17 +8,15 @@ export const CalendarUnit = {
   Month: "MONTH",
   Year: "YEAR",
 } as const;
-export type CalendarUnit =
-  | (typeof CalendarUnit)[keyof typeof CalendarUnit]
-  | (string & {});
+export type CalendarUnit = (typeof CalendarUnit)[keyof typeof CalendarUnit];
 
 /** Converts `CalendarUnit` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CalendarUnitSerializer = {
   parse(json: any, path = "$"): CalendarUnit {
-    return decodeString(json, path);
+    return decodeString(json, path) as CalendarUnit;
   },
 
-  serialize(value: CalendarUnit): any {
+  serialize(value: CalendarUnit | (string & {})): any {
     return value;
   },
 };

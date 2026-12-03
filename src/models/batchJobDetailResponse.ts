@@ -24,10 +24,10 @@ export interface BatchJobDetailResponse {
   id: BatchJobId;
   inputFileName?: string | null | undefined;
   inputFileUrl?: string | null | undefined;
-  jobType: BatchJobType;
+  jobType: BatchJobType | (string & {});
   outputUrl?: string | null | undefined;
   processedItems: number;
-  status: BatchJobStatus;
+  status: BatchJobStatus | (string & {});
   totalItems?: number | null | undefined;
 }
 

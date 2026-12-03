@@ -108,7 +108,8 @@ export class Features {
   /**
    * Update a feature
    *
-   * Partially update feature fields. Code, feature type and product are immutable.
+   * Partially update feature fields. Code, kind and product are immutable. Changing the level moves
+   * the rows on the feature's level with it.
    */
   public update(
     idOrCode: string,

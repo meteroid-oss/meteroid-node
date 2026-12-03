@@ -18,13 +18,13 @@ import {
 
 /** The query and header parameters of `create`. */
 export interface InvoicesPaymentsCreateOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 
 /** The query and header parameters of `reverse`. */
 export interface InvoicesPaymentsReverseOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 

@@ -20,7 +20,8 @@ export interface InvoiceDocumentsEventData {
   einvoicingFindings: EInvoicingFinding[];
   /** The profile the document was checked against, e.g. "EN 16931". */
   einvoicingProfile?: string | null | undefined;
-  einvoicingStatus?: EInvoicingStatus | null | undefined;
+  /** Absent when the invoicing entity had not opted in. */
+  einvoicingStatus?: (EInvoicingStatus | (string & {})) | null | undefined;
   invoiceId: InvoiceId;
   pdfDocumentId: string;
   /** The structured e-invoice stored beside the PDF, when one was produced. */

@@ -5,16 +5,15 @@ export const SlotUpgradePolicyEnum = {
   Prorated: "PRORATED",
 } as const;
 export type SlotUpgradePolicyEnum =
-  | (typeof SlotUpgradePolicyEnum)[keyof typeof SlotUpgradePolicyEnum]
-  | (string & {});
+  (typeof SlotUpgradePolicyEnum)[keyof typeof SlotUpgradePolicyEnum];
 
 /** Converts `SlotUpgradePolicyEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const SlotUpgradePolicyEnumSerializer = {
   parse(json: any, path = "$"): SlotUpgradePolicyEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as SlotUpgradePolicyEnum;
   },
 
-  serialize(value: SlotUpgradePolicyEnum): any {
+  serialize(value: SlotUpgradePolicyEnum | (string & {})): any {
     return value;
   },
 };

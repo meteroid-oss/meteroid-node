@@ -7,16 +7,15 @@ export const EntitlementCheckLimitBehavior = {
   Hard: "HARD",
 } as const;
 export type EntitlementCheckLimitBehavior =
-  | (typeof EntitlementCheckLimitBehavior)[keyof typeof EntitlementCheckLimitBehavior]
-  | (string & {});
+  (typeof EntitlementCheckLimitBehavior)[keyof typeof EntitlementCheckLimitBehavior];
 
 /** Converts `EntitlementCheckLimitBehavior` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EntitlementCheckLimitBehaviorSerializer = {
   parse(json: any, path = "$"): EntitlementCheckLimitBehavior {
-    return decodeString(json, path);
+    return decodeString(json, path) as EntitlementCheckLimitBehavior;
   },
 
-  serialize(value: EntitlementCheckLimitBehavior): any {
+  serialize(value: EntitlementCheckLimitBehavior | (string & {})): any {
     return value;
   },
 };

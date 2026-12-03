@@ -12,7 +12,7 @@ import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js"
 
 export interface PlanVersionSummary {
   createdAt: Date;
-  currency: Currency;
+  currency: Currency | (string & {});
   id: PlanVersionId;
   isDraft: boolean;
   version: number;

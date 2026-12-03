@@ -20,7 +20,7 @@ export interface AddOnEventData {
   addOnId: AddOnId;
   createdAt: Date;
   description?: string | null | undefined;
-  feeType?: ProductFeeTypeEnum | null | undefined;
+  feeType?: (ProductFeeTypeEnum | (string & {})) | null | undefined;
   maxInstancesPerSubscription?: number | null | undefined;
   name: string;
   priceId: PriceId;

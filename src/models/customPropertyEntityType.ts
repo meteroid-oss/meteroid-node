@@ -9,16 +9,15 @@ export const CustomPropertyEntityType = {
   Quote: "QUOTE",
 } as const;
 export type CustomPropertyEntityType =
-  | (typeof CustomPropertyEntityType)[keyof typeof CustomPropertyEntityType]
-  | (string & {});
+  (typeof CustomPropertyEntityType)[keyof typeof CustomPropertyEntityType];
 
 /** Converts `CustomPropertyEntityType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CustomPropertyEntityTypeSerializer = {
   parse(json: any, path = "$"): CustomPropertyEntityType {
-    return decodeString(json, path);
+    return decodeString(json, path) as CustomPropertyEntityType;
   },
 
-  serialize(value: CustomPropertyEntityType): any {
+  serialize(value: CustomPropertyEntityType | (string & {})): any {
     return value;
   },
 };

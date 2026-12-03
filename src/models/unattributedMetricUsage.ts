@@ -3,8 +3,8 @@ import { extraProperties } from "../json.js";
 import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
 import { type BillableMetricId, BillableMetricIdSerializer } from "./billableMetricId.js";
 /**
- * A metric's usage over `[from, until)` that no subscription bills: it matches none of the
- * usage filters of the subscriptions pricing the metric, and none of them bills without one.
+ * A metric's usage over `[from, until)` that no subscription bills: only subscriptions for
+ * resources price the metric, and the usage is attributed to none of their resources.
  */
 export interface UnattributedMetricUsage {
   from: Date;

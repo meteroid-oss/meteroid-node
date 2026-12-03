@@ -10,7 +10,7 @@ export interface UsageCost {
   amount: string;
   /** A currency code, or a credit unit code when `unit` is `CREDIT_UNIT`. */
   currency: string;
-  unit: UsageCostUnit;
+  unit: UsageCostUnit | (string & {});
 }
 
 /** Converts `UsageCost` values from (`parse`) and to (`serialize`) their JSON form. */

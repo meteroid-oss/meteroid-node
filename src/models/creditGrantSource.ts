@@ -13,16 +13,15 @@ export const CreditGrantSource = {
   Overpayment: "OVERPAYMENT",
 } as const;
 export type CreditGrantSource =
-  | (typeof CreditGrantSource)[keyof typeof CreditGrantSource]
-  | (string & {});
+  (typeof CreditGrantSource)[keyof typeof CreditGrantSource];
 
 /** Converts `CreditGrantSource` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditGrantSourceSerializer = {
   parse(json: any, path = "$"): CreditGrantSource {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditGrantSource;
   },
 
-  serialize(value: CreditGrantSource): any {
+  serialize(value: CreditGrantSource | (string & {})): any {
     return value;
   },
 };

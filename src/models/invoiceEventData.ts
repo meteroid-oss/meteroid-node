@@ -13,6 +13,7 @@ import { type InvoiceId, InvoiceIdSerializer } from "./invoiceId.js";
 import { type InvoiceStatus, InvoiceStatusSerializer } from "./invoiceStatus.js";
 
 export interface InvoiceEventData {
+  /** Set on `invoice.consolidated`: the parent invoice this one was merged into. */
   consolidatedIntoInvoiceId?: InvoiceId | null | undefined;
   createdAt: Date;
   currency: string;
@@ -22,13 +23,17 @@ export interface InvoiceEventData {
   invoiceId: InvoiceId;
   /** Absent while the invoice is a draft — the number is assigned at finalization. */
   invoiceNumber?: string | null | undefined;
+  /**
+   * Set on a corrective invoice: the cancelled invoice this one replaces
+   * ("cancels and replaces"). The original is credited in full by a credit note.
+   */
   parentInvoiceId?: InvoiceId | null | undefined;
   /**
    * On `invoice.paid`: true when finalized credit notes, not a payment, settled the invoice's
    * whole total. Nothing was collected, so it books no cash. False on every other event.
    */
   settledByCreditNotes: boolean;
-  status: InvoiceStatus;
+  status: InvoiceStatus | (string & {});
   taxAmount: number;
   total: number;
 }

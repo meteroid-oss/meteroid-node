@@ -2,13 +2,8 @@
 import { extraProperties } from "../json.js";
 import { decodeObject, decodeString } from "../decode.js";
 /**
- * Restricts the customer's usage events a subscription bills to those whose `property` equals
- * `value` (for example `api_key` = `key-A`). Among the customer's subscriptions pricing the same
- * metric, one with a usage filter bills the events matching it (an event two filters match goes
- * to the older subscription); one without bills the events matching no other subscription's
- * filter. Two subscriptions without a usage filter both bill every such event. Events matching
- * no filter while every subscription pricing their metric has one are billed by none and
- * reported as unattributed usage.
+ * Deprecated: usage filters are replaced by resources. A subscription for a resource
+ * (`resource_id`) bills the events of the metrics attributed to its type that carry its key.
  */
 export interface UsageFilter {
   /** Event property name, e.g. `api_key`. */

@@ -162,15 +162,15 @@ export const Currency = {
   Zmw: "ZMW",
   Zwl: "ZWL",
 } as const;
-export type Currency = (typeof Currency)[keyof typeof Currency] | (string & {});
+export type Currency = (typeof Currency)[keyof typeof Currency];
 
 /** Converts `Currency` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CurrencySerializer = {
   parse(json: any, path = "$"): Currency {
-    return decodeString(json, path);
+    return decodeString(json, path) as Currency;
   },
 
-  serialize(value: Currency): any {
+  serialize(value: Currency | (string & {})): any {
     return value;
   },
 };

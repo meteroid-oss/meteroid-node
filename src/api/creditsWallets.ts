@@ -52,7 +52,7 @@ export interface CreditsWalletsCheckOptions {
 
 /** The query and header parameters of `update`. */
 export interface CreditsWalletsUpdateOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 
@@ -87,6 +87,8 @@ export class CreditsWallets {
 
   /**
    * Check wallet access
+   *
+   * Plan feature.
    *
    * Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
    * usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;

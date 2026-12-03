@@ -7,6 +7,7 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
+import { type AttributedTo, AttributedToSerializer } from "./attributedTo.js";
 import { type BillableMetricId, BillableMetricIdSerializer } from "./billableMetricId.js";
 import {
   type BillingMetricAggregateEnum,
@@ -23,8 +24,9 @@ import { type UnitConversion, UnitConversionSerializer } from "./unitConversion.
 
 export interface Metric {
   aggregationKey?: string | null | undefined;
-  aggregationType: BillingMetricAggregateEnum;
+  aggregationType: BillingMetricAggregateEnum | (string & {});
   archivedAt?: Date | null | undefined;
+  attributedTo: AttributedTo;
   code: string;
   createdAt: Date;
   description?: string | null | undefined;
@@ -60,6 +62,7 @@ export const MetricSerializer = {
         "aggregation_key",
         "aggregation_type",
         "archived_at",
+        "attributed_to",
         "code",
         "created_at",
         "description",
@@ -87,6 +90,10 @@ export const MetricSerializer = {
         json["archived_at"] != null
           ? decodeDateTime(json["archived_at"], path, "archived_at")
           : json["archived_at"],
+      attributedTo: AttributedToSerializer.parse(
+        json["attributed_to"],
+        decodePath(path, "attributed_to")
+      ),
       code: decodeString(json["code"], path, "code"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       description:
@@ -152,6 +159,7 @@ export const MetricSerializer = {
         "aggregationKey",
         "aggregationType",
         "archivedAt",
+        "attributedTo",
         "code",
         "createdAt",
         "description",
@@ -172,6 +180,7 @@ export const MetricSerializer = {
         value.aggregationType
       ),
       archived_at: value.archivedAt,
+      attributed_to: AttributedToSerializer.serialize(value.attributedTo),
       code: value.code,
       created_at: value.createdAt,
       description: value.description,

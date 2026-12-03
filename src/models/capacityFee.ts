@@ -5,6 +5,11 @@ import { type BillableMetricId, BillableMetricIdSerializer } from "./billableMet
 import { type FeeCreditUnit, FeeCreditUnitSerializer } from "./feeCreditUnit.js";
 
 export interface CapacityFee {
+  /**
+   * Set when the overage is priced in a credit unit: `overage_rate` is then a number of
+   * credits, drawn from the customer's balance in that unit before anything is billed in
+   * money. Taken from the plan; read-only here.
+   */
   creditUnit?: FeeCreditUnit | null | undefined;
   included: number;
   metricId: BillableMetricId;

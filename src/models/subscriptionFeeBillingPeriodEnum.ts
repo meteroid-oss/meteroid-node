@@ -9,16 +9,15 @@ export const SubscriptionFeeBillingPeriodEnum = {
   Annual: "ANNUAL",
 } as const;
 export type SubscriptionFeeBillingPeriodEnum =
-  | (typeof SubscriptionFeeBillingPeriodEnum)[keyof typeof SubscriptionFeeBillingPeriodEnum]
-  | (string & {});
+  (typeof SubscriptionFeeBillingPeriodEnum)[keyof typeof SubscriptionFeeBillingPeriodEnum];
 
 /** Converts `SubscriptionFeeBillingPeriodEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const SubscriptionFeeBillingPeriodEnumSerializer = {
   parse(json: any, path = "$"): SubscriptionFeeBillingPeriodEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as SubscriptionFeeBillingPeriodEnum;
   },
 
-  serialize(value: SubscriptionFeeBillingPeriodEnum): any {
+  serialize(value: SubscriptionFeeBillingPeriodEnum | (string & {})): any {
     return value;
   },
 };

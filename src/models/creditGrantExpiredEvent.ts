@@ -11,7 +11,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface CreditGrantExpiredEvent extends CreditGrantExpiredEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `CreditGrantExpiredEvent` values from (`parse`) and to (`serialize`) their JSON form. */

@@ -8,17 +8,15 @@ export const TaxExemptionType = {
   Export: "EXPORT",
   NoVatTerritory: "NO_VAT_TERRITORY",
 } as const;
-export type TaxExemptionType =
-  | (typeof TaxExemptionType)[keyof typeof TaxExemptionType]
-  | (string & {});
+export type TaxExemptionType = (typeof TaxExemptionType)[keyof typeof TaxExemptionType];
 
 /** Converts `TaxExemptionType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const TaxExemptionTypeSerializer = {
   parse(json: any, path = "$"): TaxExemptionType {
-    return decodeString(json, path);
+    return decodeString(json, path) as TaxExemptionType;
   },
 
-  serialize(value: TaxExemptionType): any {
+  serialize(value: TaxExemptionType | (string & {})): any {
     return value;
   },
 };

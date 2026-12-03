@@ -15,7 +15,7 @@ import {
 
 export interface AvailableParameters {
   /** Map of component_id -> available billing periods (e.g., "MONTHLY", "ANNUAL") */
-  billingPeriods?: { [key: string]: BillingPeriodEnum[] } | undefined;
+  billingPeriods?: { [key: string]: (BillingPeriodEnum | (string & {}))[] } | undefined;
   /** Map of component_id -> available capacity values */
   capacityThresholds?: { [key: string]: number[] } | undefined;
   /** List of component_ids that support slot parametrization (initial slot count) */

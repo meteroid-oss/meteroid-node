@@ -6,12 +6,22 @@ import {
   BillingPeriodEnumSerializer,
 } from "./billingPeriodEnum.js";
 import { type BillingType, BillingTypeSerializer } from "./billingType.js";
+import {
+  type PlanUsagePricingModel,
+  PlanUsagePricingModelSerializer,
+} from "./planUsagePricingModel.js";
 /** Extra recurring fee */
 export interface ExtraRecurringPlanFee {
   billingType: BillingType;
   cadence: BillingPeriodEnum;
+  /**
+   * Per unit, tiered, volume or package pricing of `quantity`; `unit_price` × `quantity` when
+   * absent. When set, `unit_price` is ignored on input.
+   */
+  model?: PlanUsagePricingModel | null | undefined;
   quantity: number;
   type: "EXTRA_RECURRING";
+  /** The price of each unit, or of the first tier or package when `model` prices the quantity. */
   unitPrice: string;
 }
 
@@ -23,6 +33,7 @@ export const ExtraRecurringPlanFeeSerializer = {
       ...extraProperties(json, [
         "billing_type",
         "cadence",
+        "model",
         "quantity",
         "type",
         "unit_price",
@@ -35,6 +46,13 @@ export const ExtraRecurringPlanFeeSerializer = {
         json["cadence"],
         decodePath(path, "cadence")
       ),
+      model:
+        json["model"] != null
+          ? PlanUsagePricingModelSerializer.parse(
+              json["model"],
+              decodePath(path, "model")
+            )
+          : json["model"],
       quantity: decodeInteger(json["quantity"], path, "quantity"),
       type:
         json["type"] != null
@@ -49,12 +67,17 @@ export const ExtraRecurringPlanFeeSerializer = {
       ...extraProperties(value, [
         "billingType",
         "cadence",
+        "model",
         "quantity",
         "type",
         "unitPrice",
       ]),
       billing_type: BillingTypeSerializer.serialize(value.billingType),
       cadence: BillingPeriodEnumSerializer.serialize(value.cadence),
+      model:
+        value.model != null
+          ? PlanUsagePricingModelSerializer.serialize(value.model)
+          : value.model,
       quantity: value.quantity,
       type: value.type ?? "EXTRA_RECURRING",
       unit_price: value.unitPrice,

@@ -6,7 +6,7 @@ import { type Currency, CurrencySerializer } from "./currency.js";
 export interface CreditCost {
   /** In minor units of `currency`. */
   amount: number;
-  currency: Currency;
+  currency: Currency | (string & {});
 }
 
 /** Converts `CreditCost` values from (`parse`) and to (`serialize`) their JSON form. */

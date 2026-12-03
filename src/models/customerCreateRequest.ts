@@ -12,6 +12,10 @@ import { type Currency, CurrencySerializer } from "./currency.js";
 import { type CustomTaxRate, CustomTaxRateSerializer } from "./customTaxRate.js";
 import { type CustomerType, CustomerTypeSerializer } from "./customerType.js";
 import {
+  type ElectronicAddress,
+  ElectronicAddressSerializer,
+} from "./electronicAddress.js";
+import {
   type InvoicingEntityId,
   InvoicingEntityIdSerializer,
 } from "./invoicingEntityId.js";
@@ -27,7 +31,11 @@ export interface CustomerCreateRequest {
    */
   buyerReference?: string | null | undefined;
   connectedAccountId?: string | null | undefined;
-  currency: Currency;
+  /**
+   * One of the tenant's currencies. Omitted: the first subscription, invoice or wallet
+   * credit sets it.
+   */
+  currency?: Currency | null | undefined;
   /**
    * User-defined custom property values, keyed by definition `key`. Validated against the
    * tenant's `CUSTOMER` property definitions. Omit to leave unset.
@@ -36,6 +44,8 @@ export interface CustomerCreateRequest {
   customTaxes?: CustomTaxRate[] | undefined;
   /** `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country. */
   customerType?: CustomerType | undefined;
+  /** BT-49 — where the buyer receives e-invoices. */
+  electronicAddress?: ElectronicAddress | null | undefined;
   /** Free-text legal exemption mention surfaced on exempt invoices. */
   exemptionReason?: string | null | undefined;
   firstName?: string | null | undefined;
@@ -62,6 +72,12 @@ export interface CustomerCreateRequest {
    */
   preferredLocales?: string[] | null | undefined;
   shippingAddress?: ShippingAddress | null | undefined;
+  signupProductFamilyId?: string | null | undefined;
+  /**
+   * Subscribes the customer to the sign-up plan of `signup_product_family_id`, or of the only
+   * product line that has one. Needs the customer portal's self-service.
+   */
+  subscribeToSignupPlan?: boolean | undefined;
   vatNumber?: string | null | undefined;
 }
 
@@ -80,6 +96,7 @@ export const CustomerCreateRequestSerializer = {
         "custom_properties",
         "custom_taxes",
         "customer_type",
+        "electronic_address",
         "exemption_reason",
         "first_name",
         "invoicing_emails",
@@ -92,6 +109,8 @@ export const CustomerCreateRequestSerializer = {
         "phone",
         "preferred_locales",
         "shipping_address",
+        "signup_product_family_id",
+        "subscribe_to_signup_plan",
         "vat_number",
       ]),
       alias:
@@ -117,7 +136,10 @@ export const CustomerCreateRequestSerializer = {
         json["connected_account_id"] != null
           ? decodeString(json["connected_account_id"], path, "connected_account_id")
           : json["connected_account_id"],
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
+      currency:
+        json["currency"] != null
+          ? CurrencySerializer.parse(json["currency"], decodePath(path, "currency"))
+          : json["currency"],
       customProperties: json["custom_properties"],
       customTaxes:
         json["custom_taxes"] != null
@@ -136,6 +158,13 @@ export const CustomerCreateRequestSerializer = {
               decodePath(path, "customer_type")
             )
           : undefined,
+      electronicAddress:
+        json["electronic_address"] != null
+          ? ElectronicAddressSerializer.parse(
+              json["electronic_address"],
+              decodePath(path, "electronic_address")
+            )
+          : json["electronic_address"],
       exemptionReason:
         json["exemption_reason"] != null
           ? decodeString(json["exemption_reason"], path, "exemption_reason")
@@ -197,6 +226,22 @@ export const CustomerCreateRequestSerializer = {
               decodePath(path, "shipping_address")
             )
           : json["shipping_address"],
+      signupProductFamilyId:
+        json["signup_product_family_id"] != null
+          ? decodeString(
+              json["signup_product_family_id"],
+              path,
+              "signup_product_family_id"
+            )
+          : json["signup_product_family_id"],
+      subscribeToSignupPlan:
+        json["subscribe_to_signup_plan"] != null
+          ? decodeBoolean(
+              json["subscribe_to_signup_plan"],
+              path,
+              "subscribe_to_signup_plan"
+            )
+          : undefined,
       vatNumber:
         json["vat_number"] != null
           ? decodeString(json["vat_number"], path, "vat_number")
@@ -216,6 +261,7 @@ export const CustomerCreateRequestSerializer = {
         "customProperties",
         "customTaxes",
         "customerType",
+        "electronicAddress",
         "exemptionReason",
         "firstName",
         "invoicingEmails",
@@ -228,6 +274,8 @@ export const CustomerCreateRequestSerializer = {
         "phone",
         "preferredLocales",
         "shippingAddress",
+        "signupProductFamilyId",
+        "subscribeToSignupPlan",
         "vatNumber",
       ]),
       alias: value.alias,
@@ -238,7 +286,10 @@ export const CustomerCreateRequestSerializer = {
       billing_email: value.billingEmail,
       buyer_reference: value.buyerReference,
       connected_account_id: value.connectedAccountId,
-      currency: CurrencySerializer.serialize(value.currency),
+      currency:
+        value.currency != null
+          ? CurrencySerializer.serialize(value.currency)
+          : value.currency,
       custom_properties: value.customProperties,
       custom_taxes:
         value.customTaxes != null
@@ -248,6 +299,10 @@ export const CustomerCreateRequestSerializer = {
         value.customerType != null
           ? CustomerTypeSerializer.serialize(value.customerType)
           : undefined,
+      electronic_address:
+        value.electronicAddress != null
+          ? ElectronicAddressSerializer.serialize(value.electronicAddress)
+          : value.electronicAddress,
       exemption_reason: value.exemptionReason,
       first_name: value.firstName,
       invoicing_emails: value.invoicingEmails,
@@ -266,6 +321,8 @@ export const CustomerCreateRequestSerializer = {
         value.shippingAddress != null
           ? ShippingAddressSerializer.serialize(value.shippingAddress)
           : value.shippingAddress,
+      signup_product_family_id: value.signupProductFamilyId,
+      subscribe_to_signup_plan: value.subscribeToSignupPlan,
       vat_number: value.vatNumber,
     };
   },

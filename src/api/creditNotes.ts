@@ -19,6 +19,7 @@ import {
   type MeteroidRequestContext,
   type RequestOptions,
 } from "../request.js";
+import type { BinaryResponse } from "../streaming.js";
 
 /** The query and header parameters of `list`. */
 export interface CreditNotesListOptions {
@@ -133,7 +134,7 @@ export class CreditNotes {
   public download(
     creditNoteId: string,
     requestOptions?: RequestOptions
-  ): APIPromise<Uint8Array> {
+  ): APIPromise<BinaryResponse> {
     const request = new MeteroidRequest(
       "GET",
       "/api/v1/credit-notes/{credit_note_id}/download"
@@ -152,7 +153,7 @@ export class CreditNotes {
   public downloadXml(
     creditNoteId: string,
     requestOptions?: RequestOptions
-  ): APIPromise<Uint8Array> {
+  ): APIPromise<BinaryResponse> {
     const request = new MeteroidRequest(
       "GET",
       "/api/v1/credit-notes/{credit_note_id}/xml"

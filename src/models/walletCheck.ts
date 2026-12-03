@@ -27,7 +27,8 @@ export interface WalletCheck {
   creditUnit?: string | null | undefined;
   /** Decimal places of `credit_unit`: `balance` is in integers of 10^-precision credit. */
   creditUnitPrecision?: number | null | undefined;
-  currency?: Currency | null | undefined;
+  /** Absent when a credit unit was checked. */
+  currency?: (Currency | (string & {})) | null | undefined;
   /**
    * Always false: `balance` may lag usage by a few seconds (see `as_of`), and the answer is
    * cached for one second.

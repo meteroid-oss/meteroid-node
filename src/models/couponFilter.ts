@@ -7,17 +7,15 @@ export const CouponFilter = {
   Inactive: "INACTIVE",
   Archived: "ARCHIVED",
 } as const;
-export type CouponFilter =
-  | (typeof CouponFilter)[keyof typeof CouponFilter]
-  | (string & {});
+export type CouponFilter = (typeof CouponFilter)[keyof typeof CouponFilter];
 
 /** Converts `CouponFilter` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CouponFilterSerializer = {
   parse(json: any, path = "$"): CouponFilter {
-    return decodeString(json, path);
+    return decodeString(json, path) as CouponFilter;
   },
 
-  serialize(value: CouponFilter): any {
+  serialize(value: CouponFilter | (string & {})): any {
     return value;
   },
 };

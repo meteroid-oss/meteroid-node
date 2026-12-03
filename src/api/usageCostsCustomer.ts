@@ -5,11 +5,13 @@ import {
   type UsageCostListResponse,
   UsageCostListResponseSerializer,
 } from "../models/usageCostListResponse.js";
+import type { UsageEvent } from "../models/usageEvent.js";
 import {
   type UsageEventListResponse,
   UsageEventListResponseSerializer,
 } from "../models/usageEventListResponse.js";
 import type { APIPromise } from "../apiPromise.js";
+import { PagePromise } from "../pagination.js";
 import {
   MeteroidRequest,
   type MeteroidRequestContext,
@@ -51,6 +53,8 @@ export class UsageCostsCustomer {
   /**
    * List a customer's usage costs over time
    *
+   * Beta: this operation may change in a minor release.
+   *
    * A customer's usage of one billable metric and what it costs, per hour, day or month, optionally
    * split by an event property, summed across the subscriptions that bill it. Buckets are cut at UTC
    * boundaries and only cover the customer's billing periods. Per-unit and matrix pricing give exact
@@ -86,14 +90,41 @@ export class UsageCostsCustomer {
   /**
    * List a customer's usage events with their cost
    *
+   * Beta: this operation may change in a minor release.
+   *
    * A customer's events for one billable metric, oldest first, each with the units it adds and what
    * they cost at the price in force. The cost is exact for per-unit and matrix pricing and absent
    * for pricing that depends on the whole period's usage (tiered, volume, package, capacity) and for
    * aggregations that cannot be split per event. The range is at most 93 days.
    *
    * Beta: the request and response shapes of this endpoint may change before general availability.
+   *
+   * Await it for the first page: the response body, its properties read on the page, with
+   * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
+   * over every item of every page, fetched on demand.
    */
   public listEvents(
+    customerId: string,
+    options: UsageCostsCustomerListEventsOptions,
+    requestOptions?: RequestOptions
+  ): PagePromise<UsageEventListResponse, UsageEvent> {
+    return new PagePromise<UsageEventListResponse, UsageEvent>(
+      {
+        style: "cursor",
+        items: (page) => page.data,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#listEvents(
+            customerId,
+            cursor === undefined ? options : { ...options, cursor: cursor },
+            requestOptions
+          ),
+      },
+      options?.cursor
+    );
+  }
+
+  #listEvents(
     customerId: string,
     options: UsageCostsCustomerListEventsOptions,
     requestOptions?: RequestOptions

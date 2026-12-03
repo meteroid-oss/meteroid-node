@@ -7,15 +7,15 @@ export const TopUpStatus = {
   RequiresCustomerAction: "REQUIRES_CUSTOMER_ACTION",
   AwaitingPayment: "AWAITING_PAYMENT",
 } as const;
-export type TopUpStatus = (typeof TopUpStatus)[keyof typeof TopUpStatus] | (string & {});
+export type TopUpStatus = (typeof TopUpStatus)[keyof typeof TopUpStatus];
 
 /** Converts `TopUpStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const TopUpStatusSerializer = {
   parse(json: any, path = "$"): TopUpStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as TopUpStatus;
   },
 
-  serialize(value: TopUpStatus): any {
+  serialize(value: TopUpStatus | (string & {})): any {
     return value;
   },
 };

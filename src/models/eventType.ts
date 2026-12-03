@@ -1,9 +1,13 @@
 // this file is @generated
 import { decodeString } from "../decode.js";
-
+/**
+ * An event type, as a payload's `type` names it: the resource and what happened to it
+ * (`invoice.paid`).
+ */
 export const EventType = {
   MetricCreated: "metric.created",
   CustomerCreated: "customer.created",
+  CustomerUpdated: "customer.updated",
   SubscriptionCreated: "subscription.created",
   SubscriptionUpdated: "subscription.updated",
   SubscriptionCancelled: "subscription.cancelled",
@@ -18,6 +22,11 @@ export const EventType = {
   InvoiceAccountingPdfGenerated: "invoice.accounting_pdf_generated",
   QuoteAccepted: "quote.accepted",
   QuoteConverted: "quote.converted",
+  QuoteSent: "quote.sent",
+  QuoteDeclined: "quote.declined",
+  QuoteCancelled: "quote.cancelled",
+  QuoteExpired: "quote.expired",
+  QuoteConversionFailed: "quote.conversion_failed",
   CreditNoteCreated: "credit_note.created",
   CreditNoteFinalized: "credit_note.finalized",
   CreditNoteVoided: "credit_note.voided",
@@ -41,6 +50,7 @@ export const EventType = {
   PaymentReversed: "payment.reversed",
   PaymentReinstated: "payment.reinstated",
   PaymentFailed: "payment.failed",
+  PaymentSucceeded: "payment.succeeded",
   WalletFunded: "wallet.funded",
   WalletDebited: "wallet.debited",
   WalletBalanceLow: "wallet.balance_low",
@@ -53,16 +63,39 @@ export const EventType = {
   WalletRecovered: "wallet.recovered",
   WalletAutoTopUpCapReached: "wallet.auto_top_up_cap_reached",
   CreditGrantExpired: "credit_grant.expired",
+  CreditGrantUpdated: "credit_grant.updated",
+  SpendLimitThresholdReached: "spend_limit.threshold_reached",
+  SpendLimitReached: "spend_limit.reached",
+  SpendLimitCleared: "spend_limit.cleared",
+  CheckoutSessionPaymentKeptAsCredit: "checkout_session.payment_kept_as_credit",
+  RetentionSessionCompleted: "retention.session_completed",
+  RetentionContactRequested: "retention.contact_requested",
+  SqlScheduledRunCompleted: "sql.scheduled_run.completed",
+  AlertTriggered: "alert.triggered",
+  SubscriptionRenewalUpcoming: "subscription.renewal_upcoming",
+  SubscriptionTrialEndingSoon: "subscription.trial_ending_soon",
+  WorkflowRunStarted: "workflow_run.started",
+  WorkflowRunSucceeded: "workflow_run.succeeded",
+  WorkflowRunFailed: "workflow_run.failed",
+  CustomerSignalRaised: "customer_signal.raised",
+  CustomerSignalEscalated: "customer_signal.escalated",
+  CustomerSignalResolved: "customer_signal.resolved",
+  SubscriptionTrialEnded: "subscription.trial_ended",
+  OfferApplied: "offer.applied",
+  OfferGrantEnded: "offer.grant_ended",
+  SubscriptionPriceChangeScheduled: "subscription.price_change.scheduled",
+  SubscriptionPriceChangeApplied: "subscription.price_change.applied",
+  SubscriptionPriceChangeWithdrawn: "subscription.price_change.withdrawn",
 } as const;
-export type EventType = (typeof EventType)[keyof typeof EventType] | (string & {});
+export type EventType = (typeof EventType)[keyof typeof EventType];
 
 /** Converts `EventType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EventTypeSerializer = {
   parse(json: any, path = "$"): EventType {
-    return decodeString(json, path);
+    return decodeString(json, path) as EventType;
   },
 
-  serialize(value: EventType): any {
+  serialize(value: EventType | (string & {})): any {
     return value;
   },
 };

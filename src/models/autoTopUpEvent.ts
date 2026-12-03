@@ -11,7 +11,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface AutoTopUpEvent extends AutoTopUpEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `AutoTopUpEvent` values from (`parse`) and to (`serialize`) their JSON form. */

@@ -19,7 +19,9 @@ import {
   PaymentMethodsConfigSerializer,
 } from "./paymentMethodsConfig.js";
 import { type PlanId, PlanIdSerializer } from "./planId.js";
+import { type PlanOptionId, PlanOptionIdSerializer } from "./planOptionId.js";
 import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
+import { type ResourceId, ResourceIdSerializer } from "./resourceId.js";
 import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
 import {
   type SubscriptionStatusEnum,
@@ -39,7 +41,7 @@ export interface Subscription {
   chargeAutomatically: boolean;
   /** When the subscription was created */
   createdAt: Date;
-  currency: Currency;
+  currency: Currency | (string & {});
   /** Current billing period end date */
   currentPeriodEnd?: string | null | undefined;
   /** Current billing period start date */
@@ -58,26 +60,36 @@ export interface Subscription {
   mrrCents: number;
   /** Payment terms in days (0 = due on issue) */
   netTerms: number;
+  /** Payment methods configuration (Online, BankTransfer, or External) */
   paymentMethodsConfig?: PaymentMethodsConfig | null | undefined;
   /** Billing period (monthly, annual, etc.) */
-  period: BillingPeriodEnum;
+  period: BillingPeriodEnum | (string & {});
   planDescription?: string | null | undefined;
   planId: PlanId;
   planName: string;
+  /** The plan option it bought; absent for a subscription made before plan options. */
+  planOptionId?: PlanOptionId | null | undefined;
   planVersion: number;
   planVersionId: PlanVersionId;
   purchaseOrder?: string | null | undefined;
+  /** The stored resource it is for, fixed once active; absent for the whole customer. */
+  resourceId?: ResourceId | null | undefined;
   /** When the subscription contract starts (benefits apply from this date) */
   startDate: string;
-  status: SubscriptionStatusEnum;
+  status: SubscriptionStatusEnum | (string & {});
   /** The subscription's prices are quoted tax-included (snapshotted from its plan version). */
   taxInclusive: boolean;
   /** Trial duration in days */
   trialDuration?: number | null | undefined;
+  /**
+   * Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
+   * (the key as `property`, its key value as `value`).
+   */
   usageFilter?: UsageFilter | null | undefined;
   /**
-   * When the current usage filter, or its removal, started to apply: the start of the usage
-   * neither this subscription nor the customer's others had invoiced when it was set.
+   * Deprecated: with `usage_filter`, the start date.
+   *
+   * @deprecated
    */
   usageFilterEffectiveFrom?: Date | null | undefined;
 }
@@ -111,9 +123,11 @@ export const SubscriptionSerializer = {
         "plan_description",
         "plan_id",
         "plan_name",
+        "plan_option_id",
         "plan_version",
         "plan_version_id",
         "purchase_order",
+        "resource_id",
         "start_date",
         "status",
         "tax_inclusive",
@@ -193,6 +207,13 @@ export const SubscriptionSerializer = {
           : json["plan_description"],
       planId: PlanIdSerializer.parse(json["plan_id"], decodePath(path, "plan_id")),
       planName: decodeString(json["plan_name"], path, "plan_name"),
+      planOptionId:
+        json["plan_option_id"] != null
+          ? PlanOptionIdSerializer.parse(
+              json["plan_option_id"],
+              decodePath(path, "plan_option_id")
+            )
+          : json["plan_option_id"],
       planVersion: decodeInteger(json["plan_version"], path, "plan_version"),
       planVersionId: PlanVersionIdSerializer.parse(
         json["plan_version_id"],
@@ -202,6 +223,13 @@ export const SubscriptionSerializer = {
         json["purchase_order"] != null
           ? decodeString(json["purchase_order"], path, "purchase_order")
           : json["purchase_order"],
+      resourceId:
+        json["resource_id"] != null
+          ? ResourceIdSerializer.parse(
+              json["resource_id"],
+              decodePath(path, "resource_id")
+            )
+          : json["resource_id"],
       startDate: decodeString(json["start_date"], path, "start_date"),
       status: SubscriptionStatusEnumSerializer.parse(
         json["status"],
@@ -256,9 +284,11 @@ export const SubscriptionSerializer = {
         "planDescription",
         "planId",
         "planName",
+        "planOptionId",
         "planVersion",
         "planVersionId",
         "purchaseOrder",
+        "resourceId",
         "startDate",
         "status",
         "taxInclusive",
@@ -292,9 +322,17 @@ export const SubscriptionSerializer = {
       plan_description: value.planDescription,
       plan_id: PlanIdSerializer.serialize(value.planId),
       plan_name: value.planName,
+      plan_option_id:
+        value.planOptionId != null
+          ? PlanOptionIdSerializer.serialize(value.planOptionId)
+          : value.planOptionId,
       plan_version: value.planVersion,
       plan_version_id: PlanVersionIdSerializer.serialize(value.planVersionId),
       purchase_order: value.purchaseOrder,
+      resource_id:
+        value.resourceId != null
+          ? ResourceIdSerializer.serialize(value.resourceId)
+          : value.resourceId,
       start_date: value.startDate,
       status: SubscriptionStatusEnumSerializer.serialize(value.status),
       tax_inclusive: value.taxInclusive,

@@ -12,6 +12,10 @@ import { type Currency, CurrencySerializer } from "./currency.js";
 import { type CustomTaxRate, CustomTaxRateSerializer } from "./customTaxRate.js";
 import { type CustomerType, CustomerTypeSerializer } from "./customerType.js";
 import {
+  type ElectronicAddress,
+  ElectronicAddressSerializer,
+} from "./electronicAddress.js";
+import {
   type InvoicingEntityId,
   InvoicingEntityIdSerializer,
 } from "./invoicingEntityId.js";
@@ -26,11 +30,21 @@ export interface CustomerUpdateRequest {
    * public bodies). Required by XRechnung.
    */
   buyerReference?: string | null | undefined;
-  currency: Currency;
+  /**
+   * Omit to keep the stored value. Fixed once the customer has a live subscription, a
+   * finalized invoice or credits in it; never removed.
+   */
+  currency?: Currency | null | undefined;
   /** User-defined custom property values (full replace). Omit to leave unchanged. */
   customProperties?: unknown | undefined;
   customTaxes: CustomTaxRate[];
+  /**
+   * `INDIVIDUAL` requires `first_name`, `last_name`, and a billing-address country.
+   * Omit to keep the stored type — a full replace never silently reclassifies a customer.
+   */
   customerType?: CustomerType | null | undefined;
+  /** BT-49 — where the buyer receives e-invoices. A full replace: omit it to clear it. */
+  electronicAddress?: ElectronicAddress | null | undefined;
   /** Free-text legal exemption mention surfaced on exempt invoices. */
   exemptionReason?: string | null | undefined;
   /** Omit to keep the stored value (a full replace does not blank a person's name). */
@@ -74,6 +88,7 @@ export const CustomerUpdateRequestSerializer = {
         "custom_properties",
         "custom_taxes",
         "customer_type",
+        "electronic_address",
         "exemption_reason",
         "first_name",
         "invoicing_emails",
@@ -107,7 +122,10 @@ export const CustomerUpdateRequestSerializer = {
         json["buyer_reference"] != null
           ? decodeString(json["buyer_reference"], path, "buyer_reference")
           : json["buyer_reference"],
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
+      currency:
+        json["currency"] != null
+          ? CurrencySerializer.parse(json["currency"], decodePath(path, "currency"))
+          : json["currency"],
       customProperties: json["custom_properties"],
       customTaxes: decodeList(
         json["custom_taxes"],
@@ -123,6 +141,13 @@ export const CustomerUpdateRequestSerializer = {
               decodePath(path, "customer_type")
             )
           : json["customer_type"],
+      electronicAddress:
+        json["electronic_address"] != null
+          ? ElectronicAddressSerializer.parse(
+              json["electronic_address"],
+              decodePath(path, "electronic_address")
+            )
+          : json["electronic_address"],
       exemptionReason:
         json["exemption_reason"] != null
           ? decodeString(json["exemption_reason"], path, "exemption_reason")
@@ -196,6 +221,7 @@ export const CustomerUpdateRequestSerializer = {
         "customProperties",
         "customTaxes",
         "customerType",
+        "electronicAddress",
         "exemptionReason",
         "firstName",
         "invoicingEmails",
@@ -217,7 +243,10 @@ export const CustomerUpdateRequestSerializer = {
           : value.billingAddress,
       billing_email: value.billingEmail,
       buyer_reference: value.buyerReference,
-      currency: CurrencySerializer.serialize(value.currency),
+      currency:
+        value.currency != null
+          ? CurrencySerializer.serialize(value.currency)
+          : value.currency,
       custom_properties: value.customProperties,
       custom_taxes: value.customTaxes.map((item: any) =>
         CustomTaxRateSerializer.serialize(item)
@@ -226,6 +255,10 @@ export const CustomerUpdateRequestSerializer = {
         value.customerType != null
           ? CustomerTypeSerializer.serialize(value.customerType)
           : value.customerType,
+      electronic_address:
+        value.electronicAddress != null
+          ? ElectronicAddressSerializer.serialize(value.electronicAddress)
+          : value.electronicAddress,
       exemption_reason: value.exemptionReason,
       first_name: value.firstName,
       invoicing_emails: value.invoicingEmails,

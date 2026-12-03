@@ -35,7 +35,7 @@ export interface CreditsListCustomerCreditLedgerOptions {
 
 /** The query and header parameters of `createCustomerTopUp`. */
 export interface CreditsCreateCustomerTopUpOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 

@@ -6,16 +6,15 @@ export const CreditGrantLapseReason = {
   SubscriptionEnded: "SUBSCRIPTION_ENDED",
 } as const;
 export type CreditGrantLapseReason =
-  | (typeof CreditGrantLapseReason)[keyof typeof CreditGrantLapseReason]
-  | (string & {});
+  (typeof CreditGrantLapseReason)[keyof typeof CreditGrantLapseReason];
 
 /** Converts `CreditGrantLapseReason` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditGrantLapseReasonSerializer = {
   parse(json: any, path = "$"): CreditGrantLapseReason {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditGrantLapseReason;
   },
 
-  serialize(value: CreditGrantLapseReason): any {
+  serialize(value: CreditGrantLapseReason | (string & {})): any {
     return value;
   },
 };

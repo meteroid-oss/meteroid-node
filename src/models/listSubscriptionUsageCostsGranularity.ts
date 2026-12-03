@@ -7,16 +7,15 @@ export const ListSubscriptionUsageCostsGranularity = {
   Month: "MONTH",
 } as const;
 export type ListSubscriptionUsageCostsGranularity =
-  | (typeof ListSubscriptionUsageCostsGranularity)[keyof typeof ListSubscriptionUsageCostsGranularity]
-  | (string & {});
+  (typeof ListSubscriptionUsageCostsGranularity)[keyof typeof ListSubscriptionUsageCostsGranularity];
 
 /** Converts `ListSubscriptionUsageCostsGranularity` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ListSubscriptionUsageCostsGranularitySerializer = {
   parse(json: any, path = "$"): ListSubscriptionUsageCostsGranularity {
-    return decodeString(json, path);
+    return decodeString(json, path) as ListSubscriptionUsageCostsGranularity;
   },
 
-  serialize(value: ListSubscriptionUsageCostsGranularity): any {
+  serialize(value: ListSubscriptionUsageCostsGranularity | (string & {})): any {
     return value;
   },
 };

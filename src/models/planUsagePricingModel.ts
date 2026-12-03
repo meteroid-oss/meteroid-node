@@ -1,6 +1,10 @@
 // this file is @generated
 import { decodeObject } from "../decode.js";
 import {
+  type DimensionRatesPlanPricing,
+  DimensionRatesPlanPricingSerializer,
+} from "./dimensionRatesPlanPricing.js";
+import {
   type MatrixPlanPricing,
   MatrixPlanPricingSerializer,
 } from "./matrixPlanPricing.js";
@@ -12,6 +16,18 @@ import {
   type PerUnitPlanPricing,
   PerUnitPlanPricingSerializer,
 } from "./perUnitPlanPricing.js";
+import {
+  type PercentagePricing,
+  PercentagePricingSerializer,
+} from "./percentagePricing.js";
+import {
+  type PlanUsagePricingModelDynamic,
+  PlanUsagePricingModelDynamicSerializer,
+} from "./planUsagePricingModelDynamic.js";
+import {
+  type RateCardPlanPricing,
+  RateCardPlanPricingSerializer,
+} from "./rateCardPlanPricing.js";
 import {
   type TieredPlanPricing,
   TieredPlanPricingSerializer,
@@ -36,13 +52,26 @@ export interface PlanUsagePricingModelPackage extends PackagePlanPricing {
 export interface PlanUsagePricingModelMatrix extends MatrixPlanPricing {
   type: "MATRIX";
 }
+export interface PlanUsagePricingModelRateCard extends RateCardPlanPricing {
+  type: "RATE_CARD";
+}
+export interface PlanUsagePricingModelDimensionRates extends DimensionRatesPlanPricing {
+  type: "DIMENSION_RATES";
+}
+export interface PlanUsagePricingModelPercentage extends PercentagePricing {
+  type: "PERCENTAGE";
+}
 
 export type PlanUsagePricingModel =
   | PlanUsagePricingModelPerUnit
   | PlanUsagePricingModelTiered
   | PlanUsagePricingModelVolume
   | PlanUsagePricingModelPackage
-  | PlanUsagePricingModelMatrix;
+  | PlanUsagePricingModelMatrix
+  | PlanUsagePricingModelRateCard
+  | PlanUsagePricingModelDimensionRates
+  | PlanUsagePricingModelPercentage
+  | (PlanUsagePricingModelDynamic & { type: "DYNAMIC" });
 
 /** Converts `PlanUsagePricingModel` values from (`parse`) and to (`serialize`) their JSON form. */
 export const PlanUsagePricingModelSerializer = {
@@ -73,6 +102,26 @@ export const PlanUsagePricingModelSerializer = {
         return {
           ...MatrixPlanPricingSerializer.parse(json, path),
           type: "MATRIX",
+        };
+      case "RATE_CARD":
+        return {
+          ...RateCardPlanPricingSerializer.parse(json, path),
+          type: "RATE_CARD",
+        };
+      case "DIMENSION_RATES":
+        return {
+          ...DimensionRatesPlanPricingSerializer.parse(json, path),
+          type: "DIMENSION_RATES",
+        };
+      case "PERCENTAGE":
+        return {
+          ...PercentagePricingSerializer.parse(json, path),
+          type: "PERCENTAGE",
+        };
+      case "DYNAMIC":
+        return {
+          ...PlanUsagePricingModelDynamicSerializer.parse(json, path),
+          type: "DYNAMIC",
         };
       default:
         // A variant added to the API after this SDK was generated, kept as received.
@@ -106,6 +155,26 @@ export const PlanUsagePricingModelSerializer = {
         return {
           ...MatrixPlanPricingSerializer.serialize(value),
           type: "MATRIX",
+        };
+      case "RATE_CARD":
+        return {
+          ...RateCardPlanPricingSerializer.serialize(value),
+          type: "RATE_CARD",
+        };
+      case "DIMENSION_RATES":
+        return {
+          ...DimensionRatesPlanPricingSerializer.serialize(value),
+          type: "DIMENSION_RATES",
+        };
+      case "PERCENTAGE":
+        return {
+          ...PercentagePricingSerializer.serialize(value),
+          type: "PERCENTAGE",
+        };
+      case "DYNAMIC":
+        return {
+          ...PlanUsagePricingModelDynamicSerializer.serialize(value),
+          type: "DYNAMIC",
         };
       default:
         return value;

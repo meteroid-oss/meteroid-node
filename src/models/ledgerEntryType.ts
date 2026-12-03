@@ -10,17 +10,15 @@ export const LedgerEntryType = {
   CreditExpiry: "CREDIT_EXPIRY",
   CreditRollover: "CREDIT_ROLLOVER",
 } as const;
-export type LedgerEntryType =
-  | (typeof LedgerEntryType)[keyof typeof LedgerEntryType]
-  | (string & {});
+export type LedgerEntryType = (typeof LedgerEntryType)[keyof typeof LedgerEntryType];
 
 /** Converts `LedgerEntryType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const LedgerEntryTypeSerializer = {
   parse(json: any, path = "$"): LedgerEntryType {
-    return decodeString(json, path);
+    return decodeString(json, path) as LedgerEntryType;
   },
 
-  serialize(value: LedgerEntryType): any {
+  serialize(value: LedgerEntryType | (string & {})): any {
     return value;
   },
 };

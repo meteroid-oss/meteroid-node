@@ -11,7 +11,7 @@ import {
 export interface PendingScheduledEvent {
   cancelReason?: string | null | undefined;
   customerInitiated: boolean;
-  eventType: ScheduledEventType;
+  eventType: ScheduledEventType | (string & {});
   id: ScheduledEventId;
   newPlanName?: string | null | undefined;
   newPlanVersionId?: PlanVersionId | null | undefined;

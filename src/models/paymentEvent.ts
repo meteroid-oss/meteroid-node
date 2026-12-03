@@ -8,7 +8,7 @@ import { type RefundEventData, RefundEventDataSerializer } from "./refundEventDa
 export interface PaymentEvent extends RefundEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `PaymentEvent` values from (`parse`) and to (`serialize`) their JSON form. */

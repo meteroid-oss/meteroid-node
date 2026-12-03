@@ -6,17 +6,15 @@ export const PlanTypeEnum = {
   Free: "FREE",
   Custom: "CUSTOM",
 } as const;
-export type PlanTypeEnum =
-  | (typeof PlanTypeEnum)[keyof typeof PlanTypeEnum]
-  | (string & {});
+export type PlanTypeEnum = (typeof PlanTypeEnum)[keyof typeof PlanTypeEnum];
 
 /** Converts `PlanTypeEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const PlanTypeEnumSerializer = {
   parse(json: any, path = "$"): PlanTypeEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as PlanTypeEnum;
   },
 
-  serialize(value: PlanTypeEnum): any {
+  serialize(value: PlanTypeEnum | (string & {})): any {
     return value;
   },
 };

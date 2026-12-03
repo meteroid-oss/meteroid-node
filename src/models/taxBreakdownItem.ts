@@ -6,7 +6,7 @@ import { type TaxExemptionType, TaxExemptionTypeSerializer } from "./taxExemptio
 export interface TaxBreakdownItem {
   /** Free-text legal exemption mention (EU exempt/reverse-charge invoices). */
   exemptionReason?: string | null | undefined;
-  exemptionType?: TaxExemptionType | null | undefined;
+  exemptionType?: (TaxExemptionType | (string & {})) | null | undefined;
   name: string;
   taxAmount: number;
   taxRate: string;

@@ -38,13 +38,18 @@ export interface CreditGrant {
    */
   applicableProductIds: ProductId[];
   /** ALL pays any charge on an invoice; USAGE only usage charges. */
-  appliesTo: CreditAppliesTo;
+  appliesTo: CreditAppliesTo | (string & {});
   /**
    * Only on the response that created a PAID currency grant whose `cost` was below its
    * amount: the PROMOTIONAL "Bonus credit" grant created beside it for the difference, with
    * the same expiry, scope and priority.
    */
   bonusGrantId?: string | null | undefined;
+  /**
+   * What the whole grant was paid, net of tax: zero for promotional or included credit. A
+   * PAID grant created through the API without an invoice ("Paid outside Meteroid") carries
+   * the cost it was given. Absent for credit granted before costs were recorded.
+   */
   cost?: CreditCost | null | undefined;
   /**
    * `cost` per one major unit of credit, in major units of the cost currency (e.g. "0.008"),
@@ -54,12 +59,13 @@ export interface CreditGrant {
   /** When the grant was recorded. */
   createdAt: Date;
   /** The credit note that gave the credit back. */
-  creditNoteId?: string | null | undefined;
+  creditNoteId: string | null;
   /** The credit unit (its code) the amounts are in; absent for a currency. */
   creditUnit?: string | null | undefined;
   /** Decimal places of `credit_unit`: amounts are integers of 10^-precision credit. */
   creditUnitPrecision?: number | null | undefined;
-  currency?: Currency | null | undefined;
+  /** Absent when the grant is in a credit unit. */
+  currency?: (Currency | (string & {})) | null | undefined;
   /** When the credit became spendable. */
   effectiveAt: Date;
   /**
@@ -74,9 +80,9 @@ export interface CreditGrant {
   /** The grant's id (`cgr_…`). */
   id: string;
   /** The invoice that sold the credit, or whose void or negative total gave it back. */
-  invoiceId?: string | null | undefined;
+  invoiceId: string | null;
   /** The group the grant is shown in: INCLUDED, PREPAID, BONUS or ACCOUNT_BALANCE. */
-  kind: CreditGrantKind;
+  kind: CreditGrantKind | (string & {});
   /**
    * The group's name as Meteroid shows it: "Included with <plan>", "Purchased credit", "Free
    * credit" or "Account balance".
@@ -94,17 +100,17 @@ export interface CreditGrant {
   /** Not spent yet, in the same minor units. */
   remaining: number;
   /** Where the credit came from. */
-  source: CreditGrantSource;
+  source: CreditGrantSource | (string & {});
   /** PENDING until `effective_at`, then ACTIVE, DEPLETED once spent, or EXPIRED. */
-  status: CreditGrantStatus;
+  status: CreditGrantStatus | (string & {});
   /**
    * The subscription the grant belongs to (`sub_…`): it pays only that subscription's
    * charges, and lapses when the subscription ends. Null when it pays any of the customer's
    * subscriptions.
    */
-  subscriptionId?: string | null | undefined;
+  subscriptionId: string | null;
   /** PAID or PROMOTIONAL: whether it applies after or before tax. */
-  type: CreditGrantType;
+  type: CreditGrantType | (string & {});
 }
 
 /** Converts `CreditGrant` values from (`parse`) and to (`serialize`) their JSON form. */

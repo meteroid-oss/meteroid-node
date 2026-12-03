@@ -8,17 +8,15 @@ export const EInvoicingStatus = {
   Generated: "GENERATED",
   Failed: "FAILED",
 } as const;
-export type EInvoicingStatus =
-  | (typeof EInvoicingStatus)[keyof typeof EInvoicingStatus]
-  | (string & {});
+export type EInvoicingStatus = (typeof EInvoicingStatus)[keyof typeof EInvoicingStatus];
 
 /** Converts `EInvoicingStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EInvoicingStatusSerializer = {
   parse(json: any, path = "$"): EInvoicingStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as EInvoicingStatus;
   },
 
-  serialize(value: EInvoicingStatus): any {
+  serialize(value: EInvoicingStatus | (string & {})): any {
     return value;
   },
 };

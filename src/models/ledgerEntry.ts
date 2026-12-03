@@ -16,25 +16,31 @@ export interface LedgerEntry {
   /** Signed change to the credit on account, in minor units. */
   amount: number;
   /** What the moved credit's grant pays: ALL any charge, USAGE only usage charges. */
-  appliesTo: CreditAppliesTo;
+  appliesTo: CreditAppliesTo | (string & {});
   /** The credit on account after this entry, whatever it applies to. */
   balanceAfter: number;
+  /**
+   * The share of its grant's cost this entry moved, signed like `amount`: for credit applied
+   * to an invoice it is recognized revenue, for expired credit breakage, for a reversal a
+   * refund. Absent when the grant has no cost.
+   */
   cost?: CreditCost | null | undefined;
   /** The grant the credit moved in or out of. */
   creditGrantId: string;
   /** The credit note that gave the credit back or took it back. */
-  creditNoteId?: string | null | undefined;
+  creditNoteId: string | null;
   /** The credit unit (its code) the amounts are in; absent for a currency. */
   creditUnit?: string | null | undefined;
   /** Decimal places of `credit_unit`: amounts are integers of 10^-precision credit. */
   creditUnitPrecision?: number | null | undefined;
-  currency?: Currency | null | undefined;
+  /** Absent in a credit unit ledger. */
+  currency?: (Currency | (string & {})) | null | undefined;
   /** When the movement took effect; the ledger is ordered by it. */
   effectiveAt: Date;
   /** The entry's id (`wle_…`). */
   id: string;
   /** The invoice the credit was applied to, bought on, or given back by. */
-  invoiceId?: string | null | undefined;
+  invoiceId: string | null;
   /** Why the credit moved, as shown on the ledger. */
   reason: string;
   /** When the movement was recorded. */
@@ -51,9 +57,9 @@ export interface LedgerEntry {
    * The subscription the moved credit's grant belongs to; null when it pays any of the
    * customer's subscriptions.
    */
-  subscriptionId?: string | null | undefined;
+  subscriptionId: string | null;
   /** What moved the credit. */
-  type: LedgerEntryType;
+  type: LedgerEntryType | (string & {});
 }
 
 /** Converts `LedgerEntry` values from (`parse`) and to (`serialize`) their JSON form. */

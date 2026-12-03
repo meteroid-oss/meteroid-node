@@ -19,8 +19,8 @@ export interface UpdateWebhookEndpointRequest {
   /** Re-enabling an endpoint also resets its consecutive failure count. */
   disabled?: boolean | null | undefined;
   /**
-   * Replaces the subscription list. An empty array subscribes to every event type except Beta
-   * ones, which are sent only to endpoints that list them.
+   * Replaces the subscription list. An empty array subscribes to every event type of the endpoint's API version (API v1's on v1 payloads, every type on
+   * API v2's) except Beta ones, which are sent only to endpoints that list them.
    */
   eventTypes?: string[] | null | undefined;
   /** Replaces the custom header list. An empty array removes every header. */

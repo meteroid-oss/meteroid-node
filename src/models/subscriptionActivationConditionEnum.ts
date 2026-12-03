@@ -7,16 +7,15 @@ export const SubscriptionActivationConditionEnum = {
   Manual: "MANUAL",
 } as const;
 export type SubscriptionActivationConditionEnum =
-  | (typeof SubscriptionActivationConditionEnum)[keyof typeof SubscriptionActivationConditionEnum]
-  | (string & {});
+  (typeof SubscriptionActivationConditionEnum)[keyof typeof SubscriptionActivationConditionEnum];
 
 /** Converts `SubscriptionActivationConditionEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const SubscriptionActivationConditionEnumSerializer = {
   parse(json: any, path = "$"): SubscriptionActivationConditionEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as SubscriptionActivationConditionEnum;
   },
 
-  serialize(value: SubscriptionActivationConditionEnum): any {
+  serialize(value: SubscriptionActivationConditionEnum | (string & {})): any {
     return value;
   },
 };

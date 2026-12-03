@@ -10,17 +10,15 @@ export const BatchJobStatus = {
   Failed: "FAILED",
   Cancelled: "CANCELLED",
 } as const;
-export type BatchJobStatus =
-  | (typeof BatchJobStatus)[keyof typeof BatchJobStatus]
-  | (string & {});
+export type BatchJobStatus = (typeof BatchJobStatus)[keyof typeof BatchJobStatus];
 
 /** Converts `BatchJobStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const BatchJobStatusSerializer = {
   parse(json: any, path = "$"): BatchJobStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as BatchJobStatus;
   },
 
-  serialize(value: BatchJobStatus): any {
+  serialize(value: BatchJobStatus | (string & {})): any {
     return value;
   },
 };

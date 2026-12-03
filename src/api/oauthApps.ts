@@ -29,6 +29,8 @@ export class OauthApps {
   /**
    * List OAuth apps
    *
+   * Plan feature.
+   *
    * List all OAuth applications registered for this platform.
    */
   public list(requestOptions?: RequestOptions): APIPromise<OAuthAppsResponse> {
@@ -43,6 +45,8 @@ export class OauthApps {
 
   /**
    * Create OAuth app
+   *
+   * Plan feature.
    *
    * Register a new OAuth application. Returns the app with its client secret
    * (only shown once).
@@ -64,6 +68,8 @@ export class OauthApps {
   /**
    * Get OAuth app
    *
+   * Plan feature.
+   *
    * Retrieve an OAuth application by ID.
    */
   public retrieve(id: string, requestOptions?: RequestOptions): APIPromise<OAuthApp> {
@@ -76,6 +82,8 @@ export class OauthApps {
   /**
    * Delete OAuth app
    *
+   * Plan feature.
+   *
    * Delete an OAuth application and revoke all associated tokens.
    */
   public delete(id: string, requestOptions?: RequestOptions): APIPromise<void> {
@@ -87,6 +95,8 @@ export class OauthApps {
 
   /**
    * Rotate client secret
+   *
+   * Plan feature.
    *
    * Generate a new client secret for an OAuth app. The old secret is
    * immediately invalidated.

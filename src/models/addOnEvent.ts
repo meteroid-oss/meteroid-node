@@ -8,7 +8,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface AddOnEvent extends AddOnEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `AddOnEvent` values from (`parse`) and to (`serialize`) their JSON form. */

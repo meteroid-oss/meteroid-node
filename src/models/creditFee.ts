@@ -25,7 +25,12 @@ export interface CreditFee {
    * credits of `credit_unit` when set.
    */
   creditAmount: string;
+  /** The credit unit the pack grants; absent grants the subscription currency. */
   creditUnit?: CreditPackUnit | null | undefined;
+  /**
+   * How long the granted credit stays spendable; absent never expires. DAY and MONTH run from
+   * payment; BILLING_PERIOD ends with the invoiced period.
+   */
   expiry?: CreditPackExpiry | null | undefined;
   /**
    * When true, billed and granted once, on the subscription's first invoice, instead of every
@@ -34,6 +39,7 @@ export interface CreditFee {
   once?: boolean | undefined;
   /** Packs billed and granted each time. */
   quantity: number;
+  /** Included packs only: unspent credit carried once into a new grant when it expires. */
   rollover?: CreditPackRollover | null | undefined;
   type: "CREDIT";
   /** Price of one pack, in major units of the subscription currency. */

@@ -2,20 +2,14 @@
 import { decodeObject } from "../decode.js";
 import { type CreditCaps, CreditCapsSerializer } from "./creditCaps.js";
 import {
-  type CreditExhaustedRuleInvoiceVariant,
-  CreditExhaustedRuleInvoiceVariantSerializer,
-} from "./creditExhaustedRuleInvoiceVariant.js";
+  type CreditExhaustedRuleInvoice,
+  CreditExhaustedRuleInvoiceSerializer,
+} from "./creditExhaustedRuleInvoice.js";
 import {
-  type CreditExhaustedRulePauseVariant,
-  CreditExhaustedRulePauseVariantSerializer,
-} from "./creditExhaustedRulePauseVariant.js";
+  type CreditExhaustedRulePause,
+  CreditExhaustedRulePauseSerializer,
+} from "./creditExhaustedRulePause.js";
 
-export interface CreditExhaustedRuleInvoice extends CreditExhaustedRuleInvoiceVariant {
-  type: "invoice";
-}
-export interface CreditExhaustedRulePause extends CreditExhaustedRulePauseVariant {
-  type: "pause";
-}
 export interface CreditExhaustedRuleInvoiceUpTo extends CreditCaps {
   type: "invoice_up_to";
 }
@@ -25,8 +19,8 @@ export interface CreditExhaustedRuleInvoiceUpTo extends CreditCaps {
  * credit unit) the plan charges usage in. A customer's wallet can override it.
  */
 export type CreditExhaustedRule =
-  | CreditExhaustedRuleInvoice
-  | CreditExhaustedRulePause
+  | (CreditExhaustedRuleInvoice & { type: "invoice" })
+  | (CreditExhaustedRulePause & { type: "pause" })
   | CreditExhaustedRuleInvoiceUpTo;
 
 /** Converts `CreditExhaustedRule` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -36,12 +30,12 @@ export const CreditExhaustedRuleSerializer = {
     switch (json["type"]) {
       case "invoice":
         return {
-          ...CreditExhaustedRuleInvoiceVariantSerializer.parse(json, path),
+          ...CreditExhaustedRuleInvoiceSerializer.parse(json, path),
           type: "invoice",
         };
       case "pause":
         return {
-          ...CreditExhaustedRulePauseVariantSerializer.parse(json, path),
+          ...CreditExhaustedRulePauseSerializer.parse(json, path),
           type: "pause",
         };
       case "invoice_up_to":
@@ -59,12 +53,12 @@ export const CreditExhaustedRuleSerializer = {
     switch (value.type) {
       case "invoice":
         return {
-          ...CreditExhaustedRuleInvoiceVariantSerializer.serialize(value),
+          ...CreditExhaustedRuleInvoiceSerializer.serialize(value),
           type: "invoice",
         };
       case "pause":
         return {
-          ...CreditExhaustedRulePauseVariantSerializer.serialize(value),
+          ...CreditExhaustedRulePauseSerializer.serialize(value),
           type: "pause",
         };
       case "invoice_up_to":

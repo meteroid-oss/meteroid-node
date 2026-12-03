@@ -46,33 +46,39 @@ export interface Invoice {
    * `amount_due = total + carried_balance - applied_credits - paid`.
    */
   carriedBalance?: number | undefined;
+  /** Set on a cancelled invoice that has been reissued: the corrective invoice replacing it. */
   childInvoiceId?: InvoiceId | null | undefined;
   coupons: CouponLineItem[];
   createdAt: Date;
-  currency: Currency;
+  currency: Currency | (string & {});
   /** User-defined custom property values, keyed by definition `key`. */
   customProperties: unknown;
   customerDetails: CustomerDetails;
   customerId: CustomerId;
   dueDate?: string | null | undefined;
-  einvoicingStatus?: EInvoicingStatus | null | undefined;
+  /** Absent when the invoicing entity had not opted in to e-invoicing. */
+  einvoicingStatus?: (EInvoicingStatus | (string & {})) | null | undefined;
   finalizedAt?: Date | null | undefined;
   id: InvoiceId;
   invoiceDate: string;
   invoiceNumber: string;
-  invoiceType: InvoiceType;
+  invoiceType: InvoiceType | (string & {});
   lineItems: InvoiceLineItem[];
   markedAsUncollectibleAt?: Date | null | undefined;
   memo?: string | null | undefined;
   netTerms: number;
   paidAt?: Date | null | undefined;
+  /**
+   * Set on a corrective invoice: the cancelled invoice this one replaces
+   * ("cancels and replaces"). The original is credited in full by a credit note.
+   */
   parentInvoiceId?: InvoiceId | null | undefined;
   /**
    * When a dispute or chargeback first took money still lost on this invoice's payments. The
    * invoice stays paid; absent when nothing is disputed.
    */
   paymentDisputedAt?: Date | null | undefined;
-  paymentStatus: InvoicePaymentStatus;
+  paymentStatus: InvoicePaymentStatus | (string & {});
   /**
    * Promotional credit applied before tax (credit included with the plan, coupon credit, bonus
    * credit), in minor units of the invoice currency. Like a discount, it reduces the taxable
@@ -87,9 +93,10 @@ export interface Invoice {
    * whole total. Nothing was collected, so it books no cash.
    */
   settledByCreditNotes: boolean;
-  status: InvoiceStatus;
+  status: InvoiceStatus | (string & {});
   subscriptionId?: SubscriptionId | null | undefined;
   subtotal: number;
+  /** The part of `subtotal` billing no metered usage. */
   subtotalRecurring: number;
   taxAmount: number;
   taxBreakdown: TaxBreakdownItem[];

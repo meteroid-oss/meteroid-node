@@ -25,7 +25,7 @@ import {
 
 export interface MetricEventData {
   aggregationKey?: string | null | undefined;
-  aggregationType: BillingMetricAggregateEnum;
+  aggregationType: BillingMetricAggregateEnum | (string & {});
   code: string;
   createdAt: Date;
   description?: string | null | undefined;
@@ -35,7 +35,10 @@ export interface MetricEventData {
   productId?: ProductId | null | undefined;
   segmentationMatrix?: MetricSegmentationMatrix | null | undefined;
   unitConversionFactor?: number | null | undefined;
-  unitConversionRounding?: UnitConversionRoundingEnum | null | undefined;
+  unitConversionRounding?:
+    | (UnitConversionRoundingEnum | (string & {}))
+    | null
+    | undefined;
   /** What several units of the metric are called, e.g. `tokens`. */
   unitPlural?: string | null | undefined;
   /** What one unit of the metric is called, e.g. `token`. */

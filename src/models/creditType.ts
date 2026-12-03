@@ -6,15 +6,15 @@ export const CreditType = {
   Refund: "REFUND",
   DebtCancellation: "DEBT_CANCELLATION",
 } as const;
-export type CreditType = (typeof CreditType)[keyof typeof CreditType] | (string & {});
+export type CreditType = (typeof CreditType)[keyof typeof CreditType];
 
 /** Converts `CreditType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditTypeSerializer = {
   parse(json: any, path = "$"): CreditType {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditType;
   },
 
-  serialize(value: CreditType): any {
+  serialize(value: CreditType | (string & {})): any {
     return value;
   },
 };

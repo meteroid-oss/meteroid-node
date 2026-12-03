@@ -24,33 +24,55 @@ import {
   MinimumCommitmentSerializer,
 } from "./minimumCommitment.js";
 import { type PlanId, PlanIdSerializer } from "./planId.js";
+import { type PlanOption, PlanOptionSerializer } from "./planOption.js";
 import { type PlanStatusEnum, PlanStatusEnumSerializer } from "./planStatusEnum.js";
 import { type PlanTypeEnum, PlanTypeEnumSerializer } from "./planTypeEnum.js";
 import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
 import { type PriceComponent, PriceComponentSerializer } from "./priceComponent.js";
 import { type ProductFamily, ProductFamilySerializer } from "./productFamily.js";
+import { type ResourceTypeId, ResourceTypeIdSerializer } from "./resourceTypeId.js";
 import { type TrialConfig, TrialConfigSerializer } from "./trialConfig.js";
 
 export interface Plan {
   availableParameters: AvailableParameters;
   billingCycles?: number | null | undefined;
   createdAt: Date;
+  /**
+   * What usage does once the credit it draws on runs out. Absent on a draft whose rule was not
+   * chosen yet: publishing sets the default (`pause` when the version grants credit or prices
+   * usage in a credit unit, `invoice` otherwise).
+   */
   creditExhaustedRule?: CreditExhaustedRule | null | undefined;
-  currency: Currency;
+  currency: Currency | (string & {});
   description?: string | null | undefined;
   entitlements?: Entitlement[] | undefined;
   id: PlanId;
   /** Subscriptions to this plan are issued a software license automatically. */
   issuesLicense?: boolean | undefined;
+  /**
+   * Plan-level minimum commitment. When a billing period's charges in scope, before discounts,
+   * total less than `minimum_commitment.amount`, the invoice that closes the period adds a
+   * "Minimum commitment" true-up line for the difference. A partial period is prorated by day.
+   */
   minimumCommitment?: MinimumCommitment | null | undefined;
   name: string;
   netTerms: number;
+  /**
+   * What a buyer picks when buying the plan, e.g. "Annual"; the first is the default. Pass an
+   * option's `alias` as `option` when creating a subscription or a checkout session.
+   */
+  options?: PlanOption[] | undefined;
   periodStartDay?: number | null | undefined;
-  planType: PlanTypeEnum;
+  planType: PlanTypeEnum | (string & {});
   priceComponents: PriceComponent[];
   productFamily: ProductFamily;
   selfServiceRank?: number | null | undefined;
-  status: PlanStatusEnum;
+  /**
+   * The resource type its subscriptions are for; absent for the customer. A mismatch at
+   * subscription creation is a warning, never a refusal.
+   */
+  soldForResourceTypeId?: ResourceTypeId | null | undefined;
+  status: PlanStatusEnum | (string & {});
   /**
    * The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of
    * them at invoice time instead of being added on top, so the customer pays the quoted
@@ -81,11 +103,13 @@ export const PlanSerializer = {
         "minimum_commitment",
         "name",
         "net_terms",
+        "options",
         "period_start_day",
         "plan_type",
         "price_components",
         "product_family",
         "self_service_rank",
+        "sold_for_resource_type_id",
         "status",
         "tax_inclusive",
         "trial",
@@ -137,6 +161,16 @@ export const PlanSerializer = {
           : json["minimum_commitment"],
       name: decodeString(json["name"], path, "name"),
       netTerms: decodeInteger(json["net_terms"], path, "net_terms"),
+      options:
+        json["options"] != null
+          ? decodeList(
+              json["options"],
+              path,
+              "options",
+              (item: any, p: string, i: number) =>
+                PlanOptionSerializer.parse(item, decodePath(p, i))
+            )
+          : undefined,
       periodStartDay:
         json["period_start_day"] != null
           ? decodeInteger(json["period_start_day"], path, "period_start_day")
@@ -160,6 +194,13 @@ export const PlanSerializer = {
         json["self_service_rank"] != null
           ? decodeInteger(json["self_service_rank"], path, "self_service_rank")
           : json["self_service_rank"],
+      soldForResourceTypeId:
+        json["sold_for_resource_type_id"] != null
+          ? ResourceTypeIdSerializer.parse(
+              json["sold_for_resource_type_id"],
+              decodePath(path, "sold_for_resource_type_id")
+            )
+          : json["sold_for_resource_type_id"],
       status: PlanStatusEnumSerializer.parse(json["status"], decodePath(path, "status")),
       taxInclusive: decodeBoolean(json["tax_inclusive"], path, "tax_inclusive"),
       trial:
@@ -189,11 +230,13 @@ export const PlanSerializer = {
         "minimumCommitment",
         "name",
         "netTerms",
+        "options",
         "periodStartDay",
         "planType",
         "priceComponents",
         "productFamily",
         "selfServiceRank",
+        "soldForResourceTypeId",
         "status",
         "taxInclusive",
         "trial",
@@ -223,6 +266,10 @@ export const PlanSerializer = {
           : value.minimumCommitment,
       name: value.name,
       net_terms: value.netTerms,
+      options:
+        value.options != null
+          ? value.options.map((item: any) => PlanOptionSerializer.serialize(item))
+          : undefined,
       period_start_day: value.periodStartDay,
       plan_type: PlanTypeEnumSerializer.serialize(value.planType),
       price_components: value.priceComponents.map((item: any) =>
@@ -230,6 +277,10 @@ export const PlanSerializer = {
       ),
       product_family: ProductFamilySerializer.serialize(value.productFamily),
       self_service_rank: value.selfServiceRank,
+      sold_for_resource_type_id:
+        value.soldForResourceTypeId != null
+          ? ResourceTypeIdSerializer.serialize(value.soldForResourceTypeId)
+          : value.soldForResourceTypeId,
       status: PlanStatusEnumSerializer.serialize(value.status),
       tax_inclusive: value.taxInclusive,
       trial:
