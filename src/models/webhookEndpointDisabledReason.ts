@@ -7,16 +7,15 @@ export const WebhookEndpointDisabledReason = {
   Gone: "GONE",
 } as const;
 export type WebhookEndpointDisabledReason =
-  | (typeof WebhookEndpointDisabledReason)[keyof typeof WebhookEndpointDisabledReason]
-  | (string & {});
+  (typeof WebhookEndpointDisabledReason)[keyof typeof WebhookEndpointDisabledReason];
 
 /** Converts `WebhookEndpointDisabledReason` values from (`parse`) and to (`serialize`) their JSON form. */
 export const WebhookEndpointDisabledReasonSerializer = {
   parse(json: any, path = "$"): WebhookEndpointDisabledReason {
-    return decodeString(json, path);
+    return decodeString(json, path) as WebhookEndpointDisabledReason;
   },
 
-  serialize(value: WebhookEndpointDisabledReason): any {
+  serialize(value: WebhookEndpointDisabledReason | (string & {})): any {
     return value;
   },
 };

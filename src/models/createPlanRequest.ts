@@ -25,12 +25,18 @@ import {
   PriceComponentInputSerializer,
 } from "./priceComponentInput.js";
 import { type ProductFamilyId, ProductFamilyIdSerializer } from "./productFamilyId.js";
+import { type ResourceTypeId, ResourceTypeIdSerializer } from "./resourceTypeId.js";
 import { type TrialConfig, TrialConfigSerializer } from "./trialConfig.js";
 
 export interface CreatePlanRequest {
   addOns?: PlanAddOnInput[] | undefined;
   billing?: BillingConfig | null | undefined;
   components: PriceComponentInput[];
+  /**
+   * What usage does once the credit it draws on runs out. Omitted, the version takes the
+   * default when it is published: `pause` when it grants credit or prices usage in a credit
+   * unit, `invoice` otherwise.
+   */
   creditExhaustedRule?: CreditExhaustedRule | null | undefined;
   currency: string;
   description?: string | null | undefined;
@@ -44,6 +50,8 @@ export interface CreatePlanRequest {
   planType: PlanTypeEnum;
   productFamilyId: ProductFamilyId;
   selfServiceRank?: number | null | undefined;
+  /** The resource type its subscriptions are for; omit for the customer. */
+  soldForResourceTypeId?: ResourceTypeId | null | undefined;
   status: PlanStatusEnum;
   /**
    * The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of
@@ -72,6 +80,7 @@ export const CreatePlanRequestSerializer = {
         "plan_type",
         "product_family_id",
         "self_service_rank",
+        "sold_for_resource_type_id",
         "status",
         "tax_inclusive",
         "trial",
@@ -132,6 +141,13 @@ export const CreatePlanRequestSerializer = {
         json["self_service_rank"] != null
           ? decodeInteger(json["self_service_rank"], path, "self_service_rank")
           : json["self_service_rank"],
+      soldForResourceTypeId:
+        json["sold_for_resource_type_id"] != null
+          ? ResourceTypeIdSerializer.parse(
+              json["sold_for_resource_type_id"],
+              decodePath(path, "sold_for_resource_type_id")
+            )
+          : json["sold_for_resource_type_id"],
       status: PlanStatusEnumSerializer.parse(json["status"], decodePath(path, "status")),
       taxInclusive:
         json["tax_inclusive"] != null
@@ -158,6 +174,7 @@ export const CreatePlanRequestSerializer = {
         "planType",
         "productFamilyId",
         "selfServiceRank",
+        "soldForResourceTypeId",
         "status",
         "taxInclusive",
         "trial",
@@ -189,6 +206,10 @@ export const CreatePlanRequestSerializer = {
       plan_type: PlanTypeEnumSerializer.serialize(value.planType),
       product_family_id: ProductFamilyIdSerializer.serialize(value.productFamilyId),
       self_service_rank: value.selfServiceRank,
+      sold_for_resource_type_id:
+        value.soldForResourceTypeId != null
+          ? ResourceTypeIdSerializer.serialize(value.soldForResourceTypeId)
+          : value.soldForResourceTypeId,
       status: PlanStatusEnumSerializer.serialize(value.status),
       tax_inclusive: value.taxInclusive,
       trial:

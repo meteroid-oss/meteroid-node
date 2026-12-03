@@ -113,7 +113,8 @@ export class Products {
   /**
    * Update a product
    *
-   * Partially update product fields. The fee_type is immutable and cannot be changed.
+   * Partially update product fields. A `fee_structure` is ignored: the charges using the product
+   * own how it is billed.
    */
   public update(
     productId: string,

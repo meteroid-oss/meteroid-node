@@ -44,7 +44,7 @@ export interface CreditsGrantsListOptions {
 
 /** The query and header parameters of `create`. */
 export interface CreditsGrantsCreateOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 

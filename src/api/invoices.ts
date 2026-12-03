@@ -25,6 +25,7 @@ import {
   type MeteroidRequestContext,
   type RequestOptions,
 } from "../request.js";
+import type { BinaryResponse } from "../streaming.js";
 
 /** The query and header parameters of `list`. */
 export interface InvoicesListOptions {
@@ -47,13 +48,13 @@ export interface InvoicesListOptions {
 
 /** The query and header parameters of `markPaid`. */
 export interface InvoicesMarkPaidOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 
 /** The query and header parameters of `markUncollectible`. */
 export interface InvoicesMarkUncollectibleOptions {
-  /** Sent as the `Idempotency-Key` header. */
+  /** Required; reuse it only to retry the same request */
   idempotencyKey: string;
 }
 
@@ -160,7 +161,7 @@ export class Invoices {
   public download(
     invoiceId: string,
     requestOptions?: RequestOptions
-  ): APIPromise<Uint8Array> {
+  ): APIPromise<BinaryResponse> {
     const request = new MeteroidRequest("GET", "/api/v1/invoices/{invoice_id}/download");
 
     request.setPathParam("invoice_id", invoiceId);
@@ -239,7 +240,7 @@ export class Invoices {
   public downloadXml(
     invoiceId: string,
     requestOptions?: RequestOptions
-  ): APIPromise<Uint8Array> {
+  ): APIPromise<BinaryResponse> {
     const request = new MeteroidRequest("GET", "/api/v1/invoices/{invoice_id}/xml");
 
     request.setPathParam("invoice_id", invoiceId);

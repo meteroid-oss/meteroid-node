@@ -22,9 +22,9 @@ import { type TaxBreakdownItem, TaxBreakdownItemSerializer } from "./taxBreakdow
 export interface CreditNote {
   createdAt: Date;
   creditNoteNumber: string;
-  creditType: CreditType;
+  creditType: CreditType | (string & {});
   creditedAmountCents: number;
-  currency: Currency;
+  currency: Currency | (string & {});
   /** User-defined custom property values, keyed by definition `key`. */
   customProperties: unknown;
   customerId: CustomerId;
@@ -37,7 +37,7 @@ export interface CreditNote {
   planVersionId?: PlanVersionId | null | undefined;
   reason?: string | null | undefined;
   refundedAmountCents: number;
-  status: CreditNoteStatus;
+  status: CreditNoteStatus | (string & {});
   subscriptionId?: SubscriptionId | null | undefined;
   subtotal: number;
   taxAmount: number;

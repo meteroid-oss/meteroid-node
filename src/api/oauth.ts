@@ -31,6 +31,8 @@ export class Oauth {
   /**
    * Introspect token
    *
+   * Plan feature.
+   *
    * Token introspection endpoint (RFC 7662). Requires client credentials
    * via HTTP Basic auth.
    */
@@ -44,6 +46,7 @@ export class Oauth {
     request.setErrors({
       "401": OAuthErrorResponseSerializer.parse,
       "429": RestErrorResponseSerializer.parse,
+      default: RestErrorResponseSerializer.parse,
     });
     request.setFormBody(IntrospectionRequestSerializer.serialize(introspectionRequest));
     return request.send(
@@ -55,6 +58,8 @@ export class Oauth {
 
   /**
    * Revoke token
+   *
+   * Plan feature.
    *
    * Token revocation endpoint (RFC 7009). Always returns 200 per spec.
    * Requires client credentials via HTTP Basic auth.
@@ -69,6 +74,7 @@ export class Oauth {
     request.setErrors({
       "401": OAuthErrorResponseSerializer.parse,
       "429": RestErrorResponseSerializer.parse,
+      default: RestErrorResponseSerializer.parse,
     });
     request.setFormBody(RevocationRequestSerializer.serialize(revocationRequest));
     return request.sendNoResponseBody(this.requestCtx, requestOptions);
@@ -76,6 +82,8 @@ export class Oauth {
 
   /**
    * Exchange tokens
+   *
+   * Plan feature.
    *
    * OAuth 2.0 token endpoint. Supports two grant types:
    * - `authorization_code`: Exchange an authorization code for tokens
@@ -94,6 +102,7 @@ export class Oauth {
       "400": OAuthErrorResponseSerializer.parse,
       "401": OAuthErrorResponseSerializer.parse,
       "429": RestErrorResponseSerializer.parse,
+      default: RestErrorResponseSerializer.parse,
     });
     request.setFormBody(TokenRequestSerializer.serialize(tokenRequest));
     return request.send(this.requestCtx, TokenResponseSerializer.parse, requestOptions);

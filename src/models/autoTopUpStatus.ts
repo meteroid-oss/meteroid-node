@@ -6,17 +6,15 @@ export const AutoTopUpStatus = {
   Disabled: "DISABLED",
   Suspended: "SUSPENDED",
 } as const;
-export type AutoTopUpStatus =
-  | (typeof AutoTopUpStatus)[keyof typeof AutoTopUpStatus]
-  | (string & {});
+export type AutoTopUpStatus = (typeof AutoTopUpStatus)[keyof typeof AutoTopUpStatus];
 
 /** Converts `AutoTopUpStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const AutoTopUpStatusSerializer = {
   parse(json: any, path = "$"): AutoTopUpStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as AutoTopUpStatus;
   },
 
-  serialize(value: AutoTopUpStatus): any {
+  serialize(value: AutoTopUpStatus | (string & {})): any {
     return value;
   },
 };

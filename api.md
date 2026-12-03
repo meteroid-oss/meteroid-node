@@ -11,7 +11,11 @@ List methods return a `PagePromise`. Awaited, it gives the first `Page`: the res
 properties read on the page, with `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`.
 Iterated with `for await`, it yields every item of every page.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Budgets](#budgets) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, `arrayBuffer()`,
+`blob()` or `text()` read it whole, `for await` and `body` stream its chunks. In Node.js,
+`await writeFile(path, response)` streams it to disk.
+
+[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
 
 ## Add ons
 
@@ -45,17 +49,6 @@ Iterated with `for await`, it yields every item of every page.
 | `client.batchJobs.retrieve(batchJobId: string): APIPromise<BatchJobDetailResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](src/models/batchJobDetailResponse.ts) |
 | `client.batchJobs.listFailures(batchJobId: string, options?: BatchJobsListFailuresOptions): PagePromise<BatchJobFailuresResponse, BatchJobItemFailureResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](src/models/batchJobFailuresResponse.ts) pages of [`BatchJobItemFailureResponse`](src/models/batchJobItemFailureResponse.ts) |
 
-## Budgets
-
-[`client.budgets`](src/api/budgets.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.budgets.list(idOrAlias: string, options?: BudgetsListOptions): PagePromise<BudgetListResponse, Budget>` | `GET /api/v1/customers/{id_or_alias}/budgets` | [`BudgetListResponse`](src/models/budgetListResponse.ts) pages of [`Budget`](src/models/budget.ts) |
-| `client.budgets.create(idOrAlias: string, createBudgetRequest: CreateBudgetRequest, options: BudgetsCreateOptions): APIPromise<Budget>` | `POST /api/v1/customers/{id_or_alias}/budgets` | [`Budget`](src/models/budget.ts) |
-| `client.budgets.update(idOrAlias: string, budgetId: string, patchBudgetRequest: PatchBudgetRequest, options: BudgetsUpdateOptions): APIPromise<Budget>` | `PATCH /api/v1/customers/{id_or_alias}/budgets/{budget_id}` | [`Budget`](src/models/budget.ts) |
-| `client.budgets.archive(idOrAlias: string, budgetId: string, options: BudgetsArchiveOptions): APIPromise<Budget>` | `POST /api/v1/customers/{id_or_alias}/budgets/{budget_id}/archive` | [`Budget`](src/models/budget.ts) |
-
 ## Checkout sessions
 
 [`client.checkoutSessions`](src/api/checkoutSessions.ts)
@@ -73,7 +66,7 @@ Iterated with `for await`, it yields every item of every page.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.checks.checkEntitlement(idOrAlias: string, featureIdOrCode: string, options?: ChecksCheckEntitlementOptions): APIPromise<EntitlementCheck>` | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](src/models/entitlementCheck.ts) |
+| `client.checks.checkEntitlement(idOrAlias: string, featureIdOrCode: string, options?: ChecksCheckEntitlementOptions): APIPromise<EntitlementCheck>` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](src/models/entitlementCheck.ts) |
 
 ## Connect
 
@@ -111,8 +104,8 @@ Iterated with `for await`, it yields every item of every page.
 | `client.creditNotes.list(options?: CreditNotesListOptions): PagePromise<CreditNoteListResponse, CreditNote>` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](src/models/creditNoteListResponse.ts) pages of [`CreditNote`](src/models/creditNote.ts) |
 | `client.creditNotes.retrieve(creditNoteId: string): APIPromise<CreditNote>` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](src/models/creditNote.ts) |
 | `client.creditNotes.updateCustomProperties(creditNoteId: string, creditNoteCustomPropertiesRequest: CreditNoteCustomPropertiesRequest): APIPromise<CreditNote>` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](src/models/creditNote.ts) |
-| `client.creditNotes.download(creditNoteId: string): APIPromise<Uint8Array>` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes |
-| `client.creditNotes.downloadXml(creditNoteId: string): APIPromise<Uint8Array>` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes |
+| `client.creditNotes.download(creditNoteId: string): APIPromise<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes, streamed |
+| `client.creditNotes.downloadXml(creditNoteId: string): APIPromise<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes, streamed |
 
 ## Credit units
 
@@ -187,7 +180,7 @@ Iterated with `for await`, it yields every item of every page.
 | `client.customers.replace(idOrAlias: string, customerUpdateRequest: CustomerUpdateRequest): APIPromise<Customer>` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.ts) |
 | `client.customers.archive(idOrAlias: string): APIPromise<void>` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
 | `client.customers.update(idOrAlias: string, customerPatchRequest: CustomerPatchRequest): APIPromise<Customer>` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.ts) |
-| `client.customers.listEntitlements(idOrAlias: string): APIPromise<EffectiveEntitlementListResponse>` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EffectiveEntitlementListResponse`](src/models/effectiveEntitlementListResponse.ts) |
+| `client.customers.listEntitlements(idOrAlias: string, options?: CustomersListEntitlementsOptions): APIPromise<EntitlementSnapshot>` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](src/models/entitlementSnapshot.ts) |
 | `client.customers.createPortalToken(idOrAlias: string, customerPortalTokenRequest: CustomerPortalTokenRequest): APIPromise<CustomerPortalTokenResponse>` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](src/models/customerPortalTokenResponse.ts) |
 | `client.customers.unarchive(idOrAlias: string): APIPromise<void>` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
 
@@ -233,11 +226,11 @@ Iterated with `for await`, it yields every item of every page.
 | `client.invoices.list(options?: InvoicesListOptions): PagePromise<InvoiceListResponse, Invoice>` | `GET /api/v1/invoices` | [`InvoiceListResponse`](src/models/invoiceListResponse.ts) pages of [`Invoice`](src/models/invoice.ts) |
 | `client.invoices.retrieve(invoiceId: string): APIPromise<Invoice>` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](src/models/invoice.ts) |
 | `client.invoices.updateCustomProperties(invoiceId: string, invoiceCustomPropertiesRequest: InvoiceCustomPropertiesRequest): APIPromise<Invoice>` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](src/models/invoice.ts) |
-| `client.invoices.download(invoiceId: string): APIPromise<Uint8Array>` | `GET /api/v1/invoices/{invoice_id}/download` | bytes |
+| `client.invoices.download(invoiceId: string): APIPromise<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/download` | bytes, streamed |
 | `client.invoices.markPaid(invoiceId: string, recordInvoicePaymentRequest: RecordInvoicePaymentRequest, options: InvoicesMarkPaidOptions): APIPromise<Transaction>` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](src/models/transaction.ts) |
 | `client.invoices.markUncollectible(invoiceId: string, options: InvoicesMarkUncollectibleOptions): APIPromise<void>` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
 | `client.invoices.refresh(invoiceId: string): APIPromise<Invoice>` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](src/models/invoice.ts) |
-| `client.invoices.downloadXml(invoiceId: string): APIPromise<Uint8Array>` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes |
+| `client.invoices.downloadXml(invoiceId: string): APIPromise<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes, streamed |
 
 ### Invoices payments
 
@@ -401,8 +394,8 @@ Iterated with `for await`, it yields every item of every page.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usageCosts.customer.listCosts(customerId: string, options: UsageCostsCustomerListCostsOptions): APIPromise<UsageCostListResponse>` | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](src/models/usageCostListResponse.ts) |
-| `client.usageCosts.customer.listEvents(customerId: string, options: UsageCostsCustomerListEventsOptions): APIPromise<UsageEventListResponse>` | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](src/models/usageEventListResponse.ts) |
+| `client.usageCosts.customer.listCosts(customerId: string, options: UsageCostsCustomerListCostsOptions): APIPromise<UsageCostListResponse>` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](src/models/usageCostListResponse.ts) |
+| `client.usageCosts.customer.listEvents(customerId: string, options: UsageCostsCustomerListEventsOptions): PagePromise<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](src/models/usageEventListResponse.ts) pages of [`UsageEvent`](src/models/usageEvent.ts) |
 
 ### Usage costs subscription
 
@@ -410,8 +403,8 @@ Iterated with `for await`, it yields every item of every page.
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usageCosts.subscription.listCosts(subscriptionId: string, options: UsageCostsSubscriptionListCostsOptions): APIPromise<UsageCostListResponse>` | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](src/models/usageCostListResponse.ts) |
-| `client.usageCosts.subscription.listEvents(subscriptionId: string, options: UsageCostsSubscriptionListEventsOptions): APIPromise<UsageEventListResponse>` | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](src/models/usageEventListResponse.ts) |
+| `client.usageCosts.subscription.listCosts(subscriptionId: string, options: UsageCostsSubscriptionListCostsOptions): APIPromise<UsageCostListResponse>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](src/models/usageCostListResponse.ts) |
+| `client.usageCosts.subscription.listEvents(subscriptionId: string, options: UsageCostsSubscriptionListEventsOptions): PagePromise<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](src/models/usageEventListResponse.ts) pages of [`UsageEvent`](src/models/usageEvent.ts) |
 
 ## Webhook endpoints
 

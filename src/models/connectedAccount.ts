@@ -14,23 +14,26 @@ import { type OrganizationId, OrganizationIdSerializer } from "./organizationId.
 import { type TenantId, TenantIdSerializer } from "./tenantId.js";
 /** A connected account (relationship between platform and connected org) */
 export interface ConnectedAccount {
-  connectedOrganizationId?: OrganizationId | null | undefined;
-  connectedTenantId?: TenantId | null | undefined;
-  connectionType: ConnectionType;
+  /** For express accounts in pending status, this may be None until onboarding completes */
+  connectedOrganizationId: OrganizationId | null;
+  /** Tenant ID for express accounts (single-tenant). None for standard accounts (use tenant header). */
+  connectedTenantId: TenantId | null;
+  connectionType: ConnectionType | (string & {});
   createdAt: Date;
   id: ConnectedAccountId;
   metadata?: unknown | undefined;
   onboardingCompletedAt?: Date | null | undefined;
-  onboardingMode: OnboardingMode;
+  onboardingMode: OnboardingMode | (string & {});
+  /** Country code for the organization to be created (express flow only) */
   pendingCountry?: CountryCode | null | undefined;
   /** Email of the user being invited (express flow only) */
   pendingEmail?: string | null | undefined;
   /** Name of the organization to be created (express flow only) */
   pendingOrganizationName?: string | null | undefined;
-  platformCustomerId?: CustomerId | null | undefined;
+  platformCustomerId: CustomerId | null;
   platformOrganizationId: OrganizationId;
   revokedAt?: Date | null | undefined;
-  status: ConnectionStatus;
+  status: ConnectionStatus | (string & {});
 }
 
 /** Converts `ConnectedAccount` values from (`parse`) and to (`serialize`) their JSON form. */

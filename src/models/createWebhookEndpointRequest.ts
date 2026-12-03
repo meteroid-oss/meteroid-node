@@ -15,8 +15,8 @@ import {
 export interface CreateWebhookEndpointRequest {
   description?: string | null | undefined;
   /**
-   * Event types to subscribe to. Omit or leave empty to receive every event type except Beta
-   * ones, which are sent only to endpoints that list them.
+   * Event types to subscribe to. Omit or leave empty to receive every event type of the endpoint's API version (API v1's on v1 payloads, every type on
+   * API v2's) except Beta ones, which are sent only to endpoints that list them.
    */
   eventTypes?: string[] | undefined;
   /** Custom headers sent with every delivery. */

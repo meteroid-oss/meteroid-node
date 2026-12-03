@@ -19,10 +19,15 @@ import { type SubLineItem, SubLineItemSerializer } from "./subLineItem.js";
 
 export interface InvoiceLineItem {
   amountTotal: number;
+  /**
+   * Usage priced in a credit unit. The line's money amounts then only carry the credits the
+   * customer's balance in that unit did not cover, billed at `rate`.
+   */
   creditUnit?: InvoiceLineCreditUnit | null | undefined;
   description?: string | null | undefined;
   endDate: string;
   name: string;
+  /** Absent on a line whose sub-lines carry its quantities. */
   quantity?: string | undefined;
   /**
    * The tax-included unit price the customer was quoted, on a line billed from
@@ -32,7 +37,12 @@ export interface InvoiceLineItem {
   startDate: string;
   subLineItems: SubLineItem[];
   taxRate: string;
+  /** Absent on a line whose sub-lines carry its prices. */
   unitPrice?: string | undefined;
+  /**
+   * The line broken down by its metric's `usage_breakdown_key`: each value's quantity and its
+   * part of the line's amount. Together they add up to the line's quantity and amount.
+   */
   usageBreakdown?: InvoiceLineUsageBreakdown | null | undefined;
 }
 

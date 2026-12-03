@@ -11,7 +11,7 @@ import {
 export interface InvoiceDocumentsEvent extends InvoiceDocumentsEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `InvoiceDocumentsEvent` values from (`parse`) and to (`serialize`) their JSON form. */

@@ -4,7 +4,7 @@ import { decodeObject, decodePath, decodeString } from "../decode.js";
 import { type ErrorCode, ErrorCodeSerializer } from "./errorCode.js";
 
 export interface RestErrorResponse {
-  code: ErrorCode;
+  code: ErrorCode | (string & {});
   message: string;
 }
 

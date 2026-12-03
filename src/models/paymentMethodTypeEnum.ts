@@ -8,16 +8,15 @@ export const PaymentMethodTypeEnum = {
   Other: "OTHER",
 } as const;
 export type PaymentMethodTypeEnum =
-  | (typeof PaymentMethodTypeEnum)[keyof typeof PaymentMethodTypeEnum]
-  | (string & {});
+  (typeof PaymentMethodTypeEnum)[keyof typeof PaymentMethodTypeEnum];
 
 /** Converts `PaymentMethodTypeEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const PaymentMethodTypeEnumSerializer = {
   parse(json: any, path = "$"): PaymentMethodTypeEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as PaymentMethodTypeEnum;
   },
 
-  serialize(value: PaymentMethodTypeEnum): any {
+  serialize(value: PaymentMethodTypeEnum | (string & {})): any {
     return value;
   },
 };

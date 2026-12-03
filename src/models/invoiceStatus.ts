@@ -8,17 +8,15 @@ export const InvoiceStatus = {
   Void: "VOID",
   Closed: "CLOSED",
 } as const;
-export type InvoiceStatus =
-  | (typeof InvoiceStatus)[keyof typeof InvoiceStatus]
-  | (string & {});
+export type InvoiceStatus = (typeof InvoiceStatus)[keyof typeof InvoiceStatus];
 
 /** Converts `InvoiceStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const InvoiceStatusSerializer = {
   parse(json: any, path = "$"): InvoiceStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as InvoiceStatus;
   },
 
-  serialize(value: InvoiceStatus): any {
+  serialize(value: InvoiceStatus | (string & {})): any {
     return value;
   },
 };

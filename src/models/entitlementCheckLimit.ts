@@ -14,7 +14,7 @@ import {
 import { type UsageLimitId, UsageLimitIdSerializer } from "./usageLimitId.js";
 /** Deprecated: customer usage limits were replaced by entitlement overrides; never returned. */
 export interface EntitlementCheckLimit {
-  behavior: EntitlementCheckLimitBehavior;
+  behavior: EntitlementCheckLimitBehavior | (string & {});
   /** The group the limit was evaluated for, when the limit is grouped. */
   group?: { [key: string]: string } | null | undefined;
   hasAccess: boolean;

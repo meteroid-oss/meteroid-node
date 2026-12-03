@@ -86,7 +86,11 @@ export class CustomProperties {
     );
   }
 
-  /** Create a custom property definition */
+  /**
+   * Create a custom property definition
+   *
+   * Plan feature.
+   */
   public createCustomPropertyDefinition(
     customPropertyDefinitionCreateRequest: CustomPropertyDefinitionCreateRequest,
     requestOptions?: RequestOptions
@@ -123,7 +127,11 @@ export class CustomProperties {
     );
   }
 
-  /** Update a custom property definition */
+  /**
+   * Update a custom property definition
+   *
+   * Plan feature.
+   */
   public updateCustomPropertyDefinition(
     id: string,
     customPropertyDefinitionUpdateRequest: CustomPropertyDefinitionUpdateRequest,
@@ -149,6 +157,8 @@ export class CustomProperties {
 
   /**
    * Archive a custom property definition
+   *
+   * Plan feature.
    *
    * Soft-deletes the definition. Existing property values on entities are preserved; the definition
    * simply stops being enforced on new writes.

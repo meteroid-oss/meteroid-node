@@ -7,6 +7,10 @@ import { type CustomTaxRate, CustomTaxRateSerializer } from "./customTaxRate.js"
 import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
 import { type CustomerType, CustomerTypeSerializer } from "./customerType.js";
 import {
+  type ElectronicAddress,
+  ElectronicAddressSerializer,
+} from "./electronicAddress.js";
+import {
   type InvoicingEntityId,
   InvoicingEntityIdSerializer,
 } from "./invoicingEntityId.js";
@@ -22,11 +26,17 @@ export interface Customer {
    */
   buyerReference?: string | null | undefined;
   connectedAccountId?: string | null | undefined;
-  currency: Currency;
+  /**
+   * The customer's currency; the tenant's reporting currency until its first subscription,
+   * invoice or wallet credit sets one.
+   */
+  currency: Currency | (string & {});
   /** User-defined custom property values, keyed by definition `key`. */
   customProperties: unknown;
   customTaxes: CustomTaxRate[];
-  customerType?: CustomerType | undefined;
+  customerType?: (CustomerType | (string & {})) | undefined;
+  /** BT-49 — where the buyer receives e-invoices. */
+  electronicAddress?: ElectronicAddress | null | undefined;
   firstName?: string | null | undefined;
   id: CustomerId;
   invoicingEmails: string[];
@@ -66,6 +76,7 @@ export const CustomerSerializer = {
         "custom_properties",
         "custom_taxes",
         "customer_type",
+        "electronic_address",
         "first_name",
         "id",
         "invoicing_emails",
@@ -118,6 +129,13 @@ export const CustomerSerializer = {
               decodePath(path, "customer_type")
             )
           : undefined,
+      electronicAddress:
+        json["electronic_address"] != null
+          ? ElectronicAddressSerializer.parse(
+              json["electronic_address"],
+              decodePath(path, "electronic_address")
+            )
+          : json["electronic_address"],
       firstName:
         json["first_name"] != null
           ? decodeString(json["first_name"], path, "first_name")
@@ -182,6 +200,7 @@ export const CustomerSerializer = {
         "customProperties",
         "customTaxes",
         "customerType",
+        "electronicAddress",
         "firstName",
         "id",
         "invoicingEmails",
@@ -212,6 +231,10 @@ export const CustomerSerializer = {
         value.customerType != null
           ? CustomerTypeSerializer.serialize(value.customerType)
           : undefined,
+      electronic_address:
+        value.electronicAddress != null
+          ? ElectronicAddressSerializer.serialize(value.electronicAddress)
+          : value.electronicAddress,
       first_name: value.firstName,
       id: CustomerIdSerializer.serialize(value.id),
       invoicing_emails: value.invoicingEmails,

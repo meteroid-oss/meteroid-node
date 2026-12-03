@@ -31,6 +31,7 @@ export interface CreditPlanFee {
    * paid in the plan currency, and taxed when sold if it grants a credit unit.
    */
   creditUnitId?: string | null | undefined;
+  /** DAY and MONTH run from payment; BILLING_PERIOD ends with the invoiced period. */
   expiry?: CreditPackExpiry | null | undefined;
   /**
    * When true, the pack is billed and its credit granted once, on the subscription's first
@@ -40,6 +41,10 @@ export interface CreditPlanFee {
    */
   once?: boolean | undefined;
   quantity: number;
+  /**
+   * Included packs only (unit_price 0) that expire: unspent credit is carried once into a new
+   * grant, spent before the next period's credit.
+   */
   rollover?: CreditPackRollover | null | undefined;
   type: "CREDIT";
   unitPrice: string;

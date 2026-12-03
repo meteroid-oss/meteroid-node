@@ -10,7 +10,7 @@ export interface PaymentMethodInfo {
   accountNumberHint?: string | null | undefined;
   cardBrand?: string | null | undefined;
   cardLast4?: string | null | undefined;
-  paymentMethodType: PaymentMethodTypeEnum;
+  paymentMethodType: PaymentMethodTypeEnum | (string & {});
 }
 
 /** Converts `PaymentMethodInfo` values from (`parse`) and to (`serialize`) their JSON form. */

@@ -9,15 +9,15 @@ export const UsageAtZero = {
   AlwaysPause: "ALWAYS_PAUSE",
   NeverPause: "NEVER_PAUSE",
 } as const;
-export type UsageAtZero = (typeof UsageAtZero)[keyof typeof UsageAtZero] | (string & {});
+export type UsageAtZero = (typeof UsageAtZero)[keyof typeof UsageAtZero];
 
 /** Converts `UsageAtZero` values from (`parse`) and to (`serialize`) their JSON form. */
 export const UsageAtZeroSerializer = {
   parse(json: any, path = "$"): UsageAtZero {
-    return decodeString(json, path);
+    return decodeString(json, path) as UsageAtZero;
   },
 
-  serialize(value: UsageAtZero): any {
+  serialize(value: UsageAtZero | (string & {})): any {
     return value;
   },
 };

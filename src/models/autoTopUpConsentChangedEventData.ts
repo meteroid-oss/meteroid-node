@@ -22,6 +22,10 @@ export interface AutoTopUpConsentChangedEventData {
   configurationRevision?: string | null | undefined;
   /** When that attestation was made. */
   consentAttestedAt?: Date | null | undefined;
+  /**
+   * Terms set by you rather than confirmed by the customer: who attested that the customer
+   * agreed to automatic charges on them.
+   */
   consentAttestedBy?: Actor | null | undefined;
   /** The wallet's currency (ISO 4217) or credit unit code. */
   currency: string;

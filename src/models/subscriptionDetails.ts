@@ -33,7 +33,9 @@ import {
   PendingScheduledEventSerializer,
 } from "./pendingScheduledEvent.js";
 import { type PlanId, PlanIdSerializer } from "./planId.js";
+import { type PlanOptionId, PlanOptionIdSerializer } from "./planOptionId.js";
 import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
+import { type ResourceId, ResourceIdSerializer } from "./resourceId.js";
 import {
   type SubscriptionAddOn,
   SubscriptionAddOnSerializer,
@@ -63,7 +65,7 @@ export interface SubscriptionDetails {
   components: SubscriptionComponent[];
   /** When the subscription was created */
   createdAt: Date;
-  currency: Currency;
+  currency: Currency | (string & {});
   /** Current billing period end date */
   currentPeriodEnd?: string | null | undefined;
   /** Current billing period start date */
@@ -79,6 +81,15 @@ export interface SubscriptionDetails {
   id: SubscriptionId;
   /** Default memo for invoices */
   invoiceMemo?: string | null | undefined;
+  /**
+   * With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+   * to its resource's type, so it bills none of their usage.
+   */
+  metricsNotAttributed?: string[] | undefined;
+  /**
+   * Materialized minimum-commitment floor on this subscription (plan snapshot or operator
+   * override). Read-only here — set it at creation, or change it via a subscription amendment.
+   */
   minimumCommitment?: MinimumCommitment | null | undefined;
   /** Monthly recurring revenue in cents */
   mrrCents: number;
@@ -88,12 +99,19 @@ export interface SubscriptionDetails {
   /** Changes scheduled to apply later: cancellation, plan change or amendment. */
   pendingEvents?: PendingScheduledEvent[] | undefined;
   /** Billing period (monthly, annual, etc.) */
-  period: BillingPeriodEnum;
+  period: BillingPeriodEnum | (string & {});
   planId: PlanId;
   planName: string;
+  /** The plan option it bought; absent for a subscription made before plan options. */
+  planOptionId?: PlanOptionId | null | undefined;
   planVersion: number;
   planVersionId: PlanVersionId;
   purchaseOrder?: string | null | undefined;
+  /**
+   * The stored resource it is for: it bills the metrics attributed to that resource's type,
+   * for the events carrying its key value. Absent for the whole customer.
+   */
+  resourceId?: ResourceId | null | undefined;
   /**
    * Date the subscription ends at the start of, when a cancellation is scheduled: its first
    * day without service. `end_date` is not affected by a scheduled cancellation.
@@ -101,17 +119,28 @@ export interface SubscriptionDetails {
   scheduledCancellationDate?: string | null | undefined;
   /** When the subscription contract starts (benefits apply from this date) */
   startDate: string;
-  status: SubscriptionStatusEnum;
+  status: SubscriptionStatusEnum | (string & {});
   /** The subscription's prices are quoted tax-included (snapshotted from its plan version). */
   taxInclusive: boolean;
   /** Trial duration in days */
   trialDuration?: number | null | undefined;
+  /**
+   * Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
+   * (the key as `property`, its key value as `value`).
+   */
   usageFilter?: UsageFilter | null | undefined;
   /**
-   * When the current usage filter, or its removal, started to apply: the start of the usage
-   * neither this subscription nor the customer's others had invoiced when it was set.
+   * Deprecated: with `usage_filter`, the start date.
+   *
+   * @deprecated
    */
   usageFilterEffectiveFrom?: Date | null | undefined;
+  /**
+   * What it is sold with as it stands, worth showing: `plan_sold_for_mismatch` (the plan is
+   * sold for another target), `metric_not_attributed` (its resource never bills some metrics
+   * it prices, listed in `metrics_not_attributed`).
+   */
+  warnings?: string[] | undefined;
 }
 
 /** Converts `SubscriptionDetails` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -141,6 +170,7 @@ export const SubscriptionDetailsSerializer = {
         "entitlements",
         "id",
         "invoice_memo",
+        "metrics_not_attributed",
         "minimum_commitment",
         "mrr_cents",
         "net_terms",
@@ -149,9 +179,11 @@ export const SubscriptionDetailsSerializer = {
         "period",
         "plan_id",
         "plan_name",
+        "plan_option_id",
         "plan_version",
         "plan_version_id",
         "purchase_order",
+        "resource_id",
         "scheduled_cancellation_date",
         "start_date",
         "status",
@@ -159,6 +191,7 @@ export const SubscriptionDetailsSerializer = {
         "trial_duration",
         "usage_filter",
         "usage_filter_effective_from",
+        "warnings",
       ]),
       activatedAt:
         json["activated_at"] != null
@@ -248,6 +281,15 @@ export const SubscriptionDetailsSerializer = {
         json["invoice_memo"] != null
           ? decodeString(json["invoice_memo"], path, "invoice_memo")
           : json["invoice_memo"],
+      metricsNotAttributed:
+        json["metrics_not_attributed"] != null
+          ? decodeList(
+              json["metrics_not_attributed"],
+              path,
+              "metrics_not_attributed",
+              (item: any, p: string, i: number) => decodeString(item, p, i)
+            )
+          : undefined,
       minimumCommitment:
         json["minimum_commitment"] != null
           ? MinimumCommitmentSerializer.parse(
@@ -280,6 +322,13 @@ export const SubscriptionDetailsSerializer = {
       ),
       planId: PlanIdSerializer.parse(json["plan_id"], decodePath(path, "plan_id")),
       planName: decodeString(json["plan_name"], path, "plan_name"),
+      planOptionId:
+        json["plan_option_id"] != null
+          ? PlanOptionIdSerializer.parse(
+              json["plan_option_id"],
+              decodePath(path, "plan_option_id")
+            )
+          : json["plan_option_id"],
       planVersion: decodeInteger(json["plan_version"], path, "plan_version"),
       planVersionId: PlanVersionIdSerializer.parse(
         json["plan_version_id"],
@@ -289,6 +338,13 @@ export const SubscriptionDetailsSerializer = {
         json["purchase_order"] != null
           ? decodeString(json["purchase_order"], path, "purchase_order")
           : json["purchase_order"],
+      resourceId:
+        json["resource_id"] != null
+          ? ResourceIdSerializer.parse(
+              json["resource_id"],
+              decodePath(path, "resource_id")
+            )
+          : json["resource_id"],
       scheduledCancellationDate:
         json["scheduled_cancellation_date"] != null
           ? decodeString(
@@ -322,6 +378,15 @@ export const SubscriptionDetailsSerializer = {
               "usage_filter_effective_from"
             )
           : json["usage_filter_effective_from"],
+      warnings:
+        json["warnings"] != null
+          ? decodeList(
+              json["warnings"],
+              path,
+              "warnings",
+              (item: any, p: string, i: number) => decodeString(item, p, i)
+            )
+          : undefined,
     };
   },
 
@@ -349,6 +414,7 @@ export const SubscriptionDetailsSerializer = {
         "entitlements",
         "id",
         "invoiceMemo",
+        "metricsNotAttributed",
         "minimumCommitment",
         "mrrCents",
         "netTerms",
@@ -357,9 +423,11 @@ export const SubscriptionDetailsSerializer = {
         "period",
         "planId",
         "planName",
+        "planOptionId",
         "planVersion",
         "planVersionId",
         "purchaseOrder",
+        "resourceId",
         "scheduledCancellationDate",
         "startDate",
         "status",
@@ -367,6 +435,7 @@ export const SubscriptionDetailsSerializer = {
         "trialDuration",
         "usageFilter",
         "usageFilterEffectiveFrom",
+        "warnings",
       ]),
       activated_at: value.activatedAt,
       add_ons: value.addOns.map((item: any) =>
@@ -398,6 +467,7 @@ export const SubscriptionDetailsSerializer = {
           : undefined,
       id: SubscriptionIdSerializer.serialize(value.id),
       invoice_memo: value.invoiceMemo,
+      metrics_not_attributed: value.metricsNotAttributed,
       minimum_commitment:
         value.minimumCommitment != null
           ? MinimumCommitmentSerializer.serialize(value.minimumCommitment)
@@ -417,9 +487,17 @@ export const SubscriptionDetailsSerializer = {
       period: BillingPeriodEnumSerializer.serialize(value.period),
       plan_id: PlanIdSerializer.serialize(value.planId),
       plan_name: value.planName,
+      plan_option_id:
+        value.planOptionId != null
+          ? PlanOptionIdSerializer.serialize(value.planOptionId)
+          : value.planOptionId,
       plan_version: value.planVersion,
       plan_version_id: PlanVersionIdSerializer.serialize(value.planVersionId),
       purchase_order: value.purchaseOrder,
+      resource_id:
+        value.resourceId != null
+          ? ResourceIdSerializer.serialize(value.resourceId)
+          : value.resourceId,
       scheduled_cancellation_date: value.scheduledCancellationDate,
       start_date: value.startDate,
       status: SubscriptionStatusEnumSerializer.serialize(value.status),
@@ -430,6 +508,7 @@ export const SubscriptionDetailsSerializer = {
           ? UsageFilterSerializer.serialize(value.usageFilter)
           : value.usageFilter,
       usage_filter_effective_from: value.usageFilterEffectiveFrom,
+      warnings: value.warnings,
     };
   },
 };

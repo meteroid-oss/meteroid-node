@@ -17,8 +17,8 @@ export interface PlanEventData {
   description?: string | null | undefined;
   name: string;
   planId: PlanId;
-  planType: PlanTypeEnum;
-  status: PlanStatusEnum;
+  planType: PlanTypeEnum | (string & {});
+  status: PlanStatusEnum | (string & {});
   version: number;
 }
 

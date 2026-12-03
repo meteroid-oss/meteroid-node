@@ -26,7 +26,7 @@ test("add_ons.create", async () => {
   });
   await client.addOns.create(
     CreateAddOnRequestSerializer.parse(
-      parseJson('{"name":"sample","price_id":"price_id_44","product_id":"product_id_47"}')
+      parseJson('{"name":"sample","price_id":"price_id_47","product_id":"product_id_90"}')
     )
   );
   assert.deepEqual(requests, ["POST /api/v1/addons"]);

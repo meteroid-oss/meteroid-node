@@ -7,6 +7,7 @@ import {
 } from "./onlineMethodsConfig.js";
 
 export interface OnlinePaymentMethodConfig {
+  /** If None, inherits all online providers from invoicing entity. */
   config?: OnlineMethodsConfig | null | undefined;
   type: "online";
 }

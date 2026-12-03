@@ -14,16 +14,15 @@ export const CustomPropertyType = {
   Email: "EMAIL",
 } as const;
 export type CustomPropertyType =
-  | (typeof CustomPropertyType)[keyof typeof CustomPropertyType]
-  | (string & {});
+  (typeof CustomPropertyType)[keyof typeof CustomPropertyType];
 
 /** Converts `CustomPropertyType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CustomPropertyTypeSerializer = {
   parse(json: any, path = "$"): CustomPropertyType {
-    return decodeString(json, path);
+    return decodeString(json, path) as CustomPropertyType;
   },
 
-  serialize(value: CustomPropertyType): any {
+  serialize(value: CustomPropertyType | (string & {})): any {
     return value;
   },
 };

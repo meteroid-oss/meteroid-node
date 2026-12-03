@@ -6,17 +6,15 @@ export const FeatureStatus = {
   Disabled: "DISABLED",
   Archived: "ARCHIVED",
 } as const;
-export type FeatureStatus =
-  | (typeof FeatureStatus)[keyof typeof FeatureStatus]
-  | (string & {});
+export type FeatureStatus = (typeof FeatureStatus)[keyof typeof FeatureStatus];
 
 /** Converts `FeatureStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const FeatureStatusSerializer = {
   parse(json: any, path = "$"): FeatureStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as FeatureStatus;
   },
 
-  serialize(value: FeatureStatus): any {
+  serialize(value: FeatureStatus | (string & {})): any {
     return value;
   },
 };

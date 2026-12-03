@@ -32,6 +32,11 @@ export interface ReplacePlanRequest {
   addOns?: PlanAddOnInput[] | undefined;
   billing?: BillingConfig | null | undefined;
   components: PriceComponentInput[];
+  /**
+   * What usage does once the credit it draws on runs out. Omitted, the version takes the
+   * default when it is published: `pause` when it grants credit or prices usage in a credit
+   * unit, `invoice` otherwise.
+   */
   creditExhaustedRule?: CreditExhaustedRule | null | undefined;
   currency: string;
   description?: string | null | undefined;
@@ -41,6 +46,12 @@ export interface ReplacePlanRequest {
    * attached to whichever version the call produces.
    */
   entitlements?: EntitlementSpecRequest[] | undefined;
+  /**
+   * Optional plan-level period minimum commitment. Component scope must reference names
+   * that exist in `components` (matched by name, not by ID, since component IDs are
+   * assigned by the server). Use `MinimumCommitmentInput` so the client can express
+   * scope by component name.
+   */
   minimumCommitment?: MinimumCommitmentInput | null | undefined;
   name: string;
   status?: PlanStatusEnum | null | undefined;

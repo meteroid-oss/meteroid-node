@@ -35,7 +35,7 @@ export interface WebhookDelivery {
   manual: boolean;
   messageId: EventId;
   nextAttemptAt?: Date | null | undefined;
-  status: WebhookDeliveryStatus;
+  status: WebhookDeliveryStatus | (string & {});
 }
 
 /** Converts `WebhookDelivery` values from (`parse`) and to (`serialize`) their JSON form. */

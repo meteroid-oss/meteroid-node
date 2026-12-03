@@ -7,17 +7,15 @@ export const ConnectionStatus = {
   Revoked: "revoked",
   Suspended: "suspended",
 } as const;
-export type ConnectionStatus =
-  | (typeof ConnectionStatus)[keyof typeof ConnectionStatus]
-  | (string & {});
+export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof ConnectionStatus];
 
 /** Converts `ConnectionStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ConnectionStatusSerializer = {
   parse(json: any, path = "$"): ConnectionStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as ConnectionStatus;
   },
 
-  serialize(value: ConnectionStatus): any {
+  serialize(value: ConnectionStatus | (string & {})): any {
     return value;
   },
 };

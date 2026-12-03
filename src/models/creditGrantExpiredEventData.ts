@@ -24,7 +24,7 @@ export interface CreditGrantExpiredEventData {
   /** The products whose charges the grant pays; empty when it pays every product. */
   applicableProductIds: string[];
   /** What the grant pays: ALL any charge, USAGE only usage charges. */
-  appliesTo: CreditAppliesTo;
+  appliesTo: CreditAppliesTo | (string & {});
   /** The grant that expired. */
   creditGrantId: CreditGrantId;
   /** The credit unit (its code) the amounts are in; absent for a currency. */
@@ -44,7 +44,7 @@ export interface CreditGrantExpiredEventData {
    * SUBSCRIPTION_ENDED when the subscription the grant belongs to ended at or before the grant's
    * expiry, EXPIRED otherwise.
    */
-  reason: CreditGrantLapseReason;
+  reason: CreditGrantLapseReason | (string & {});
   /**
    * The subscription the grant belongs to: it pays only that subscription's charges. Null when
    * it pays any of the customer's subscriptions.

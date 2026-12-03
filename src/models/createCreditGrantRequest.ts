@@ -30,12 +30,20 @@ export interface CreateCreditGrantRequest {
   applicableProductIds?: ProductId[] | null | undefined;
   /** ALL pays any charge on an invoice; USAGE only usage charges. */
   appliesTo?: CreditAppliesTo | undefined;
+  /**
+   * What the customer paid for the credit, net of tax. Required for PAID credit in a credit
+   * unit; defaults to zero for PROMOTIONAL credit and to `amount` for PAID currency credit.
+   * PAID currency credit cannot cost more than `amount`. When it costs less, the cost is
+   * granted as PAID credit and the rest as a separate PROMOTIONAL bonus grant with the same
+   * expiry, which applies before tax; PAID credit that cost nothing is granted as PROMOTIONAL.
+   */
   cost?: CreditCostRequest | null | undefined;
   /**
    * Grants in this credit unit (its code) instead of a currency; excludes `currency`. Credit in
    * a credit unit pays the usage priced in that unit, so `applies_to` must stay ALL.
    */
   creditUnit?: string | null | undefined;
+  /** Defaults to the customer's currency. */
   currency?: Currency | null | undefined;
   /** When unspent credit lapses; absent never expires. */
   expiresAt?: Date | null | undefined;

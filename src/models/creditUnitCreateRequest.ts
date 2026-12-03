@@ -4,7 +4,7 @@ import { decodeInteger, decodeObject, decodeString } from "../decode.js";
 /** A new credit unit. */
 export interface CreditUnitCreateRequest {
   /**
-   * Immutable once created: 4 to 16 characters, A-Z/0-9/_, starting with a letter. Never an
+   * Immutable once created: 4 to 64 characters, A-Z/0-9/_, starting with a letter. Never an
    * ISO currency code (those are always 3 letters).
    */
   code: string;

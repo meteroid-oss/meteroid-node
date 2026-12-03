@@ -11,7 +11,11 @@ import { type ProductId, ProductIdSerializer } from "./productId.js";
 export interface ProductEventData {
   createdAt: Date;
   description?: string | null | undefined;
-  feeType: ProductFeeTypeEnum;
+  /**
+   * As REST v1 shows the product: its charges' fee type when they bill it one way, else the
+   * one it kept; unset otherwise.
+   */
+  feeType?: (ProductFeeTypeEnum | (string & {})) | null | undefined;
   name: string;
   productFamilyId: ProductFamilyId;
   productId: ProductId;
@@ -35,10 +39,13 @@ export const ProductEventDataSerializer = {
         json["description"] != null
           ? decodeString(json["description"], path, "description")
           : json["description"],
-      feeType: ProductFeeTypeEnumSerializer.parse(
-        json["fee_type"],
-        decodePath(path, "fee_type")
-      ),
+      feeType:
+        json["fee_type"] != null
+          ? ProductFeeTypeEnumSerializer.parse(
+              json["fee_type"],
+              decodePath(path, "fee_type")
+            )
+          : json["fee_type"],
       name: decodeString(json["name"], path, "name"),
       productFamilyId: ProductFamilyIdSerializer.parse(
         json["product_family_id"],
@@ -63,7 +70,10 @@ export const ProductEventDataSerializer = {
       ]),
       created_at: value.createdAt,
       description: value.description,
-      fee_type: ProductFeeTypeEnumSerializer.serialize(value.feeType),
+      fee_type:
+        value.feeType != null
+          ? ProductFeeTypeEnumSerializer.serialize(value.feeType)
+          : value.feeType,
       name: value.name,
       product_family_id: ProductFamilyIdSerializer.serialize(value.productFamilyId),
       product_id: ProductIdSerializer.serialize(value.productId),

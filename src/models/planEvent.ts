@@ -8,7 +8,7 @@ import { type PlanEventData, PlanEventDataSerializer } from "./planEventData.js"
 export interface PlanEvent extends PlanEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `PlanEvent` values from (`parse`) and to (`serialize`) their JSON form. */

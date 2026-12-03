@@ -19,16 +19,15 @@ export const SubscriptionStatusEnum = {
   Errored: "ERRORED",
 } as const;
 export type SubscriptionStatusEnum =
-  | (typeof SubscriptionStatusEnum)[keyof typeof SubscriptionStatusEnum]
-  | (string & {});
+  (typeof SubscriptionStatusEnum)[keyof typeof SubscriptionStatusEnum];
 
 /** Converts `SubscriptionStatusEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const SubscriptionStatusEnumSerializer = {
   parse(json: any, path = "$"): SubscriptionStatusEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as SubscriptionStatusEnum;
   },
 
-  serialize(value: SubscriptionStatusEnum): any {
+  serialize(value: SubscriptionStatusEnum | (string & {})): any {
     return value;
   },
 };

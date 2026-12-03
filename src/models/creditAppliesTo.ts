@@ -5,17 +5,15 @@ export const CreditAppliesTo = {
   All: "ALL",
   Usage: "USAGE",
 } as const;
-export type CreditAppliesTo =
-  | (typeof CreditAppliesTo)[keyof typeof CreditAppliesTo]
-  | (string & {});
+export type CreditAppliesTo = (typeof CreditAppliesTo)[keyof typeof CreditAppliesTo];
 
 /** Converts `CreditAppliesTo` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditAppliesToSerializer = {
   parse(json: any, path = "$"): CreditAppliesTo {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditAppliesTo;
   },
 
-  serialize(value: CreditAppliesTo): any {
+  serialize(value: CreditAppliesTo | (string & {})): any {
     return value;
   },
 };

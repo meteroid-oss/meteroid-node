@@ -9,18 +9,21 @@ export const EntitlementCheckReason = {
   BudgetExceeded: "BUDGET_EXCEEDED",
   InsufficientBalance: "INSUFFICIENT_BALANCE",
   TooManyGroups: "TOO_MANY_GROUPS",
+  ResourceRequired: "RESOURCE_REQUIRED",
+  NotSubscribed: "NOT_SUBSCRIBED",
+  MetricNotFound: "METRIC_NOT_FOUND",
+  UsageUnavailable: "USAGE_UNAVAILABLE",
 } as const;
 export type EntitlementCheckReason =
-  | (typeof EntitlementCheckReason)[keyof typeof EntitlementCheckReason]
-  | (string & {});
+  (typeof EntitlementCheckReason)[keyof typeof EntitlementCheckReason];
 
 /** Converts `EntitlementCheckReason` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EntitlementCheckReasonSerializer = {
   parse(json: any, path = "$"): EntitlementCheckReason {
-    return decodeString(json, path);
+    return decodeString(json, path) as EntitlementCheckReason;
   },
 
-  serialize(value: EntitlementCheckReason): any {
+  serialize(value: EntitlementCheckReason | (string & {})): any {
     return value;
   },
 };

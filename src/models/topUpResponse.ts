@@ -17,13 +17,13 @@ export interface TopUpResponse {
   /** Set when credits of this credit unit were bought: `amount` is in its minor units. */
   creditUnit?: string | null | undefined;
   /** The money the top-up is charged in. */
-  currency: Currency;
+  currency: Currency | (string & {});
   /** The invoice documenting the purchase. */
-  invoiceId?: string | null | undefined;
+  invoiceId: string | null;
   /** The charge made on the payment method; absent until a charge is made. */
-  paymentTransactionId?: string | null | undefined;
+  paymentTransactionId: string | null;
   /** SUCCEEDED once paid; otherwise what the payment is waiting for. */
-  status: TopUpStatus;
+  status: TopUpStatus | (string & {});
 }
 
 /** Converts `TopUpResponse` values from (`parse`) and to (`serialize`) their JSON form. */

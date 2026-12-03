@@ -5,17 +5,15 @@ export const PaymentTypeEnum = {
   Payment: "PAYMENT",
   Refund: "REFUND",
 } as const;
-export type PaymentTypeEnum =
-  | (typeof PaymentTypeEnum)[keyof typeof PaymentTypeEnum]
-  | (string & {});
+export type PaymentTypeEnum = (typeof PaymentTypeEnum)[keyof typeof PaymentTypeEnum];
 
 /** Converts `PaymentTypeEnum` values from (`parse`) and to (`serialize`) their JSON form. */
 export const PaymentTypeEnumSerializer = {
   parse(json: any, path = "$"): PaymentTypeEnum {
-    return decodeString(json, path);
+    return decodeString(json, path) as PaymentTypeEnum;
   },
 
-  serialize(value: PaymentTypeEnum): any {
+  serialize(value: PaymentTypeEnum | (string & {})): any {
     return value;
   },
 };

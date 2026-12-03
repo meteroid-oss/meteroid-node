@@ -18,13 +18,13 @@ test("products.entitlements.create", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","feature_id":"feature_id_39","id":"entitlement_id_2","updated_at":"2024-03-15T10:30:45.123+02:00","value":{"type":"BOOLEAN","enabled":false}}]}',
+    body: '{"data":[{"created_at":"2023-12-31T23:59:59.999-05:30","effect":"RAISE_TO","feature_id":"feature_id_67","id":"entitlement_id_0","level":"FEATURE","updated_at":"2023-12-31T23:59:59.999-05:30","value":{"type":"BOOLEAN","enabled":true}}]}',
   });
   await client.products.entitlements.create(
     "product_id",
     CreateEntitlementsRequestSerializer.parse(
       parseJson(
-        '{"entitlements":[{"feature_id":"feature_id_9","value":{"type":"BOOLEAN","enabled":false}}]}'
+        '{"entitlements":[{"feature_id":"feature_id_2","value":{"type":"BOOLEAN","enabled":true}}]}'
       )
     )
   );

@@ -39,7 +39,7 @@ export interface License {
    * of keeping it until it expires.
    */
   revokedImmediately: boolean;
-  status: LicenseStatus;
+  status: LicenseStatus | (string & {});
   subscriptionId?: SubscriptionId | null | undefined;
   /**
    * Lifetime of each license token the installation receives on refresh; for an offline

@@ -15,6 +15,10 @@ import {
 import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
 import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
 import {
+  type SubscriptionOrigin,
+  SubscriptionOriginSerializer,
+} from "./subscriptionOrigin.js";
+import {
   type SubscriptionStatusEnum,
   SubscriptionStatusEnumSerializer,
 } from "./subscriptionStatusEnum.js";
@@ -30,7 +34,8 @@ export interface SubscriptionEventData {
   billingStartDate?: string | null | undefined;
   /** Present on `subscription.cancelled` when a reason was supplied. */
   cancellationReason?: string | null | undefined;
-  changeType?: SubscriptionUpdateType | null | undefined;
+  /** Present on `subscription.updated`: which mutation fired the event. */
+  changeType?: (SubscriptionUpdateType | (string & {})) | null | undefined;
   chargeAutomatically: boolean;
   createdAt: Date;
   currency: string;
@@ -44,11 +49,13 @@ export interface SubscriptionEventData {
   invoiceThreshold?: string | null | undefined;
   mrrCents: number;
   netTerms: number;
-  period: BillingPeriodEnum;
+  /** Present on `subscription.created` when no request for this subscription alone created it. */
+  origin?: (SubscriptionOrigin | (string & {})) | null | undefined;
+  period: BillingPeriodEnum | (string & {});
   planName: string;
   purchaseOrder?: string | null | undefined;
   startDate: string;
-  status: SubscriptionStatusEnum;
+  status: SubscriptionStatusEnum | (string & {});
   subscriptionId: SubscriptionId;
   trialDuration?: number | null | undefined;
   version: number;
@@ -78,6 +85,7 @@ export const SubscriptionEventDataSerializer = {
         "invoice_threshold",
         "mrr_cents",
         "net_terms",
+        "origin",
         "period",
         "plan_name",
         "purchase_order",
@@ -147,6 +155,10 @@ export const SubscriptionEventDataSerializer = {
           : json["invoice_threshold"],
       mrrCents: decodeInteger(json["mrr_cents"], path, "mrr_cents"),
       netTerms: decodeInteger(json["net_terms"], path, "net_terms"),
+      origin:
+        json["origin"] != null
+          ? SubscriptionOriginSerializer.parse(json["origin"], decodePath(path, "origin"))
+          : json["origin"],
       period: BillingPeriodEnumSerializer.parse(
         json["period"],
         decodePath(path, "period")
@@ -194,6 +206,7 @@ export const SubscriptionEventDataSerializer = {
         "invoiceThreshold",
         "mrrCents",
         "netTerms",
+        "origin",
         "period",
         "planName",
         "purchaseOrder",
@@ -224,6 +237,10 @@ export const SubscriptionEventDataSerializer = {
       invoice_threshold: value.invoiceThreshold,
       mrr_cents: value.mrrCents,
       net_terms: value.netTerms,
+      origin:
+        value.origin != null
+          ? SubscriptionOriginSerializer.serialize(value.origin)
+          : value.origin,
       period: BillingPeriodEnumSerializer.serialize(value.period),
       plan_name: value.planName,
       purchase_order: value.purchaseOrder,

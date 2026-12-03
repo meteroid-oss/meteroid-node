@@ -13,15 +13,15 @@ export const DeclineKind = {
   DoNotRetry: "DO_NOT_RETRY",
   Unconfirmed: "UNCONFIRMED",
 } as const;
-export type DeclineKind = (typeof DeclineKind)[keyof typeof DeclineKind] | (string & {});
+export type DeclineKind = (typeof DeclineKind)[keyof typeof DeclineKind];
 
 /** Converts `DeclineKind` values from (`parse`) and to (`serialize`) their JSON form. */
 export const DeclineKindSerializer = {
   parse(json: any, path = "$"): DeclineKind {
-    return decodeString(json, path);
+    return decodeString(json, path) as DeclineKind;
   },
 
-  serialize(value: DeclineKind): any {
+  serialize(value: DeclineKind | (string & {})): any {
     return value;
   },
 };

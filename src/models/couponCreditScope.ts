@@ -6,16 +6,15 @@ export const CouponCreditScope = {
   Subscription: "SUBSCRIPTION",
 } as const;
 export type CouponCreditScope =
-  | (typeof CouponCreditScope)[keyof typeof CouponCreditScope]
-  | (string & {});
+  (typeof CouponCreditScope)[keyof typeof CouponCreditScope];
 
 /** Converts `CouponCreditScope` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CouponCreditScopeSerializer = {
   parse(json: any, path = "$"): CouponCreditScope {
-    return decodeString(json, path);
+    return decodeString(json, path) as CouponCreditScope;
   },
 
-  serialize(value: CouponCreditScope): any {
+  serialize(value: CouponCreditScope | (string & {})): any {
     return value;
   },
 };

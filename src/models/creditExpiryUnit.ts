@@ -6,17 +6,15 @@ export const CreditExpiryUnit = {
   Month: "MONTH",
   BillingPeriod: "BILLING_PERIOD",
 } as const;
-export type CreditExpiryUnit =
-  | (typeof CreditExpiryUnit)[keyof typeof CreditExpiryUnit]
-  | (string & {});
+export type CreditExpiryUnit = (typeof CreditExpiryUnit)[keyof typeof CreditExpiryUnit];
 
 /** Converts `CreditExpiryUnit` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditExpiryUnitSerializer = {
   parse(json: any, path = "$"): CreditExpiryUnit {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditExpiryUnit;
   },
 
-  serialize(value: CreditExpiryUnit): any {
+  serialize(value: CreditExpiryUnit | (string & {})): any {
     return value;
   },
 };

@@ -6,16 +6,15 @@ export const CustomerPortalScope = {
   Manage: "manage",
 } as const;
 export type CustomerPortalScope =
-  | (typeof CustomerPortalScope)[keyof typeof CustomerPortalScope]
-  | (string & {});
+  (typeof CustomerPortalScope)[keyof typeof CustomerPortalScope];
 
 /** Converts `CustomerPortalScope` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CustomerPortalScopeSerializer = {
   parse(json: any, path = "$"): CustomerPortalScope {
-    return decodeString(json, path);
+    return decodeString(json, path) as CustomerPortalScope;
   },
 
-  serialize(value: CustomerPortalScope): any {
+  serialize(value: CustomerPortalScope | (string & {})): any {
     return value;
   },
 };

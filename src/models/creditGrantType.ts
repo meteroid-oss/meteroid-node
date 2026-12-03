@@ -10,17 +10,15 @@ export const CreditGrantType = {
   Paid: "PAID",
   Promotional: "PROMOTIONAL",
 } as const;
-export type CreditGrantType =
-  | (typeof CreditGrantType)[keyof typeof CreditGrantType]
-  | (string & {});
+export type CreditGrantType = (typeof CreditGrantType)[keyof typeof CreditGrantType];
 
 /** Converts `CreditGrantType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditGrantTypeSerializer = {
   parse(json: any, path = "$"): CreditGrantType {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditGrantType;
   },
 
-  serialize(value: CreditGrantType): any {
+  serialize(value: CreditGrantType | (string & {})): any {
     return value;
   },
 };

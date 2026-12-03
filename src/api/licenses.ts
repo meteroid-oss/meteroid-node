@@ -54,7 +54,11 @@ export class Licenses {
   /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
-  /** List licenses */
+  /**
+   * List licenses
+   *
+   * Plan feature.
+   */
   public list(
     options?: LicensesListOptions,
     requestOptions?: RequestOptions
@@ -74,6 +78,8 @@ export class Licenses {
   /**
    * Issue a license
    *
+   * Plan feature.
+   *
    * Issues a license to a customer, optionally tied to one of its subscriptions. Online, the
    * license is pending until their installation activates it with the returned one-time code.
    * Offline, it is returned signed at once, for an installation that can't reach the server.
@@ -92,7 +98,11 @@ export class Licenses {
     );
   }
 
-  /** Get a license */
+  /**
+   * Get a license
+   *
+   * Plan feature.
+   */
   public retrieve(
     licenseId: string,
     requestOptions?: RequestOptions
@@ -105,6 +115,8 @@ export class Licenses {
 
   /**
    * Get a license's activation code
+   *
+   * Plan feature.
    *
    * Available until the license is activated or revoked; for an ephemeral license, until revoked.
    */
@@ -128,6 +140,8 @@ export class Licenses {
   /**
    * Issue an offline license
    *
+   * Plan feature.
+   *
    * Signs a long-lived license for an air-gapped installation from an existing license, e.g. to
    * renew an offline license before it expires. Given an instance id, binds the license to it.
    */
@@ -145,7 +159,11 @@ export class Licenses {
     return request.send(this.requestCtx, OfflineLicenseSerializer.parse, requestOptions);
   }
 
-  /** Revoke a license */
+  /**
+   * Revoke a license
+   *
+   * Plan feature.
+   */
   public revoke(
     licenseId: string,
     revokeLicenseRequest: RevokeLicenseRequest,
@@ -160,6 +178,8 @@ export class Licenses {
 
   /**
    * Get the licensing signing keys
+   *
+   * Plan feature.
    *
    * The keys licenses are signed with, and the public endpoints installations talk to.
    */

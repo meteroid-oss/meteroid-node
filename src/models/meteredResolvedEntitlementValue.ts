@@ -23,7 +23,8 @@ export interface MeteredResolvedEntitlementValue {
   groupBy?: string | null | undefined;
   limit?: string | null | undefined;
   metricId: BillableMetricId;
-  overageBehavior?: EntitlementOverageBehavior | null | undefined;
+  /** What happens at the limit. */
+  overageBehavior?: (EntitlementOverageBehavior | (string & {})) | null | undefined;
   resetPeriod: ResetPeriod;
   /** Percents of the limit at which an alert is sent, ascending. */
   thresholds?: number[] | null | undefined;

@@ -8,7 +8,7 @@ import { type InvoiceEventData, InvoiceEventDataSerializer } from "./invoiceEven
 export interface InvoiceEvent extends InvoiceEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `InvoiceEvent` values from (`parse`) and to (`serialize`) their JSON form. */

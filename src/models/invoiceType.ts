@@ -7,15 +7,15 @@ export const InvoiceType = {
   Adjustment: "ADJUSTMENT",
   UsageThreshold: "USAGE_THRESHOLD",
 } as const;
-export type InvoiceType = (typeof InvoiceType)[keyof typeof InvoiceType] | (string & {});
+export type InvoiceType = (typeof InvoiceType)[keyof typeof InvoiceType];
 
 /** Converts `InvoiceType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const InvoiceTypeSerializer = {
   parse(json: any, path = "$"): InvoiceType {
-    return decodeString(json, path);
+    return decodeString(json, path) as InvoiceType;
   },
 
-  serialize(value: InvoiceType): any {
+  serialize(value: InvoiceType | (string & {})): any {
     return value;
   },
 };

@@ -14,6 +14,17 @@ import {
 import { type UsageAtZero, UsageAtZeroSerializer } from "./usageAtZero.js";
 /** Partial update of a wallet's configuration: omit a field to leave it unchanged. */
 export interface PatchWalletRequest {
+  /**
+   * Omit to leave the automatic top-up unchanged; `null` turns it off and removes its terms and
+   * the customer's confirmation; an object replaces the terms. Sending the stored terms
+   * unchanged changes nothing: a stopped rule stays stopped. Terms the customer confirmed in
+   * their portal and that this request changes stop until the customer confirms them again.
+   * Terms you created run as sent, and changing them lifts a stop caused by failed or reversed
+   * payments; otherwise such a stop lifts when the customer confirms the terms in their portal.
+   * Terms sent after a `null` are yours: an earlier confirmation does not carry over. Terms
+   * that turn automatic top-up on, or change what it charges, without the customer's
+   * confirmation need `customer_consent_attested`.
+   */
   autoTopUp?: AutoTopUpWriteRequest | null | undefined;
   /**
    * Ascending, distinct, at most 5, non-negative. Omit to leave unchanged; an empty list
@@ -29,6 +40,7 @@ export interface PatchWalletRequest {
    * its terms were authorized at, and stops until they are confirmed again when it is above.
    */
   unitPrice?: string | null | undefined;
+  /** See `Wallet.usage_at_zero`. Omit to leave unchanged. */
   usageAtZero?: UsageAtZero | null | undefined;
 }
 

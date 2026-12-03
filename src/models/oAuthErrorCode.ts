@@ -13,17 +13,15 @@ export const OAuthErrorCode = {
   InvalidClient: "invalid_client",
   UnsupportedGrantType: "unsupported_grant_type",
 } as const;
-export type OAuthErrorCode =
-  | (typeof OAuthErrorCode)[keyof typeof OAuthErrorCode]
-  | (string & {});
+export type OAuthErrorCode = (typeof OAuthErrorCode)[keyof typeof OAuthErrorCode];
 
 /** Converts `OAuthErrorCode` values from (`parse`) and to (`serialize`) their JSON form. */
 export const OAuthErrorCodeSerializer = {
   parse(json: any, path = "$"): OAuthErrorCode {
-    return decodeString(json, path);
+    return decodeString(json, path) as OAuthErrorCode;
   },
 
-  serialize(value: OAuthErrorCode): any {
+  serialize(value: OAuthErrorCode | (string & {})): any {
     return value;
   },
 };

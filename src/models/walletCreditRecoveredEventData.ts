@@ -15,6 +15,7 @@ export interface WalletCreditRecoveredEventData {
    * `PAYMENT_REFUNDED` or `CREDIT_NOTE_REFUNDED`.
    */
   cause: string;
+  /** The refund credit note behind the loss; absent for a reversed payment. */
   creditNoteId?: CreditNoteId | null | undefined;
   /**
    * Spent credit an earlier `wallet.credit_unrecovered` reported that is backed again, in
@@ -33,7 +34,12 @@ export interface WalletCreditRecoveredEventData {
   /** Absent when the amounts are in a credit unit. */
   currency?: string | null | undefined;
   customerId: CustomerId;
+  /** The invoice whose money bought the credit; absent for a payment no invoice took. */
   invoiceId?: InvoiceId | null | undefined;
+  /**
+   * The payment whose reinstatement recovered it, if one did; always set when `invoice_id`
+   * is absent.
+   */
   paymentId?: PaymentTransactionId | null | undefined;
 }
 

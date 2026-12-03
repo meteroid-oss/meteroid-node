@@ -39,6 +39,8 @@ export class Connect {
   /**
    * List connected accounts
    *
+   * Plan feature.
+   *
    * List all connected accounts for this platform.
    */
   public listConnectedAccounts(
@@ -55,6 +57,8 @@ export class Connect {
 
   /**
    * Create connected account
+   *
+   * Plan feature.
    *
    * Create a new pending connected account (Express flow). Returns the
    * account and an onboarding link for the user to complete setup.
@@ -78,6 +82,8 @@ export class Connect {
   /**
    * Get connected account
    *
+   * Plan feature.
+   *
    * Retrieve a connected account by ID.
    */
   public retrieveConnectedAccount(
@@ -97,6 +103,8 @@ export class Connect {
   /**
    * Disconnect account
    *
+   * Plan feature.
+   *
    * Revoke a connected account. All associated tokens are invalidated.
    */
   public disconnectAccount(
@@ -111,6 +119,8 @@ export class Connect {
 
   /**
    * Create onboarding link
+   *
+   * Plan feature.
    *
    * Generate a new onboarding link for a connected account. Any existing
    * unused link is invalidated. The link expires after a configured duration.

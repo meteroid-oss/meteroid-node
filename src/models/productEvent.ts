@@ -8,7 +8,7 @@ import { type ProductEventData, ProductEventDataSerializer } from "./productEven
 export interface ProductEvent extends ProductEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `ProductEvent` values from (`parse`) and to (`serialize`) their JSON form. */

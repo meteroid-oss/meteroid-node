@@ -11,7 +11,7 @@ import {
 export interface WalletCreditUnrecoveredEvent extends WalletCreditUnrecoveredEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `WalletCreditUnrecoveredEvent` values from (`parse`) and to (`serialize`) their JSON form. */

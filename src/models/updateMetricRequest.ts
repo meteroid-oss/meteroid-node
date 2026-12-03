@@ -1,6 +1,7 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
+import { type AttributedTo, AttributedToSerializer } from "./attributedTo.js";
 import { type MetricFilter, MetricFilterSerializer } from "./metricFilter.js";
 import {
   type MetricSegmentationMatrix,
@@ -9,6 +10,12 @@ import {
 import { type UnitConversion, UnitConversionSerializer } from "./unitConversion.js";
 
 export interface UpdateMetricRequest {
+  /**
+   * Absent = unchanged. Refused with 400 once a subscription for a resource prices the metric
+   * and is not terminated, or has an invoice that is not void, a draft included: create a new
+   * metric instead. Otherwise the customers' drafts are recomputed; finalized invoices stay.
+   */
+  attributedTo?: AttributedTo | null | undefined;
   description?: string | null | undefined;
   /** Absent = leave filters untouched; present (even empty) = replace them. */
   filters?: MetricFilter[] | null | undefined;
@@ -33,6 +40,7 @@ export const UpdateMetricRequestSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
+        "attributed_to",
         "description",
         "filters",
         "name",
@@ -42,6 +50,13 @@ export const UpdateMetricRequestSerializer = {
         "unit_singular",
         "usage_breakdown_key",
       ]),
+      attributedTo:
+        json["attributed_to"] != null
+          ? AttributedToSerializer.parse(
+              json["attributed_to"],
+              decodePath(path, "attributed_to")
+            )
+          : json["attributed_to"],
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
@@ -90,6 +105,7 @@ export const UpdateMetricRequestSerializer = {
   serialize(value: UpdateMetricRequest): any {
     return {
       ...extraProperties(value, [
+        "attributedTo",
         "description",
         "filters",
         "name",
@@ -99,6 +115,10 @@ export const UpdateMetricRequestSerializer = {
         "unitSingular",
         "usageBreakdownKey",
       ]),
+      attributed_to:
+        value.attributedTo != null
+          ? AttributedToSerializer.serialize(value.attributedTo)
+          : value.attributedTo,
       description: value.description,
       filters:
         value.filters != null

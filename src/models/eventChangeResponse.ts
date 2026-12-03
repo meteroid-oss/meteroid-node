@@ -1,7 +1,10 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeDateTime, decodeObject } from "../decode.js";
-
+/**
+ * A change to an event, queued: metering applies it asynchronously, in order with the event's
+ * other copies.
+ */
 export interface EventChangeResponse {
   /**
    * RFC 3339 stamp of the queued change, with nanoseconds. Changes to the same event resolve by

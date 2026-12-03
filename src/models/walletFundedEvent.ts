@@ -11,7 +11,7 @@ import {
 export interface WalletFundedEvent extends WalletFundedEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `WalletFundedEvent` values from (`parse`) and to (`serialize`) their JSON form. */

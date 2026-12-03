@@ -23,7 +23,7 @@ export interface AddOn {
   createdAt: Date;
   description?: string | null | undefined;
   entitlements?: Entitlement[] | undefined;
-  feeType?: ProductFeeTypeEnum | null | undefined;
+  feeType?: (ProductFeeTypeEnum | (string & {})) | null | undefined;
   id: AddOnId;
   maxInstancesPerSubscription?: number | null | undefined;
   name: string;

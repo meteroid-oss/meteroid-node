@@ -8,7 +8,7 @@ import { type QuoteEventData, QuoteEventDataSerializer } from "./quoteEventData.
 export interface QuoteEvent extends QuoteEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `QuoteEvent` values from (`parse`) and to (`serialize`) their JSON form. */

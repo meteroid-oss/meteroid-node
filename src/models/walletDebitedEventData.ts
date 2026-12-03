@@ -16,15 +16,20 @@ import { type InvoiceId, InvoiceIdSerializer } from "./invoiceId.js";
 import { type LedgerEntryId, LedgerEntryIdSerializer } from "./ledgerEntryId.js";
 /** Credit left a customer's wallet. */
 export interface WalletDebitedEventData {
+  /**
+   * Who removed the credit by hand. Absent when an invoice, a credit note or a reversed
+   * payment moved it.
+   */
   actor?: Actor | null | undefined;
   /** In minor units of `currency` or `credit_unit`. */
   amount: number;
   /** The products whose charges the grant pays; empty when it pays every product. */
   applicableProductIds: string[];
   /** What the grant pays: ALL any charge, USAGE only usage charges. */
-  appliesTo: CreditAppliesTo;
+  appliesTo: CreditAppliesTo | (string & {});
   /** The grant the credit left. */
   creditGrantId: CreditGrantId;
+  /** The credit note that took the credit back. */
   creditNoteId?: CreditNoteId | null | undefined;
   /** The credit unit (its code) the amounts are in; absent for a currency. */
   creditUnit?: string | null | undefined;
@@ -33,6 +38,7 @@ export interface WalletDebitedEventData {
   /** Absent when the amounts are in a credit unit. */
   currency?: string | null | undefined;
   customerId: CustomerId;
+  /** The invoice the credit was applied to. */
   invoiceId?: InvoiceId | null | undefined;
   /** The credit ledger entry recording the movement. */
   ledgerEntryId: LedgerEntryId;

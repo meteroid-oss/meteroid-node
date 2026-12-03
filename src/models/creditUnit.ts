@@ -32,7 +32,7 @@ export interface CreditUnit {
    * The product sales of this unit are booked under: their tax category and accounting code.
    * The unit can be sold (top-ups) only once it is set.
    */
-  productId?: string | null | undefined;
+  productId: string | null;
   /** Short display symbol, e.g. "cr". */
   symbol?: string | null | undefined;
 }

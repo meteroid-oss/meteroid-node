@@ -12,16 +12,15 @@ export const SubscriptionUpdateType = {
   CancellationScheduled: "cancellation_scheduled",
 } as const;
 export type SubscriptionUpdateType =
-  | (typeof SubscriptionUpdateType)[keyof typeof SubscriptionUpdateType]
-  | (string & {});
+  (typeof SubscriptionUpdateType)[keyof typeof SubscriptionUpdateType];
 
 /** Converts `SubscriptionUpdateType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const SubscriptionUpdateTypeSerializer = {
   parse(json: any, path = "$"): SubscriptionUpdateType {
-    return decodeString(json, path);
+    return decodeString(json, path) as SubscriptionUpdateType;
   },
 
-  serialize(value: SubscriptionUpdateType): any {
+  serialize(value: SubscriptionUpdateType | (string & {})): any {
     return value;
   },
 };

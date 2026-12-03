@@ -18,9 +18,9 @@ export interface BatchJobResponse {
   failedItems: number;
   id: BatchJobId;
   inputFileName?: string | null | undefined;
-  jobType: BatchJobType;
+  jobType: BatchJobType | (string & {});
   processedItems: number;
-  status: BatchJobStatus;
+  status: BatchJobStatus | (string & {});
   totalItems?: number | null | undefined;
 }
 

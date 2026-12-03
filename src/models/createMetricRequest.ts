@@ -1,6 +1,7 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
+import { type AttributedTo, AttributedToSerializer } from "./attributedTo.js";
 import {
   type BillingMetricAggregateEnum,
   BillingMetricAggregateEnumSerializer,
@@ -17,6 +18,7 @@ import { type UnitConversion, UnitConversionSerializer } from "./unitConversion.
 export interface CreateMetricRequest {
   aggregationKey?: string | null | undefined;
   aggregationType: BillingMetricAggregateEnum;
+  attributedTo?: AttributedTo | undefined;
   code: string;
   description?: string | null | undefined;
   /** Pre-aggregation property filters. Optional and backward-compatible; omit for none. */
@@ -57,6 +59,7 @@ export const CreateMetricRequestSerializer = {
       ...extraProperties(json, [
         "aggregation_key",
         "aggregation_type",
+        "attributed_to",
         "code",
         "description",
         "filters",
@@ -78,6 +81,13 @@ export const CreateMetricRequestSerializer = {
         json["aggregation_type"],
         decodePath(path, "aggregation_type")
       ),
+      attributedTo:
+        json["attributed_to"] != null
+          ? AttributedToSerializer.parse(
+              json["attributed_to"],
+              decodePath(path, "attributed_to")
+            )
+          : undefined,
       code: decodeString(json["code"], path, "code"),
       description:
         json["description"] != null
@@ -140,6 +150,7 @@ export const CreateMetricRequestSerializer = {
       ...extraProperties(value, [
         "aggregationKey",
         "aggregationType",
+        "attributedTo",
         "code",
         "description",
         "filters",
@@ -157,6 +168,10 @@ export const CreateMetricRequestSerializer = {
       aggregation_type: BillingMetricAggregateEnumSerializer.serialize(
         value.aggregationType
       ),
+      attributed_to:
+        value.attributedTo != null
+          ? AttributedToSerializer.serialize(value.attributedTo)
+          : undefined,
       code: value.code,
       description: value.description,
       filters:

@@ -52,7 +52,10 @@ test("credit_notes.download", async () => {
     contentType: "application/octet-stream",
     body: "sample",
   });
-  await client.creditNotes.download("credit_note_id");
+  assert.equal(
+    await (await client.creditNotes.download("credit_note_id")).text(),
+    "sample"
+  );
   assert.deepEqual(requests, ["GET /api/v1/credit-notes/credit_note_id/download"]);
 });
 
@@ -62,6 +65,9 @@ test("credit_notes.download_xml", async () => {
     contentType: "application/octet-stream",
     body: "sample",
   });
-  await client.creditNotes.downloadXml("credit_note_id");
+  assert.equal(
+    await (await client.creditNotes.downloadXml("credit_note_id")).text(),
+    "sample"
+  );
   assert.deepEqual(requests, ["GET /api/v1/credit-notes/credit_note_id/xml"]);
 });

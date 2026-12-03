@@ -47,7 +47,7 @@ test("invoices.download", async () => {
     contentType: "application/octet-stream",
     body: "sample",
   });
-  await client.invoices.download("invoice_id");
+  assert.equal(await (await client.invoices.download("invoice_id")).text(), "sample");
   assert.deepEqual(requests, ["GET /api/v1/invoices/invoice_id/download"]);
 });
 
@@ -67,6 +67,6 @@ test("invoices.download_xml", async () => {
     contentType: "application/octet-stream",
     body: "sample",
   });
-  await client.invoices.downloadXml("invoice_id");
+  assert.equal(await (await client.invoices.downloadXml("invoice_id")).text(), "sample");
   assert.deepEqual(requests, ["GET /api/v1/invoices/invoice_id/xml"]);
 });

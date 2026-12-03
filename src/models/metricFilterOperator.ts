@@ -12,16 +12,15 @@ export const MetricFilterOperator = {
   NotIn: "NOT_IN",
 } as const;
 export type MetricFilterOperator =
-  | (typeof MetricFilterOperator)[keyof typeof MetricFilterOperator]
-  | (string & {});
+  (typeof MetricFilterOperator)[keyof typeof MetricFilterOperator];
 
 /** Converts `MetricFilterOperator` values from (`parse`) and to (`serialize`) their JSON form. */
 export const MetricFilterOperatorSerializer = {
   parse(json: any, path = "$"): MetricFilterOperator {
-    return decodeString(json, path);
+    return decodeString(json, path) as MetricFilterOperator;
   },
 
-  serialize(value: MetricFilterOperator): any {
+  serialize(value: MetricFilterOperator | (string & {})): any {
     return value;
   },
 };

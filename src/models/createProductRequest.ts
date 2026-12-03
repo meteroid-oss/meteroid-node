@@ -10,7 +10,11 @@ import {
 export interface CreateProductRequest {
   catalog?: boolean | undefined;
   description?: string | null | undefined;
-  feeStructure: ProductFeeStructure;
+  /**
+   * Kept and shown back while the product's charges don't bill it one way; billing reads the
+   * charges' own structure.
+   */
+  feeStructure?: ProductFeeStructure | undefined;
   name: string;
   productFamilyId: ProductFamilyId;
 }
@@ -35,10 +39,13 @@ export const CreateProductRequestSerializer = {
         json["description"] != null
           ? decodeString(json["description"], path, "description")
           : json["description"],
-      feeStructure: ProductFeeStructureSerializer.parse(
-        json["fee_structure"],
-        decodePath(path, "fee_structure")
-      ),
+      feeStructure:
+        json["fee_structure"] != null
+          ? ProductFeeStructureSerializer.parse(
+              json["fee_structure"],
+              decodePath(path, "fee_structure")
+            )
+          : undefined,
       name: decodeString(json["name"], path, "name"),
       productFamilyId: ProductFamilyIdSerializer.parse(
         json["product_family_id"],
@@ -58,7 +65,10 @@ export const CreateProductRequestSerializer = {
       ]),
       catalog: value.catalog,
       description: value.description,
-      fee_structure: ProductFeeStructureSerializer.serialize(value.feeStructure),
+      fee_structure:
+        value.feeStructure != null
+          ? ProductFeeStructureSerializer.serialize(value.feeStructure)
+          : undefined,
       name: value.name,
       product_family_id: ProductFamilyIdSerializer.serialize(value.productFamilyId),
     };

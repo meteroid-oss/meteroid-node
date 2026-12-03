@@ -11,7 +11,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface CreditNoteEvent extends CreditNoteEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `CreditNoteEvent` values from (`parse`) and to (`serialize`) their JSON form. */

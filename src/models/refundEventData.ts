@@ -39,16 +39,16 @@ export interface RefundEventData {
   amountReversedExcess?: number | undefined;
   creditNoteId?: CreditNoteId | null | undefined;
   currency: string;
-  declineKind?: DeclineKind | null | undefined;
+  declineKind?: (DeclineKind | (string & {})) | null | undefined;
   error?: string | null | undefined;
   invoiceId?: InvoiceId | null | undefined;
   parentTransactionId?: PaymentTransactionId | null | undefined;
-  paymentType: PaymentTypeEnum;
+  paymentType: PaymentTypeEnum | (string & {});
   processedAt?: Date | null | undefined;
   providerTransactionId?: string | null | undefined;
-  refundMode?: RefundMode | null | undefined;
-  reversalKind?: ReversalKind | null | undefined;
-  status: PaymentStatusEnum;
+  refundMode?: (RefundMode | (string & {})) | null | undefined;
+  reversalKind?: (ReversalKind | (string & {})) | null | undefined;
+  status: PaymentStatusEnum | (string & {});
   transactionId: PaymentTransactionId;
 }
 

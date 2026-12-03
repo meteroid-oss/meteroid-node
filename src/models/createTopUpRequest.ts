@@ -30,6 +30,7 @@ export interface CreateTopUpRequest {
    * wallet's `unit_price`), else its list price, plus tax, under the unit's product.
    */
   creditUnit?: string | null | undefined;
+  /** Defaults to the customer's currency. SEND_INVOICE sells only in the customer's currency. */
   currency?: Currency | null | undefined;
   /** Absolute expiry of the purchased credit; unset never expires. */
   expiresAt?: Date | null | undefined;

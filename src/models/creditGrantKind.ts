@@ -14,17 +14,15 @@ export const CreditGrantKind = {
   Bonus: "BONUS",
   AccountBalance: "ACCOUNT_BALANCE",
 } as const;
-export type CreditGrantKind =
-  | (typeof CreditGrantKind)[keyof typeof CreditGrantKind]
-  | (string & {});
+export type CreditGrantKind = (typeof CreditGrantKind)[keyof typeof CreditGrantKind];
 
 /** Converts `CreditGrantKind` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditGrantKindSerializer = {
   parse(json: any, path = "$"): CreditGrantKind {
-    return decodeString(json, path);
+    return decodeString(json, path) as CreditGrantKind;
   },
 
-  serialize(value: CreditGrantKind): any {
+  serialize(value: CreditGrantKind | (string & {})): any {
     return value;
   },
 };

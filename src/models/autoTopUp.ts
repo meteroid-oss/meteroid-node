@@ -33,7 +33,7 @@ export interface AutoTopUp {
   /** Largest single charge, in the same money as `minimum`. */
   maximum?: number | null | undefined;
   /** FIXED buys `amount` each time; TO_TARGET buys back up to `target`. */
-  method: AutoTopUpMethod;
+  method: AutoTopUpMethod | (string & {});
   /**
    * Smallest single charge. For a credit unit wallet it is money (the price before tax, in
    * minor units of the customer's currency), like the caps; the threshold, amount and target
@@ -43,9 +43,9 @@ export interface AutoTopUp {
   /** Most charged in a calendar month (UTC), tax included. */
   monthlyCap?: number | null | undefined;
   /** Absent charges the customer's default payment method. */
-  paymentMethodId?: string | null | undefined;
+  paymentMethodId: string | null;
   /** ACTIVE, DISABLED (terms kept) or SUSPENDED after repeated failed charges. */
-  status: AutoTopUpStatus;
+  status: AutoTopUpStatus | (string & {});
   /** Set while SUSPENDED: since when. */
   suspendedAt?: Date | null | undefined;
   /** TO_TARGET only: the balance a top-up brings the wallet back to, in minor units. */

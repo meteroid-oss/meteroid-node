@@ -6,16 +6,15 @@ export const EntitlementOverageBehavior = {
   Allow: "ALLOW",
 } as const;
 export type EntitlementOverageBehavior =
-  | (typeof EntitlementOverageBehavior)[keyof typeof EntitlementOverageBehavior]
-  | (string & {});
+  (typeof EntitlementOverageBehavior)[keyof typeof EntitlementOverageBehavior];
 
 /** Converts `EntitlementOverageBehavior` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EntitlementOverageBehaviorSerializer = {
   parse(json: any, path = "$"): EntitlementOverageBehavior {
-    return decodeString(json, path);
+    return decodeString(json, path) as EntitlementOverageBehavior;
   },
 
-  serialize(value: EntitlementOverageBehavior): any {
+  serialize(value: EntitlementOverageBehavior | (string & {})): any {
     return value;
   },
 };

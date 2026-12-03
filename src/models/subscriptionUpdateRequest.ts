@@ -27,9 +27,19 @@ export interface SubscriptionUpdateRequest {
   invoiceMemo?: string | null | undefined;
   /** Payment terms in days (0 = due on issue) */
   netTerms?: number | null | undefined;
+  /** Payment methods configuration (Online, BankTransfer, or External) */
   paymentMethodsConfig?: PaymentMethodsConfig | null | undefined;
   /** Purchase order number */
   purchaseOrder?: string | null | undefined;
+  /**
+   * Omit to leave the resource unchanged; `null` subscribes for the whole customer. Only
+   * before the subscription is active.
+   */
+  resourceId?: string | null | undefined;
+  /**
+   * Deprecated, use `resource_id`: the resource as a filter, as on create; `null` for the
+   * whole customer. Only changed before the subscription is active.
+   */
   usageFilter?: UsageFilter | null | undefined;
 }
 
@@ -46,6 +56,7 @@ export const SubscriptionUpdateRequestSerializer = {
         "net_terms",
         "payment_methods_config",
         "purchase_order",
+        "resource_id",
         "usage_filter",
       ]),
       autoAdvanceInvoices:
@@ -76,6 +87,10 @@ export const SubscriptionUpdateRequestSerializer = {
         json["purchase_order"] != null
           ? decodeString(json["purchase_order"], path, "purchase_order")
           : json["purchase_order"],
+      resourceId:
+        json["resource_id"] != null
+          ? decodeString(json["resource_id"], path, "resource_id")
+          : json["resource_id"],
       usageFilter:
         json["usage_filter"] != null
           ? UsageFilterSerializer.parse(
@@ -96,6 +111,7 @@ export const SubscriptionUpdateRequestSerializer = {
         "netTerms",
         "paymentMethodsConfig",
         "purchaseOrder",
+        "resourceId",
         "usageFilter",
       ]),
       auto_advance_invoices: value.autoAdvanceInvoices,
@@ -108,6 +124,7 @@ export const SubscriptionUpdateRequestSerializer = {
           ? PaymentMethodsConfigSerializer.serialize(value.paymentMethodsConfig)
           : value.paymentMethodsConfig,
       purchase_order: value.purchaseOrder,
+      resource_id: value.resourceId,
       usage_filter:
         value.usageFilter != null
           ? UsageFilterSerializer.serialize(value.usageFilter)

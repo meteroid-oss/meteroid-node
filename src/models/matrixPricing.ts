@@ -2,7 +2,12 @@
 import { extraProperties } from "../json.js";
 import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
 import { type MatrixRow, MatrixRowSerializer } from "./matrixRow.js";
-
+/**
+ * Rates by dimension a matrix can hold: per unit, one or two dimensions, each key of exact
+ * values, `*` only as the second for a cell of one dimension. Returned for such rates, as before
+ * DIMENSION_RATES; other rates are returned as DIMENSION_RATES. Deprecated as input: read as
+ * DIMENSION_RATES of exact values.
+ */
 export interface MatrixPricing {
   rates: MatrixRow[];
   type: "MATRIX";

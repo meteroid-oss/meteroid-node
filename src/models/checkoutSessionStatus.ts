@@ -9,16 +9,15 @@ export const CheckoutSessionStatus = {
   Cancelled: "CANCELLED",
 } as const;
 export type CheckoutSessionStatus =
-  | (typeof CheckoutSessionStatus)[keyof typeof CheckoutSessionStatus]
-  | (string & {});
+  (typeof CheckoutSessionStatus)[keyof typeof CheckoutSessionStatus];
 
 /** Converts `CheckoutSessionStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CheckoutSessionStatusSerializer = {
   parse(json: any, path = "$"): CheckoutSessionStatus {
-    return decodeString(json, path);
+    return decodeString(json, path) as CheckoutSessionStatus;
   },
 
-  serialize(value: CheckoutSessionStatus): any {
+  serialize(value: CheckoutSessionStatus | (string & {})): any {
     return value;
   },
 };

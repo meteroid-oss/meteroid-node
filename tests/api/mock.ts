@@ -26,6 +26,11 @@ export function mock(response: MockResponse): { client: Meteroid; requests: stri
       headers,
     });
   };
-  const client = new Meteroid({ baseURL: "http://localhost", fetch, maxRetries: 0 });
+  const client = new Meteroid({
+    apiKey: "test",
+    baseURL: "http://localhost",
+    fetch,
+    maxRetries: 0,
+  });
   return { client, requests };
 }

@@ -27,11 +27,11 @@ export interface CustomPropertyDefinition {
   defaultValue?: unknown | undefined;
   description?: string | null | undefined;
   displayOrder: number;
-  entityType: CustomPropertyEntityType;
+  entityType: CustomPropertyEntityType | (string & {});
   id: CustomPropertyDefinitionId;
   key: string;
   name: string;
-  propertyType: CustomPropertyType;
+  propertyType: CustomPropertyType | (string & {});
   required: boolean;
 }
 

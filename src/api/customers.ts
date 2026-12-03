@@ -26,9 +26,9 @@ import {
   CustomerUpdateRequestSerializer,
 } from "../models/customerUpdateRequest.js";
 import {
-  type EffectiveEntitlementListResponse,
-  EffectiveEntitlementListResponseSerializer,
-} from "../models/effectiveEntitlementListResponse.js";
+  type EntitlementSnapshot,
+  EntitlementSnapshotSerializer,
+} from "../models/entitlementSnapshot.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
 import {
@@ -46,7 +46,16 @@ export interface CustomersListOptions {
   /** Number of items per page */
   perPage?: number | undefined;
   search?: string | undefined;
+  /** Flattened into the list's query, a value reads as text: parsed from it. */
   archived?: boolean | undefined;
+}
+
+/** The query and header parameters of `listEntitlements`. */
+export interface CustomersListEntitlementsOptions {
+  /** At most one resource, as `resources[<key>]=<value>` */
+  resources?: { [key: string]: string } | undefined;
+  /** The `ETag` of a previous answer */
+  ifNoneMatch?: string | undefined;
 }
 
 /** The customers operations, reached through the client's `customers`. */
@@ -163,20 +172,30 @@ export class Customers {
     return request.send(this.requestCtx, CustomerSerializer.parse, requestOptions);
   }
 
-  /** List customer entitlements */
+  /**
+   * List customer entitlements
+   *
+   * Every feature with a row in force, with its levels: the customer, and the resource named by
+   * `resources`, each with its value, usage and policy. The `ETag` header changes with the values, not the usage: send it
+   * back as `If-None-Match` to get a 304 while nothing changed. A level whose usage cannot be read
+   * has no `used`, and the warning `usage_unavailable`.
+   */
   public listEntitlements(
     idOrAlias: string,
+    options?: CustomersListEntitlementsOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<EffectiveEntitlementListResponse> {
+  ): APIPromise<EntitlementSnapshot> {
     const request = new MeteroidRequest(
       "GET",
       "/api/v1/customers/{id_or_alias}/entitlements"
     );
 
     request.setPathParam("id_or_alias", idOrAlias);
+    request.setStructuredQueryParam("resources", options?.resources, true, true);
+    request.setHeaderParam("If-None-Match", options?.ifNoneMatch);
     return request.send(
       this.requestCtx,
-      EffectiveEntitlementListResponseSerializer.parse,
+      EntitlementSnapshotSerializer.parse,
       requestOptions
     );
   }

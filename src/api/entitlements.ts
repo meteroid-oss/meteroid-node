@@ -28,7 +28,11 @@ export class Entitlements {
     return request.send(this.requestCtx, EntitlementSerializer.parse, requestOptions);
   }
 
-  /** Delete an entitlement */
+  /**
+   * Delete an entitlement
+   *
+   * Revokes the row; its history stays readable.
+   */
   public delete(
     entitlementId: string,
     requestOptions?: RequestOptions
@@ -45,7 +49,8 @@ export class Entitlements {
   /**
    * Update an entitlement
    *
-   * The new value must match the feature's declared type.
+   * Revokes the row and writes a successor under the same id, carrying the changes; the history
+   * keeps both. The new value must match the feature's kind.
    */
   public update(
     entitlementId: string,

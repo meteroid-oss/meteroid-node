@@ -10,7 +10,7 @@ export interface Actor {
    */
   id?: string | null | undefined;
   /** USER, CUSTOMER, API_KEY, OAUTH_APP or SYSTEM. */
-  type: ActorType;
+  type: ActorType | (string & {});
 }
 
 /** Converts `Actor` values from (`parse`) and to (`serialize`) their JSON form. */

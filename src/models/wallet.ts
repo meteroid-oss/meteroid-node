@@ -26,6 +26,7 @@ export interface Wallet {
    * while the balance is near zero or a threshold, and within a minute otherwise.
    */
   asOf?: Date | null | undefined;
+  /** Automatic top-up of the credit that applies to ALL charges; absent when never set. */
   autoTopUp?: AutoTopUp | null | undefined;
   /**
    * What the customer has left: `credit_on_account` minus the part of `unbilled_usage` that
@@ -51,7 +52,8 @@ export interface Wallet {
   creditUnit?: string | null | undefined;
   /** Decimal places of `credit_unit`: amounts are integers of 10^-precision credit. */
   creditUnitPrecision?: number | null | undefined;
-  currency?: Currency | null | undefined;
+  /** Absent for a credit unit wallet. */
+  currency?: (Currency | (string & {})) | null | undefined;
   /**
    * Ascending, distinct, at most 5. `wallet.balance_low` fires once when `balance` falls below
    * one; a drop below several at once fires once, for the lowest. All credit counts, including
@@ -88,7 +90,8 @@ export interface Wallet {
    * own `unit_price`. Absent: the list price applies.
    */
   unitPrice?: string | null | undefined;
-  unitPriceCurrency?: Currency | null | undefined;
+  /** The currency of `unit_price`: the customer's currency when it was set. Absent with it. */
+  unitPriceCurrency?: (Currency | (string & {})) | null | undefined;
   /** Credit granted that takes effect later. */
   upcomingCredit: number;
   /**
@@ -97,7 +100,7 @@ export interface Wallet {
    * the `balance` of `GET /wallets/check`). `FOLLOW_PLAN` applies the "when credit runs out"
    * rule of each subscription's plan.
    */
-  usageAtZero: UsageAtZero;
+  usageAtZero: UsageAtZero | (string & {});
 }
 
 /** Converts `Wallet` values from (`parse`) and to (`serialize`) their JSON form. */

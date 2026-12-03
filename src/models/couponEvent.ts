@@ -8,7 +8,7 @@ import { type EventType, EventTypeSerializer } from "./eventType.js";
 export interface CouponEvent extends CouponEventData {
   id: EventId;
   timestamp: Date;
-  type: EventType;
+  type: EventType | (string & {});
 }
 
 /** Converts `CouponEvent` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -26,6 +26,7 @@ export const CouponEventSerializer = {
         "description",
         "disabled",
         "discount",
+        "duration_months",
         "expires_at",
         "recurring_value",
         "redemption_limit",
@@ -38,6 +39,7 @@ export const CouponEventSerializer = {
         "description",
         "disabled",
         "discount",
+        "durationMonths",
         "expiresAt",
         "recurringValue",
         "redemptionLimit",
@@ -61,6 +63,7 @@ export const CouponEventSerializer = {
         "description",
         "disabled",
         "discount",
+        "durationMonths",
         "expiresAt",
         "recurringValue",
         "redemptionLimit",
@@ -73,6 +76,7 @@ export const CouponEventSerializer = {
         "description",
         "disabled",
         "discount",
+        "duration_months",
         "expires_at",
         "recurring_value",
         "redemption_limit",

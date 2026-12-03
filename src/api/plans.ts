@@ -221,7 +221,7 @@ export class Plans {
   /**
    * Update plan metadata
    *
-   * Partially update plan-level fields (name, description, self_service_rank).
+   * Partially update plan-level fields (name, description, self_service_rank, sold for).
    * Does not modify version-level configuration or components.
    */
   public update(
