@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.32.0](https://github.com/meteroid-oss/meteroid-node/compare/v0.31.7...v0.32.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to meteroid 0.1.0 ([#32](https://github.com/meteroid-oss/meteroid-node/issues/32))
+* **api:** `GET /api/v1/addons`: added `#/components/schemas/ResetPeriod, subschema #2` to the `data/items/entitlements/items/value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v1/addons/{addon_id}`: added `#/components/schemas/ResetPeriod, subschema #2` to the `entitlements/items/value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v1/customers/{id_or_alias}/budgets`: api path removed without deprecation
+* **api:** `GET /api/v1/customers/{id_or_alias}/entitlements`: added `#/components/schemas/AppCountedEffectiveEntitlementValue, #/components/schemas/CreditBalanceEffectiveEntitlementValue, #/components/schemas/NotEntitledEffectiveEntitlementValue` to the `data/items/value` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v1/entitlements/{entitlement_id}`: added `#/components/schemas/ResetPeriod, subschema #2` to the `value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v1/features`: the response property `data/items/feature_type` became optional for the status `200`
+* **api:** `GET /api/v1/features`: added `#/components/schemas/FeatureType, subschema #2` to the `data/items/feature_type` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v1/features`: added `#/components/schemas/ResetPeriod, subschema #2` to the `data/items/entitlement/oneOf[#/components/schemas/Entitlement]/value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v1/features/{id_or_code}`: the response property `feature_type` became optional for the status `200`
+* **api:** `GET /api/v1/features/{id_or_code}`: added `#/components/schemas/FeatureType, subschema #2` to the `feature_type` response property `oneOf` list for the response status `200`
+* **api:** 54 more breaking changes
+
+### Features
+
+* **api:** `GET /api/v1/addons/{addon_id}`: added `#/components/schemas/ResetPeriod, subschema [#2](https://github.com/meteroid-oss/meteroid-node/issues/2)` to the `entitlements/items/value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/addons`: added `#/components/schemas/ResetPeriod, subschema [#2](https://github.com/meteroid-oss/meteroid-node/issues/2)` to the `data/items/entitlements/items/value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/customers/{id_or_alias}/budgets`: api path removed without deprecation ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/customers/{id_or_alias}/entitlements`: added `#/components/schemas/AppCountedEffectiveEntitlementValue, #/components/schemas/CreditBalanceEffectiveEntitlementValue, #/components/schemas/NotEntitledEffectiveEntitlementValue` to the `data/items/value` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/entitlements/{entitlement_id}`: added `#/components/schemas/ResetPeriod, subschema [#2](https://github.com/meteroid-oss/meteroid-node/issues/2)` to the `value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/features/{id_or_code}`: added `#/components/schemas/FeatureType, subschema [#2](https://github.com/meteroid-oss/meteroid-node/issues/2)` to the `feature_type` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/features/{id_or_code}`: the response property `feature_type` became optional for the status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/features`: added `#/components/schemas/FeatureType, subschema [#2](https://github.com/meteroid-oss/meteroid-node/issues/2)` to the `data/items/feature_type` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/features`: added `#/components/schemas/ResetPeriod, subschema [#2](https://github.com/meteroid-oss/meteroid-node/issues/2)` to the `data/items/entitlement/oneOf[#/components/schemas/Entitlement]/value/oneOf[#/components/schemas/MeteredEntitlementValue]/reset_period` response property `oneOf` list for the response status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** `GET /api/v1/features`: the response property `data/items/feature_type` became optional for the status `200` ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** 54 more breaking changes ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** update `DELETE /api/v1/connected-accounts/{id}` and 6967 more ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+* **api:** update SDKs to meteroid 0.1.0 ([#32](https://github.com/meteroid-oss/meteroid-node/issues/32)) ([8b937a3](https://github.com/meteroid-oss/meteroid-node/commit/8b937a329feebbead210d7119da6a4e86bd4e47c))
+
 ## [0.31.7](https://github.com/meteroid-oss/meteroid-node/compare/v0.31.6...v0.31.7) (2026-11-25)
 
 
