@@ -4,6 +4,8 @@ The official Node.js / TypeScript SDK for [Meteroid](https://meteroid.com), the 
 
 [Website](https://meteroid.com) · [Documentation](https://docs.meteroid.com) · [API reference](https://docs.meteroid.com/api-reference) · [Meteroid on GitHub](https://github.com/meteroid-oss/meteroid)
 
+This is the SDK of Meteroid's API v2 (`/api/v2`), from 1.0.0. The API v1 SDK is maintained on the [`v1` branch](https://github.com/meteroid-oss/meteroid-node/tree/v1), released as 0.x.
+
 ```sh
 npm install @meteroid/node
 ```
@@ -18,12 +20,13 @@ import { Meteroid } from "@meteroid/node";
 
 const client = new Meteroid({ apiKey: "your-api-key" });
 
-const addOn = await client.addOns.retrieve("addon_id");
+const addOn = await client.addOns.retrieve("id_or_code");
 console.log(addOn);
 ```
 
 Without `apiKey`, the client reads the `METEROID_API_KEY` environment variable, and
-without `baseURL` the `METEROID_BASE_URL` one, then `https://api.meteroid.com`. The other options are `timeout` (milliseconds),
+without `baseURL` the `METEROID_BASE_URL` one, then the API's default server URL. When the
+API declares no server, one of them is required. The other options are `timeout` (milliseconds),
 `maxRetries`, `defaultHeaders`, `defaultQuery`, `fetch`, `middleware` and `debug`.
 
 Every API area is a property of the client, and every method takes a last `RequestOptions`
@@ -53,7 +56,7 @@ Everything the SDK throws is a `MeteroidError`:
 import { NotFoundError } from "@meteroid/node";
 
 try {
-  await client.addOns.retrieve("addon_id");
+  await client.addOns.retrieve("id_or_code");
 } catch (error) {
   if (error instanceof NotFoundError) {
     console.log(error.status, error.requestId, error.error);
@@ -67,8 +70,8 @@ Every method returns an `APIPromise`: await it for the parsed body, or ask for t
 too.
 
 ```ts
-const { data, response, requestId } = await client.addOns.retrieve("addon_id").withResponse();
-const raw: Response = await client.addOns.retrieve("addon_id").asResponse(); // body unread
+const { data, response, requestId } = await client.addOns.retrieve("id_or_code").withResponse();
+const raw: Response = await client.addOns.retrieve("id_or_code").asResponse(); // body unread
 ```
 
 ## Pagination
@@ -81,7 +84,7 @@ yields every item, the next pages being fetched on demand.
 
 ```ts
 const page = await client.addOns.list();
-console.log(page.items, page.paginationMeta?.totalPages);
+console.log(page.items, page.nextCursor);
 
 for await (const addOn of client.addOns.list()) {
   console.log(addOn);
@@ -92,16 +95,32 @@ for await (const each of page.iterPages()) {
 }
 ```
 
+## Downloads
+
+A binary response comes as a `BinaryResponse`, its body unread until you consume it: `bytes()`,
+`arrayBuffer()`, `blob()` or `text()` read it whole, `for await` and `body` give its chunks as
+they arrive, and Node's `writeFile` streams it to disk:
+
+```ts
+import { writeFile } from "node:fs/promises";
+
+const content = await (await client.creditNotes.downloadPdf("id")).bytes();
+await writeFile("download.bin", await client.creditNotes.downloadPdf("id"));
+```
+
+An error status rejects before any body, retries end once the headers arrive, and the timeout
+covers the headers, then each read, not the whole download.
+
 ## Retries and timeouts
 
 Connection errors, timeouts, 408, 429 and 5xx responses are retried twice with exponential
 backoff, honouring `Retry-After` and `retry-after-ms`, when the request is idempotent or carries
-an `Idempotency-Key`. Each attempt times out after
+an `Idempotency-Key`, and 429 responses of every request. Each attempt times out after
 `timeout` milliseconds (`Infinity` waits forever).
 
 ```ts
 const client = new Meteroid({ maxRetries: 5, timeout: 20_000 });
-await client.addOns.retrieve("addon_id", { maxRetries: 0, timeout: 5_000 });
+await client.addOns.retrieve("id_or_code", { maxRetries: 0, timeout: 5_000 });
 ```
 
 `middleware` wraps every attempt, for logging, caching or custom headers, and `fetch` replaces
