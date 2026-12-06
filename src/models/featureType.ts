@@ -1,49 +1,44 @@
 // this file is @generated
 import { decodeObject } from "../decode.js";
-import {
-  type BooleanFeatureType,
-  BooleanFeatureTypeSerializer,
-} from "./booleanFeatureType.js";
-import {
-  type ConfigFeatureType,
-  ConfigFeatureTypeSerializer,
-} from "./configFeatureType.js";
-import {
-  type MeteredFeatureType,
-  MeteredFeatureTypeSerializer,
-} from "./meteredFeatureType.js";
+import { type BooleanFeature, BooleanFeatureSerializer } from "./booleanFeature.js";
+import { type LimitFeature, LimitFeatureSerializer } from "./limitFeature.js";
+import { type ValueFeature, ValueFeatureSerializer } from "./valueFeature.js";
 
-export interface FeatureTypeBoolean extends BooleanFeatureType {
-  type: "BOOLEAN";
+export interface FeatureTypeBoolean extends BooleanFeature {
+  type: "boolean";
 }
-export interface FeatureTypeMetered extends MeteredFeatureType {
-  type: "METERED";
+export interface FeatureTypeValue extends ValueFeature {
+  type: "value";
 }
-export interface FeatureTypeConfig extends ConfigFeatureType {
-  type: "CONFIG";
+export interface FeatureTypeLimit extends LimitFeature {
+  type: "limit";
 }
 
-export type FeatureType = FeatureTypeBoolean | FeatureTypeMetered | FeatureTypeConfig;
+/**
+ * What a feature is. Its type, `value_type`, `counted_by`, `metric` and `credit_unit` are fixed
+ * once created.
+ */
+export type FeatureType = FeatureTypeBoolean | FeatureTypeValue | FeatureTypeLimit;
 
 /** Converts `FeatureType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const FeatureTypeSerializer = {
   parse(json: any, path = "$"): FeatureType {
     decodeObject(json, path);
     switch (json["type"]) {
-      case "BOOLEAN":
+      case "boolean":
         return {
-          ...BooleanFeatureTypeSerializer.parse(json, path),
-          type: "BOOLEAN",
+          ...BooleanFeatureSerializer.parse(json, path),
+          type: "boolean",
         };
-      case "METERED":
+      case "value":
         return {
-          ...MeteredFeatureTypeSerializer.parse(json, path),
-          type: "METERED",
+          ...ValueFeatureSerializer.parse(json, path),
+          type: "value",
         };
-      case "CONFIG":
+      case "limit":
         return {
-          ...ConfigFeatureTypeSerializer.parse(json, path),
-          type: "CONFIG",
+          ...LimitFeatureSerializer.parse(json, path),
+          type: "limit",
         };
       default:
         // A variant added to the API after this SDK was generated, kept as received.
@@ -53,20 +48,20 @@ export const FeatureTypeSerializer = {
 
   serialize(value: FeatureType): any {
     switch (value.type) {
-      case "BOOLEAN":
+      case "boolean":
         return {
-          ...BooleanFeatureTypeSerializer.serialize(value),
-          type: "BOOLEAN",
+          ...BooleanFeatureSerializer.serialize(value),
+          type: "boolean",
         };
-      case "METERED":
+      case "value":
         return {
-          ...MeteredFeatureTypeSerializer.serialize(value),
-          type: "METERED",
+          ...ValueFeatureSerializer.serialize(value),
+          type: "value",
         };
-      case "CONFIG":
+      case "limit":
         return {
-          ...ConfigFeatureTypeSerializer.serialize(value),
-          type: "CONFIG",
+          ...LimitFeatureSerializer.serialize(value),
+          type: "limit",
         };
       default:
         return value;

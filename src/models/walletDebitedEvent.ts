@@ -1,17 +1,22 @@
 // this file is @generated
-import { extraProperties, pickProperties } from "../json.js";
-import { decodeDateTime, decodeObject, decodePath } from "../decode.js";
+import { extraProperties } from "../json.js";
+import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
 import { type EventId, EventIdSerializer } from "./eventId.js";
-import { type EventType, EventTypeSerializer } from "./eventType.js";
 import {
   type WalletDebitedEventData,
   WalletDebitedEventDataSerializer,
 } from "./walletDebitedEventData.js";
-
-export interface WalletDebitedEvent extends WalletDebitedEventData {
+/** The payload of `wallet.debited` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `WalletDebitedEventData`. */
+export interface WalletDebitedEvent {
+  /** The version the payload is rendered at: the endpoint's `api_version` when the event was processed. */
+  apiVersion: string;
+  /** When the event was recorded. */
+  createdAt: Date;
+  data: WalletDebitedEventData;
+  /** The event's id, also its `webhook-id` header: the same on every retry and to every endpoint. */
   id: EventId;
-  timestamp: Date;
-  type: EventType | (string & {});
+  /** The event type, which tells the payloads of `WebhookEvent` apart. */
+  type: "wallet.debited";
 }
 
 /** Converts `WalletDebitedEvent` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -19,87 +24,29 @@ export const WalletDebitedEventSerializer = {
   parse(json: any, path = "$"): WalletDebitedEvent {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, [
-        "id",
-        "timestamp",
-        "type",
-        "actor",
-        "amount",
-        "applicable_product_ids",
-        "applies_to",
-        "credit_grant_id",
-        "credit_note_id",
-        "credit_unit",
-        "credit_unit_precision",
-        "currency",
-        "customer_id",
-        "invoice_id",
-        "ledger_entry_id",
-        "reason",
-        "subscription_id",
-      ]),
-      ...pickProperties(WalletDebitedEventDataSerializer.parse(json, path), [
-        "actor",
-        "amount",
-        "applicableProductIds",
-        "appliesTo",
-        "creditGrantId",
-        "creditNoteId",
-        "creditUnit",
-        "creditUnitPrecision",
-        "currency",
-        "customerId",
-        "invoiceId",
-        "ledgerEntryId",
-        "reason",
-        "subscriptionId",
-      ]),
+      ...extraProperties(json, ["api_version", "created_at", "data", "id", "type"]),
+      apiVersion: decodeString(json["api_version"], path, "api_version"),
+      createdAt: decodeDateTime(json["created_at"], path, "created_at"),
+      data: WalletDebitedEventDataSerializer.parse(
+        json["data"],
+        decodePath(path, "data")
+      ),
       id: EventIdSerializer.parse(json["id"], decodePath(path, "id")),
-      timestamp: decodeDateTime(json["timestamp"], path, "timestamp"),
-      type: EventTypeSerializer.parse(json["type"], decodePath(path, "type")),
+      type:
+        json["type"] != null
+          ? (decodeString(json["type"], path, "type") as "wallet.debited")
+          : "wallet.debited",
     };
   },
 
   serialize(value: WalletDebitedEvent): any {
     return {
-      ...extraProperties(value, [
-        "id",
-        "timestamp",
-        "type",
-        "actor",
-        "amount",
-        "applicableProductIds",
-        "appliesTo",
-        "creditGrantId",
-        "creditNoteId",
-        "creditUnit",
-        "creditUnitPrecision",
-        "currency",
-        "customerId",
-        "invoiceId",
-        "ledgerEntryId",
-        "reason",
-        "subscriptionId",
-      ]),
-      ...pickProperties(WalletDebitedEventDataSerializer.serialize(value), [
-        "actor",
-        "amount",
-        "applicable_product_ids",
-        "applies_to",
-        "credit_grant_id",
-        "credit_note_id",
-        "credit_unit",
-        "credit_unit_precision",
-        "currency",
-        "customer_id",
-        "invoice_id",
-        "ledger_entry_id",
-        "reason",
-        "subscription_id",
-      ]),
+      ...extraProperties(value, ["apiVersion", "createdAt", "data", "id", "type"]),
+      api_version: value.apiVersion,
+      created_at: value.createdAt,
+      data: WalletDebitedEventDataSerializer.serialize(value.data),
       id: EventIdSerializer.serialize(value.id),
-      timestamp: value.timestamp,
-      type: EventTypeSerializer.serialize(value.type),
+      type: value.type ?? "wallet.debited",
     };
   },
 };

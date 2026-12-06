@@ -1,64 +1,111 @@
 // this file is @generated
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseJson, InvoiceCustomPropertiesRequestSerializer } from "../../src/index.js";
+import {
+  parseJson,
+  UpdateInvoiceSerializer,
+  MarkPaidSerializer,
+} from "../../src/index.js";
 import { mock } from "./mock.js";
 
 test("invoices.list", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"amount_due":-9007199254740993,"applied_credits":-9007199254740993,"coupons":[{"coupon_id":"sample","name":"sample","total":-9007199254740993}],"created_at":"2024-03-15T10:30:45.123+02:00","currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_details":{"id":"customer_id_9","name":"sample","snapshot_at":"2024-03-15T10:30:45.123+02:00"},"customer_id":"customer_id_39","id":"invoice_id_21","invoice_date":"2024-02-29","invoice_number":"sample","invoice_type":"USAGE_THRESHOLD","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"2024-02-29","sub_line_items":[{"id":"sample","name":"sample","quantity":"12345.6789","total":9007199254740993,"unit_price":"-0.000123"}],"tax_rate":"-0.000123"}],"net_terms":-2147483648,"payment_status":"PAID","settled_by_credit_notes":true,"status":"VOID","subtotal":-9007199254740993,"subtotal_recurring":-9007199254740993,"tax_amount":9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":9007199254740993,"tax_rate":"12345.6789","taxable_amount":-9007199254740993}],"tax_inclusive":false,"total":9007199254740993,"transactions":[{"amount":9007199254740993,"amount_refunded":9007199254740993,"amount_reversed":9007199254740993,"currency":"sample","id":"payment_transaction_id_93","payment_type":"PAYMENT","status":"CANCELLED"}]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+    body: '{"data":[{"amount_due":-9007199254740993,"amount_paid":-9007199254740993,"applied_credits":9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":-9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_82","name":"sample"},"customer_details":{"id":"customer_id_42","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_92","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"paid","period_start":"2024-02-29","promotional_credits":9007199254740993,"status":"finalized","subtotal":-9007199254740993,"tax":9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"-0.000123","taxable_amount":-9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}],"has_more":true,"next_cursor":"sample"}',
   });
   await client.invoices.list();
-  assert.deepEqual(requests, ["GET /api/v1/invoices"]);
+  assert.deepEqual(requests, ["GET /api/v2/invoices"]);
 });
 
 test("invoices.retrieve", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"amount_due":-9007199254740993,"applied_credits":9007199254740993,"coupons":[{"coupon_id":"sample","name":"sample","total":9007199254740993}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"NAD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_details":{"id":"customer_id_85","name":"sample","snapshot_at":"2024-03-15T10:30:45.123+02:00"},"customer_id":"customer_id_1","id":"invoice_id_17","invoice_date":"1999-12-31","invoice_number":"sample","invoice_type":"ADJUSTMENT","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"2024-02-29","sub_line_items":[{"id":"sample","name":"sample","quantity":"-0.000123","total":-9007199254740993,"unit_price":"12345.6789"}],"tax_rate":"-0.000123"}],"net_terms":-123456789,"payment_status":"CARRIED","settled_by_credit_notes":true,"status":"FINALIZED","subtotal":9007199254740993,"subtotal_recurring":-9007199254740993,"tax_amount":-9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":-9007199254740993,"tax_rate":"12345.6789","taxable_amount":-9007199254740993}],"tax_inclusive":false,"total":-9007199254740993,"transactions":[{"amount":9007199254740993,"amount_refunded":-9007199254740993,"amount_reversed":9007199254740993,"currency":"sample","id":"payment_transaction_id_91","payment_type":"PAYMENT","status":"FAILED"}]}',
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.invoices.retrieve("invoice_id");
-  assert.deepEqual(requests, ["GET /api/v1/invoices/invoice_id"]);
+  await client.invoices.retrieve("id");
+  assert.deepEqual(requests, ["GET /api/v2/invoices/id"]);
 });
 
-test("invoices.update_custom_properties", async () => {
+test("invoices.update", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"amount_due":-9007199254740993,"applied_credits":9007199254740993,"coupons":[{"coupon_id":"sample","name":"sample","total":9007199254740993}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"NAD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_details":{"id":"customer_id_85","name":"sample","snapshot_at":"2024-03-15T10:30:45.123+02:00"},"customer_id":"customer_id_1","id":"invoice_id_17","invoice_date":"1999-12-31","invoice_number":"sample","invoice_type":"ADJUSTMENT","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"2024-02-29","sub_line_items":[{"id":"sample","name":"sample","quantity":"-0.000123","total":-9007199254740993,"unit_price":"12345.6789"}],"tax_rate":"-0.000123"}],"net_terms":-123456789,"payment_status":"CARRIED","settled_by_credit_notes":true,"status":"FINALIZED","subtotal":9007199254740993,"subtotal_recurring":-9007199254740993,"tax_amount":-9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":-9007199254740993,"tax_rate":"12345.6789","taxable_amount":-9007199254740993}],"tax_inclusive":false,"total":-9007199254740993,"transactions":[{"amount":9007199254740993,"amount_refunded":-9007199254740993,"amount_reversed":9007199254740993,"currency":"sample","id":"payment_transaction_id_91","payment_type":"PAYMENT","status":"FAILED"}]}',
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.invoices.updateCustomProperties(
-    "invoice_id",
-    InvoiceCustomPropertiesRequestSerializer.parse(
-      parseJson(
-        '{"custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}}'
-      )
-    )
-  );
-  assert.deepEqual(requests, ["PATCH /api/v1/invoices/invoice_id/custom-properties"]);
+  await client.invoices.update("id", UpdateInvoiceSerializer.parse(parseJson("{}")));
+  assert.deepEqual(requests, ["PATCH /api/v2/invoices/id"]);
 });
 
-test("invoices.download", async () => {
+test("invoices.finalize", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
+  });
+  await client.invoices.finalize("id");
+  assert.deepEqual(requests, ["POST /api/v2/invoices/id/finalize"]);
+});
+
+test("invoices.mark_paid", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
+  });
+  await client.invoices.markPaid("id", MarkPaidSerializer.parse(parseJson("{}")));
+  assert.deepEqual(requests, ["POST /api/v2/invoices/id/mark-paid"]);
+});
+
+test("invoices.mark_uncollectible", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
+  });
+  await client.invoices.markUncollectible("id");
+  assert.deepEqual(requests, ["POST /api/v2/invoices/id/mark-uncollectible"]);
+});
+
+test("invoices.create_payment_link", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"url":"sample"}',
+  });
+  await client.invoices.createPaymentLink("id");
+  assert.deepEqual(requests, ["POST /api/v2/invoices/id/payment-link"]);
+});
+
+test("invoices.download_pdf", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/octet-stream",
     body: "sample",
   });
-  assert.equal(await (await client.invoices.download("invoice_id")).text(), "sample");
-  assert.deepEqual(requests, ["GET /api/v1/invoices/invoice_id/download"]);
+  assert.equal(await (await client.invoices.downloadPdf("id")).text(), "sample");
+  assert.deepEqual(requests, ["GET /api/v2/invoices/id/pdf"]);
 });
 
 test("invoices.refresh", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"amount_due":-9007199254740993,"applied_credits":9007199254740993,"coupons":[{"coupon_id":"sample","name":"sample","total":9007199254740993}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"NAD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"customer_details":{"id":"customer_id_85","name":"sample","snapshot_at":"2024-03-15T10:30:45.123+02:00"},"customer_id":"customer_id_1","id":"invoice_id_17","invoice_date":"1999-12-31","invoice_number":"sample","invoice_type":"ADJUSTMENT","line_items":[{"amount_total":-9007199254740993,"end_date":"2024-02-29","name":"sample","start_date":"2024-02-29","sub_line_items":[{"id":"sample","name":"sample","quantity":"-0.000123","total":-9007199254740993,"unit_price":"12345.6789"}],"tax_rate":"-0.000123"}],"net_terms":-123456789,"payment_status":"CARRIED","settled_by_credit_notes":true,"status":"FINALIZED","subtotal":9007199254740993,"subtotal_recurring":-9007199254740993,"tax_amount":-9007199254740993,"tax_breakdown":[{"name":"sample","tax_amount":-9007199254740993,"tax_rate":"12345.6789","taxable_amount":-9007199254740993}],"tax_inclusive":false,"total":-9007199254740993,"transactions":[{"amount":9007199254740993,"amount_refunded":-9007199254740993,"amount_reversed":9007199254740993,"currency":"sample","id":"payment_transaction_id_91","payment_type":"PAYMENT","status":"FAILED"}]}',
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.invoices.refresh("invoice_id");
-  assert.deepEqual(requests, ["POST /api/v1/invoices/invoice_id/refresh"]);
+  await client.invoices.refresh("id");
+  assert.deepEqual(requests, ["POST /api/v2/invoices/id/refresh"]);
+});
+
+test("invoices.void", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"amount_due":-9007199254740993,"amount_paid":9007199254740993,"applied_credits":-9007199254740993,"carried_balance":9007199254740993,"coupons":[{"amount":9007199254740993,"name":"sample"}],"created_at":"2023-12-31T23:59:59.999-05:30","currency":"sample","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"customer":{"id":"customer_id_38","name":"sample"},"customer_details":{"id":"customer_id_89","name":"sample"},"discount":-9007199254740993,"files":{"pdf":true,"xml":false},"id":"invoice_id_84","invoice_date":"1999-12-31","net_terms":-123456789,"payment_status":"processing","period_start":"1999-12-31","promotional_credits":-9007199254740993,"status":"uncollectible","subtotal":-9007199254740993,"tax":-9007199254740993,"tax_inclusive":false,"taxes":[{"amount":9007199254740993,"name":"sample","rate":"12345.6789","taxable_amount":9007199254740993}],"total":9007199254740993,"type":"adjustment","updated_at":"2024-03-15T10:30:45.123+02:00"}',
+  });
+  await client.invoices.void("id");
+  assert.deepEqual(requests, ["POST /api/v2/invoices/id/void"]);
 });
 
 test("invoices.download_xml", async () => {
@@ -67,6 +114,6 @@ test("invoices.download_xml", async () => {
     contentType: "application/octet-stream",
     body: "sample",
   });
-  assert.equal(await (await client.invoices.downloadXml("invoice_id")).text(), "sample");
-  assert.deepEqual(requests, ["GET /api/v1/invoices/invoice_id/xml"]);
+  assert.equal(await (await client.invoices.downloadXml("id")).text(), "sample");
+  assert.deepEqual(requests, ["GET /api/v2/invoices/id/xml"]);
 });

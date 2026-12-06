@@ -31,14 +31,16 @@ import {
 export const LIB_VERSION = "0.32.0"; // x-release-please-version
 const USER_AGENT = `meteroid-typescript/${LIB_VERSION}`;
 /** Sent with every request unless the client or the call sets them, such as the API version. */
-const FIXED_HEADERS: Readonly<Record<string, string>> = {};
+const FIXED_HEADERS: Readonly<Record<string, string>> = {
+  "meteroid-version": "2026-12-04",
+};
 
 const DEFAULT_RETRIES = 2;
 const INITIAL_RETRY_DELAY_MS = 500;
 const MAX_RETRY_DELAY_MS = 8_000;
 const MAX_RETRY_AFTER_MS = 60_000;
 /** Whether the API deduplicates POSTs by `Idempotency-Key`, so that each gets one to be retried. */
-const AUTO_IDEMPOTENCY_KEY: boolean = false;
+const AUTO_IDEMPOTENCY_KEY: boolean = true;
 const IDEMPOTENT_METHODS: ReadonlySet<HttpMethod> = new Set([
   "GET",
   "HEAD",

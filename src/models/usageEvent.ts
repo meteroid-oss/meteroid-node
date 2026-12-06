@@ -7,22 +7,24 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type UsageCost, UsageCostSerializer } from "./usageCost.js";
-
+import { type EventCost, EventCostSerializer } from "./eventCost.js";
+/** A usage event a metric read, as metering keeps it. */
 export interface UsageEvent {
   /**
-   * The event's cost at the price in force, unrounded. Present for per-unit and matrix pricing
-   * only: absent for tiered, volume, package and capacity pricing, whose price depends on the
-   * whole period's usage, and for a metric whose unit conversion rounds.
+   * Per-unit prices and rates by dimension only: absent for prices depending on the whole
+   * period's usage, and for a metric whose unit conversion rounds.
    */
-  cost?: UsageCost | null | undefined;
+  cost?: EventCost | undefined;
+  /** The id the event was ingested with. */
   id: string;
+  /** Its properties, each value as text. */
   properties: { [key: string]: string };
   /**
-   * Billed units the event adds. Absent when the metric's aggregation cannot be split per
-   * event, or when the event does not count towards the metric.
+   * The billed units it adds; absent when the aggregation cannot be split per event, or the
+   * event does not count.
    */
-  quantity?: string | null | undefined;
+  quantity?: string | undefined;
+  /** When it happened: the `timestamp` it was ingested with. */
   timestamp: Date;
 }
 
@@ -34,8 +36,8 @@ export const UsageEventSerializer = {
       ...extraProperties(json, ["cost", "id", "properties", "quantity", "timestamp"]),
       cost:
         json["cost"] != null
-          ? UsageCostSerializer.parse(json["cost"], decodePath(path, "cost"))
-          : json["cost"],
+          ? EventCostSerializer.parse(json["cost"], decodePath(path, "cost"))
+          : undefined,
       id: decodeString(json["id"], path, "id"),
       properties: decodeMap(
         json["properties"],
@@ -46,7 +48,7 @@ export const UsageEventSerializer = {
       quantity:
         json["quantity"] != null
           ? decodeString(json["quantity"], path, "quantity")
-          : json["quantity"],
+          : undefined,
       timestamp: decodeDateTime(json["timestamp"], path, "timestamp"),
     };
   },
@@ -54,7 +56,7 @@ export const UsageEventSerializer = {
   serialize(value: UsageEvent): any {
     return {
       ...extraProperties(value, ["cost", "id", "properties", "quantity", "timestamp"]),
-      cost: value.cost != null ? UsageCostSerializer.serialize(value.cost) : value.cost,
+      cost: value.cost != null ? EventCostSerializer.serialize(value.cost) : undefined,
       id: value.id,
       properties: value.properties,
       quantity: value.quantity,

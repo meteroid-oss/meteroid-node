@@ -1,17 +1,22 @@
 // this file is @generated
-import { extraProperties, pickProperties } from "../json.js";
-import { decodeDateTime, decodeObject, decodePath } from "../decode.js";
+import { extraProperties } from "../json.js";
+import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
 import {
   type CreditGrantUpdatedEventData,
   CreditGrantUpdatedEventDataSerializer,
 } from "./creditGrantUpdatedEventData.js";
 import { type EventId, EventIdSerializer } from "./eventId.js";
-import { type EventType, EventTypeSerializer } from "./eventType.js";
-
-export interface CreditGrantUpdatedEvent extends CreditGrantUpdatedEventData {
+/** The payload of `credit_grant.updated` in API v2's shape, sent to an endpoint whose `api_version` is `2026-12-04` or later; `data` is a `CreditGrantUpdatedEventData`. */
+export interface CreditGrantUpdatedEvent {
+  /** The version the payload is rendered at: the endpoint's `api_version` when the event was processed. */
+  apiVersion: string;
+  /** When the event was recorded. */
+  createdAt: Date;
+  data: CreditGrantUpdatedEventData;
+  /** The event's id, also its `webhook-id` header: the same on every retry and to every endpoint. */
   id: EventId;
-  timestamp: Date;
-  type: EventType | (string & {});
+  /** The event type, which tells the payloads of `WebhookEvent` apart. */
+  type: "credit_grant.updated";
 }
 
 /** Converts `CreditGrantUpdatedEvent` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -19,71 +24,29 @@ export const CreditGrantUpdatedEventSerializer = {
   parse(json: any, path = "$"): CreditGrantUpdatedEvent {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, [
-        "id",
-        "timestamp",
-        "type",
-        "applicable_product_ids",
-        "applies_to",
-        "credit_grant_id",
-        "credit_unit",
-        "credit_unit_precision",
-        "currency",
-        "customer_id",
-        "effective_at",
-        "expires_at",
-        "subscription_id",
-      ]),
-      ...pickProperties(CreditGrantUpdatedEventDataSerializer.parse(json, path), [
-        "applicableProductIds",
-        "appliesTo",
-        "creditGrantId",
-        "creditUnit",
-        "creditUnitPrecision",
-        "currency",
-        "customerId",
-        "effectiveAt",
-        "expiresAt",
-        "subscriptionId",
-      ]),
+      ...extraProperties(json, ["api_version", "created_at", "data", "id", "type"]),
+      apiVersion: decodeString(json["api_version"], path, "api_version"),
+      createdAt: decodeDateTime(json["created_at"], path, "created_at"),
+      data: CreditGrantUpdatedEventDataSerializer.parse(
+        json["data"],
+        decodePath(path, "data")
+      ),
       id: EventIdSerializer.parse(json["id"], decodePath(path, "id")),
-      timestamp: decodeDateTime(json["timestamp"], path, "timestamp"),
-      type: EventTypeSerializer.parse(json["type"], decodePath(path, "type")),
+      type:
+        json["type"] != null
+          ? (decodeString(json["type"], path, "type") as "credit_grant.updated")
+          : "credit_grant.updated",
     };
   },
 
   serialize(value: CreditGrantUpdatedEvent): any {
     return {
-      ...extraProperties(value, [
-        "id",
-        "timestamp",
-        "type",
-        "applicableProductIds",
-        "appliesTo",
-        "creditGrantId",
-        "creditUnit",
-        "creditUnitPrecision",
-        "currency",
-        "customerId",
-        "effectiveAt",
-        "expiresAt",
-        "subscriptionId",
-      ]),
-      ...pickProperties(CreditGrantUpdatedEventDataSerializer.serialize(value), [
-        "applicable_product_ids",
-        "applies_to",
-        "credit_grant_id",
-        "credit_unit",
-        "credit_unit_precision",
-        "currency",
-        "customer_id",
-        "effective_at",
-        "expires_at",
-        "subscription_id",
-      ]),
+      ...extraProperties(value, ["apiVersion", "createdAt", "data", "id", "type"]),
+      api_version: value.apiVersion,
+      created_at: value.createdAt,
+      data: CreditGrantUpdatedEventDataSerializer.serialize(value.data),
       id: EventIdSerializer.serialize(value.id),
-      timestamp: value.timestamp,
-      type: EventTypeSerializer.serialize(value.type),
+      type: value.type ?? "credit_grant.updated",
     };
   },
 };

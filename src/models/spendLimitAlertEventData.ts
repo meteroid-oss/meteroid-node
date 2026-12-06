@@ -8,42 +8,29 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
 import { type SpendLimitId, SpendLimitIdSerializer } from "./spendLimitId.js";
-import {
-  type WebhookOutSpendLimitAction,
-  WebhookOutSpendLimitActionSerializer,
-} from "./webhookOutSpendLimitAction.js";
-import {
-  type WebhookOutSpendLimitSetBy,
-  WebhookOutSpendLimitSetBySerializer,
-} from "./webhookOutSpendLimitSetBy.js";
-
+/**
+ * A customer's usage charges reached a percentage of a spend limit
+ * (`spend_limit.threshold_reached`), the limit itself (`spend_limit.reached`), or fell back under
+ * it (`spend_limit.cleared`). Amounts in minor units of `currency`. Meteroid never stops usage:
+ * `action` says what the limit's owner wants your product to do.
+ */
 export interface SpendLimitAlertEventData {
-  action: WebhookOutSpendLimitAction | (string & {});
-  /** The limit, in minor units of its currency. */
+  action: string;
   amount: number;
   asOf: Date;
-  /** ISO 4217 code of the limit's currency. */
   currency: string;
-  customerAlias?: string | null | undefined;
-  customerId: CustomerId;
-  /** Always false: spend is computed from usage aggregated asynchronously. */
+  customer: CustomerRef;
   exact: boolean;
-  /** When the earliest current billing period ends, resetting part or all of the spend. */
-  resetsAt?: string | null | undefined;
-  setBy: WebhookOutSpendLimitSetBy | (string & {});
-  spendLimitId: SpendLimitId;
-  /**
-   * Percentage of the limit the notification is for; 100 is the limit itself, and on
-   * `spend_limit.cleared` the limit the spend fell back under.
-   */
-  thresholdPct: number;
-  /**
-   * Usage charges of the current billing periods, in minor units, including usage not
-   * invoiced yet.
-   */
-  used: number;
+  /** When the earliest current billing period ends; absent without an active subscription. */
+  resetsAt?: string | undefined;
+  setBy: string;
+  /** Usage charges of the current billing periods, usage not invoiced yet included. */
+  spend: number;
+  spendLimit: SpendLimitId;
+  /** The percent of the limit reached, `"100"` the limit itself. */
+  thresholdPercent: string;
 }
 
 /** Converts `SpendLimitAlertEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -56,45 +43,38 @@ export const SpendLimitAlertEventDataSerializer = {
         "amount",
         "as_of",
         "currency",
-        "customer_alias",
-        "customer_id",
+        "customer",
         "exact",
         "resets_at",
         "set_by",
-        "spend_limit_id",
-        "threshold_pct",
-        "used",
+        "spend",
+        "spend_limit",
+        "threshold_percent",
       ]),
-      action: WebhookOutSpendLimitActionSerializer.parse(
-        json["action"],
-        decodePath(path, "action")
-      ),
+      action: decodeString(json["action"], path, "action"),
       amount: decodeInteger(json["amount"], path, "amount"),
       asOf: decodeDateTime(json["as_of"], path, "as_of"),
       currency: decodeString(json["currency"], path, "currency"),
-      customerAlias:
-        json["customer_alias"] != null
-          ? decodeString(json["customer_alias"], path, "customer_alias")
-          : json["customer_alias"],
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
       exact: decodeBoolean(json["exact"], path, "exact"),
       resetsAt:
         json["resets_at"] != null
           ? decodeString(json["resets_at"], path, "resets_at")
-          : json["resets_at"],
-      setBy: WebhookOutSpendLimitSetBySerializer.parse(
-        json["set_by"],
-        decodePath(path, "set_by")
+          : undefined,
+      setBy: decodeString(json["set_by"], path, "set_by"),
+      spend: decodeInteger(json["spend"], path, "spend"),
+      spendLimit: SpendLimitIdSerializer.parse(
+        json["spend_limit"],
+        decodePath(path, "spend_limit")
       ),
-      spendLimitId: SpendLimitIdSerializer.parse(
-        json["spend_limit_id"],
-        decodePath(path, "spend_limit_id")
+      thresholdPercent: decodeString(
+        json["threshold_percent"],
+        path,
+        "threshold_percent"
       ),
-      thresholdPct: decodeInteger(json["threshold_pct"], path, "threshold_pct"),
-      used: decodeInteger(json["used"], path, "used"),
     };
   },
 
@@ -105,27 +85,25 @@ export const SpendLimitAlertEventDataSerializer = {
         "amount",
         "asOf",
         "currency",
-        "customerAlias",
-        "customerId",
+        "customer",
         "exact",
         "resetsAt",
         "setBy",
-        "spendLimitId",
-        "thresholdPct",
-        "used",
+        "spend",
+        "spendLimit",
+        "thresholdPercent",
       ]),
-      action: WebhookOutSpendLimitActionSerializer.serialize(value.action),
+      action: value.action,
       amount: value.amount,
       as_of: value.asOf,
       currency: value.currency,
-      customer_alias: value.customerAlias,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
       exact: value.exact,
       resets_at: value.resetsAt,
-      set_by: WebhookOutSpendLimitSetBySerializer.serialize(value.setBy),
-      spend_limit_id: SpendLimitIdSerializer.serialize(value.spendLimitId),
-      threshold_pct: value.thresholdPct,
-      used: value.used,
+      set_by: value.setBy,
+      spend: value.spend,
+      spend_limit: SpendLimitIdSerializer.serialize(value.spendLimit),
+      threshold_percent: value.thresholdPercent,
     };
   },
 };

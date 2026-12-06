@@ -1,27 +1,36 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeDateTime, decodeList, decodeObject, decodePath } from "../decode.js";
-import { type CouponId, CouponIdSerializer } from "./couponId.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CouponRef, CouponRefSerializer } from "./couponRef.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
 import {
-  type OfferApplicationSource,
-  OfferApplicationSourceSerializer,
-} from "./offerApplicationSource.js";
-import { type OfferGrantId, OfferGrantIdSerializer } from "./offerGrantId.js";
-import { type OfferId, OfferIdSerializer } from "./offerId.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-/** An offer was applied to a subscription: at its creation, from a coupon, or later. */
+  type OfferGrantSourceType,
+  OfferGrantSourceTypeSerializer,
+} from "./offerGrantSourceType.js";
+import { type OfferRef, OfferRefSerializer } from "./offerRef.js";
+import { type Subscription, SubscriptionSerializer } from "./subscription.js";
+import {
+  type SubscriptionGrant,
+  SubscriptionGrantSerializer,
+} from "./subscriptionGrant.js";
+/**
+ * An offer was applied to a subscription: its plan's start offer or a catalog offer at its
+ * creation, one a coupon's code, the cancel flow or a signed quote gives, or one applied to the
+ * running subscription. Sent once per application.
+ */
 export interface OfferAppliedEventData {
   appliedAt: Date;
   /** The coupon whose code gave it. */
-  couponId?: CouponId | null | undefined;
-  customerId: CustomerId;
-  /** The grants it gives. */
-  grantIds: OfferGrantId[];
-  offerId: OfferId;
-  /** Absent for a source this version does not know. */
-  source?: (OfferApplicationSource | (string & {})) | null | undefined;
-  subscriptionId: SubscriptionId;
+  coupon?: CouponRef | undefined;
+  customer: CustomerRef;
+  /** The grants it gives, as the subscription's `grants` read them. */
+  grants: SubscriptionGrant[];
+  /** The offer applied. */
+  offer: OfferRef;
+  /** How it came to the subscription. */
+  source: OfferGrantSourceType;
+  /** The subscription, as `GET /subscriptions/{id}` reads it. */
+  subscription: Subscription;
 }
 
 /** Converts `OfferAppliedEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -31,40 +40,37 @@ export const OfferAppliedEventDataSerializer = {
     return {
       ...extraProperties(json, [
         "applied_at",
-        "coupon_id",
-        "customer_id",
-        "grant_ids",
-        "offer_id",
+        "coupon",
+        "customer",
+        "grants",
+        "offer",
         "source",
-        "subscription_id",
+        "subscription",
       ]),
       appliedAt: decodeDateTime(json["applied_at"], path, "applied_at"),
-      couponId:
-        json["coupon_id"] != null
-          ? CouponIdSerializer.parse(json["coupon_id"], decodePath(path, "coupon_id"))
-          : json["coupon_id"],
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      coupon:
+        json["coupon"] != null
+          ? CouponRefSerializer.parse(json["coupon"], decodePath(path, "coupon"))
+          : undefined,
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
-      grantIds: decodeList(
-        json["grant_ids"],
+      grants: decodeList(
+        json["grants"],
         path,
-        "grant_ids",
+        "grants",
         (item: any, p: string, i: number) =>
-          OfferGrantIdSerializer.parse(item, decodePath(p, i))
+          SubscriptionGrantSerializer.parse(item, decodePath(p, i))
       ),
-      offerId: OfferIdSerializer.parse(json["offer_id"], decodePath(path, "offer_id")),
-      source:
-        json["source"] != null
-          ? OfferApplicationSourceSerializer.parse(
-              json["source"],
-              decodePath(path, "source")
-            )
-          : json["source"],
-      subscriptionId: SubscriptionIdSerializer.parse(
-        json["subscription_id"],
-        decodePath(path, "subscription_id")
+      offer: OfferRefSerializer.parse(json["offer"], decodePath(path, "offer")),
+      source: OfferGrantSourceTypeSerializer.parse(
+        json["source"],
+        decodePath(path, "source")
+      ),
+      subscription: SubscriptionSerializer.parse(
+        json["subscription"],
+        decodePath(path, "subscription")
       ),
     };
   },
@@ -73,28 +79,23 @@ export const OfferAppliedEventDataSerializer = {
     return {
       ...extraProperties(value, [
         "appliedAt",
-        "couponId",
-        "customerId",
-        "grantIds",
-        "offerId",
+        "coupon",
+        "customer",
+        "grants",
+        "offer",
         "source",
-        "subscriptionId",
+        "subscription",
       ]),
       applied_at: value.appliedAt,
-      coupon_id:
-        value.couponId != null
-          ? CouponIdSerializer.serialize(value.couponId)
-          : value.couponId,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
-      grant_ids: value.grantIds.map((item: any) =>
-        OfferGrantIdSerializer.serialize(item)
+      coupon:
+        value.coupon != null ? CouponRefSerializer.serialize(value.coupon) : undefined,
+      customer: CustomerRefSerializer.serialize(value.customer),
+      grants: value.grants.map((item: any) =>
+        SubscriptionGrantSerializer.serialize(item)
       ),
-      offer_id: OfferIdSerializer.serialize(value.offerId),
-      source:
-        value.source != null
-          ? OfferApplicationSourceSerializer.serialize(value.source)
-          : value.source,
-      subscription_id: SubscriptionIdSerializer.serialize(value.subscriptionId),
+      offer: OfferRefSerializer.serialize(value.offer),
+      source: OfferGrantSourceTypeSerializer.serialize(value.source),
+      subscription: SubscriptionSerializer.serialize(value.subscription),
     };
   },
 };

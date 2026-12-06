@@ -2,11 +2,9 @@
 import { extraProperties, pickProperties } from "../json.js";
 import { decodeObject, decodeString } from "../decode.js";
 import { type WebhookEndpoint, WebhookEndpointSerializer } from "./webhookEndpoint.js";
-/**
- * The signing secret is returned in full here and never again outside the reveal
- * and rotate endpoints.
- */
+/** The endpoint created, with its signing secret: read it again with `GET …/secret`. */
 export interface CreatedWebhookEndpoint extends WebhookEndpoint {
+  /** The signing secret, `whsec_` and the base64 of 24 random bytes, as `WebhookSecret`'s. */
   secret: string;
 }
 
@@ -17,6 +15,9 @@ export const CreatedWebhookEndpointSerializer = {
     return {
       ...extraProperties(json, [
         "secret",
+        "api_version",
+        "archived",
+        "archived_at",
         "consecutive_failures",
         "created_at",
         "description",
@@ -35,6 +36,9 @@ export const CreatedWebhookEndpointSerializer = {
         "url",
       ]),
       ...pickProperties(WebhookEndpointSerializer.parse(json, path), [
+        "apiVersion",
+        "archived",
+        "archivedAt",
         "consecutiveFailures",
         "createdAt",
         "description",
@@ -60,6 +64,9 @@ export const CreatedWebhookEndpointSerializer = {
     return {
       ...extraProperties(value, [
         "secret",
+        "apiVersion",
+        "archived",
+        "archivedAt",
         "consecutiveFailures",
         "createdAt",
         "description",
@@ -78,6 +85,9 @@ export const CreatedWebhookEndpointSerializer = {
         "url",
       ]),
       ...pickProperties(WebhookEndpointSerializer.serialize(value), [
+        "api_version",
+        "archived",
+        "archived_at",
         "consecutive_failures",
         "created_at",
         "description",

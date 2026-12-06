@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseJson,
-  CreateCouponRequestSerializer,
-  UpdateCouponRequestSerializer,
+  CreateCouponSerializer,
+  UpdateCouponSerializer,
+  CheckCouponSerializer,
 } from "../../src/index.js";
 import { mock } from "./mock.js";
 
@@ -12,87 +13,93 @@ test("coupons.list", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_47","plan_ids":["plan_id_67"],"redemption_count":-2147483648,"reusable":false}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+    body: '{"data":[{"applies_to":{},"archived":false,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"-0.000123"},"duration":{"type":"forever"},"id":"coupon_id_39","offer":{"code":"sample","id":"offer_id_82","name":"sample"},"redemption_count":-2147483648,"reusable":true,"updated_at":"2024-03-15T10:30:45.123+02:00"}],"has_more":true,"next_cursor":"sample"}',
   });
   await client.coupons.list();
-  assert.deepEqual(requests, ["GET /api/v1/coupons"]);
+  assert.deepEqual(requests, ["GET /api/v2/coupons"]);
 });
 
 test("coupons.create", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}',
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
   await client.coupons.create(
-    CreateCouponRequestSerializer.parse(
-      parseJson(
-        '{"code":"sample","discount":{"type":"PERCENTAGE","percentage":"sample"}}'
-      )
-    )
+    CreateCouponSerializer.parse(parseJson('{"code":"sample"}'))
   );
-  assert.deepEqual(requests, ["POST /api/v1/coupons"]);
+  assert.deepEqual(requests, ["POST /api/v2/coupons"]);
 });
 
 test("coupons.retrieve", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}',
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
-  await client.coupons.retrieve("coupon_id");
-  assert.deepEqual(requests, ["GET /api/v1/coupons/coupon_id"]);
+  await client.coupons.retrieve("id_or_code");
+  assert.deepEqual(requests, ["GET /api/v2/coupons/id_or_code"]);
 });
 
 test("coupons.update", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","disabled":false,"discount":{"type":"PERCENTAGE","percentage":"sample"},"id":"coupon_id_99","plan_ids":["plan_id_90"],"redemption_count":2147483647,"reusable":false}',
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
   await client.coupons.update(
-    "coupon_id",
-    UpdateCouponRequestSerializer.parse(parseJson("{}"))
+    "id_or_code",
+    UpdateCouponSerializer.parse(parseJson("{}"))
   );
-  assert.deepEqual(requests, ["PATCH /api/v1/coupons/coupon_id"]);
+  assert.deepEqual(requests, ["PATCH /api/v2/coupons/id_or_code"]);
 });
 
 test("coupons.archive", async () => {
   const { client, requests } = mock({
-    status: 204,
-    contentType: null,
-    body: "",
+    status: 200,
+    contentType: "application/json",
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
-  await client.coupons.archive("coupon_id");
-  assert.deepEqual(requests, ["POST /api/v1/coupons/coupon_id/archive"]);
+  await client.coupons.archive("id_or_code");
+  assert.deepEqual(requests, ["POST /api/v2/coupons/id_or_code/archive"]);
+});
+
+test("coupons.check", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"coupon":{"code":"sample","id":"coupon_id_39"},"offer":{"code":"sample","id":"offer_id_5","name":"sample"},"refusal":{"code":"already_applied","message":"sample","reason":"expired"},"valid":true}',
+  });
+  await client.coupons.check("id_or_code", CheckCouponSerializer.parse(parseJson("{}")));
+  assert.deepEqual(requests, ["POST /api/v2/coupons/id_or_code/check"]);
 });
 
 test("coupons.disable", async () => {
   const { client, requests } = mock({
-    status: 204,
-    contentType: null,
-    body: "",
+    status: 200,
+    contentType: "application/json",
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
-  await client.coupons.disable("coupon_id");
-  assert.deepEqual(requests, ["POST /api/v1/coupons/coupon_id/disable"]);
+  await client.coupons.disable("id_or_code");
+  assert.deepEqual(requests, ["POST /api/v2/coupons/id_or_code/disable"]);
 });
 
 test("coupons.enable", async () => {
   const { client, requests } = mock({
-    status: 204,
-    contentType: null,
-    body: "",
+    status: 200,
+    contentType: "application/json",
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
-  await client.coupons.enable("coupon_id");
-  assert.deepEqual(requests, ["POST /api/v1/coupons/coupon_id/enable"]);
+  await client.coupons.enable("id_or_code");
+  assert.deepEqual(requests, ["POST /api/v2/coupons/id_or_code/enable"]);
 });
 
 test("coupons.unarchive", async () => {
   const { client, requests } = mock({
-    status: 204,
-    contentType: null,
-    body: "",
+    status: 200,
+    contentType: "application/json",
+    body: '{"applies_to":{},"archived":true,"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","disabled":true,"discount":{"type":"percentage","percent":"12345.6789"},"duration":{"type":"forever"},"id":"coupon_id_1","offer":{"code":"sample","id":"offer_id_38","name":"sample"},"redemption_count":-2147483648,"reusable":false,"updated_at":"2023-12-31T23:59:59.999-05:30"}',
   });
-  await client.coupons.unarchive("coupon_id");
-  assert.deepEqual(requests, ["POST /api/v1/coupons/coupon_id/unarchive"]);
+  await client.coupons.unarchive("id_or_code");
+  assert.deepEqual(requests, ["POST /api/v2/coupons/id_or_code/unarchive"]);
 });

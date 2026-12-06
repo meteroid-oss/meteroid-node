@@ -9,41 +9,49 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type LicenseDelivery, LicenseDeliverySerializer } from "./licenseDelivery.js";
 import { type LicenseId, LicenseIdSerializer } from "./licenseId.js";
 import { type LicenseStatus, LicenseStatusSerializer } from "./licenseStatus.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-
+import { type SubscriptionRef, SubscriptionRefSerializer } from "./subscriptionRef.js";
+/** A license issued to a customer, tied to one of its subscriptions or not. */
 export interface License {
   /** Issued automatically for a subscription to a plan that issues licenses. */
   autoIssued: boolean;
   createdAt: Date;
-  customerId: CustomerId;
-  customerName: string;
-  /** Ephemeral: each activation of the reusable code gets a license of this many hours. */
-  ephemeralHours?: number | null | undefined;
-  /** Whether the activation code can still be retrieved: only until activation or revocation. */
+  customer: CustomerRef;
+  /** How it reaches its installation. */
+  delivery: LicenseDelivery;
+  /** Ephemeral: the lifetime of the license each activation gets. */
+  ephemeralHours: number | null;
+  /**
+   * Whether the activation code can still be read: until activation or revocation (an
+   * ephemeral license's, until revoked).
+   */
   hasActivationCode: boolean;
   id: LicenseId;
-  /** The installation the license is bound to, once activated. */
-  instanceId?: string | null | undefined;
-  lastRefreshedAt?: Date | null | undefined;
+  /** The installation the license is bound to, once activated or when signed for one. */
+  instanceId: string | null;
+  /** When the installation last refreshed it; none before. */
+  lastRefreshedAt: Date | null;
   /** Signed into the license as is. */
   metadata: { [key: string]: string };
-  /** Issued as a signed offline license: never activated nor refreshed. */
-  offline: boolean;
-  planName?: string | null | undefined;
-  revokedAt?: Date | null | undefined;
+  /** Null while not revoked. */
+  revokedAt: Date | null;
   /**
    * Revoked to stop at once: the installation drops its license on its next refresh instead
    * of keeping it until it expires.
    */
   revokedImmediately: boolean;
-  status: LicenseStatus | (string & {});
-  subscriptionId?: SubscriptionId | null | undefined;
+  status: LicenseStatus;
   /**
-   * Lifetime of each license token the installation receives on refresh; for an offline
-   * license, the lifetime it was issued with.
+   * The subscription it is renewed with and carries the plan's entitlements of; none for a
+   * license issued to the customer alone.
+   */
+  subscription: SubscriptionRef | null;
+  /**
+   * Online: the lifetime of each token the installation refreshes. Offline: the lifetime it
+   * was signed with.
    */
   validityDays: number;
 }
@@ -56,29 +64,30 @@ export const LicenseSerializer = {
       ...extraProperties(json, [
         "auto_issued",
         "created_at",
-        "customer_id",
-        "customer_name",
+        "customer",
+        "delivery",
         "ephemeral_hours",
         "has_activation_code",
         "id",
         "instance_id",
         "last_refreshed_at",
         "metadata",
-        "offline",
-        "plan_name",
         "revoked_at",
         "revoked_immediately",
         "status",
-        "subscription_id",
+        "subscription",
         "validity_days",
       ]),
       autoIssued: decodeBoolean(json["auto_issued"], path, "auto_issued"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
-      customerName: decodeString(json["customer_name"], path, "customer_name"),
+      delivery: LicenseDeliverySerializer.parse(
+        json["delivery"],
+        decodePath(path, "delivery")
+      ),
       ephemeralHours:
         json["ephemeral_hours"] != null
           ? decodeInteger(json["ephemeral_hours"], path, "ephemeral_hours")
@@ -103,11 +112,6 @@ export const LicenseSerializer = {
         "metadata",
         (entry: any, p: string, key: string) => decodeString(entry, p, key)
       ),
-      offline: decodeBoolean(json["offline"], path, "offline"),
-      planName:
-        json["plan_name"] != null
-          ? decodeString(json["plan_name"], path, "plan_name")
-          : json["plan_name"],
       revokedAt:
         json["revoked_at"] != null
           ? decodeDateTime(json["revoked_at"], path, "revoked_at")
@@ -118,13 +122,13 @@ export const LicenseSerializer = {
         "revoked_immediately"
       ),
       status: LicenseStatusSerializer.parse(json["status"], decodePath(path, "status")),
-      subscriptionId:
-        json["subscription_id"] != null
-          ? SubscriptionIdSerializer.parse(
-              json["subscription_id"],
-              decodePath(path, "subscription_id")
+      subscription:
+        json["subscription"] != null
+          ? SubscriptionRefSerializer.parse(
+              json["subscription"],
+              decodePath(path, "subscription")
             )
-          : json["subscription_id"],
+          : json["subscription"],
       validityDays: decodeInteger(json["validity_days"], path, "validity_days"),
     };
   },
@@ -134,41 +138,37 @@ export const LicenseSerializer = {
       ...extraProperties(value, [
         "autoIssued",
         "createdAt",
-        "customerId",
-        "customerName",
+        "customer",
+        "delivery",
         "ephemeralHours",
         "hasActivationCode",
         "id",
         "instanceId",
         "lastRefreshedAt",
         "metadata",
-        "offline",
-        "planName",
         "revokedAt",
         "revokedImmediately",
         "status",
-        "subscriptionId",
+        "subscription",
         "validityDays",
       ]),
       auto_issued: value.autoIssued,
       created_at: value.createdAt,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
-      customer_name: value.customerName,
+      customer: CustomerRefSerializer.serialize(value.customer),
+      delivery: LicenseDeliverySerializer.serialize(value.delivery),
       ephemeral_hours: value.ephemeralHours,
       has_activation_code: value.hasActivationCode,
       id: LicenseIdSerializer.serialize(value.id),
       instance_id: value.instanceId,
       last_refreshed_at: value.lastRefreshedAt,
       metadata: value.metadata,
-      offline: value.offline,
-      plan_name: value.planName,
       revoked_at: value.revokedAt,
       revoked_immediately: value.revokedImmediately,
       status: LicenseStatusSerializer.serialize(value.status),
-      subscription_id:
-        value.subscriptionId != null
-          ? SubscriptionIdSerializer.serialize(value.subscriptionId)
-          : value.subscriptionId,
+      subscription:
+        value.subscription != null
+          ? SubscriptionRefSerializer.serialize(value.subscription)
+          : value.subscription,
       validity_days: value.validityDays,
     };
   },

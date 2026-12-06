@@ -5,15 +5,17 @@ export const ConnectionType = {
   Standard: "standard",
   Express: "express",
 } as const;
-export type ConnectionType = (typeof ConnectionType)[keyof typeof ConnectionType];
+export type ConnectionType =
+  | (typeof ConnectionType)[keyof typeof ConnectionType]
+  | (string & {});
 
 /** Converts `ConnectionType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ConnectionTypeSerializer = {
   parse(json: any, path = "$"): ConnectionType {
-    return decodeString(json, path) as ConnectionType;
+    return decodeString(json, path);
   },
 
-  serialize(value: ConnectionType | (string & {})): any {
+  serialize(value: ConnectionType): any {
     return value;
   },
 };

@@ -1,15 +1,20 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeInteger, decodeObject, decodePath } from "../decode.js";
-import { type AddOnId, AddOnIdSerializer } from "./addOnId.js";
-import {
-  type SubscriptionAddOnCustomization,
-  SubscriptionAddOnCustomizationSerializer,
-} from "./subscriptionAddOnCustomization.js";
-
+import { decodeInteger, decodeObject, decodePath, decodeString } from "../decode.js";
+import { type AddOnOverride, AddOnOverrideSerializer } from "./addOnOverride.js";
+/**
+ * An add-on bought with a new subscription or quote: at its catalog price, or at its own
+ * (`override`).
+ */
 export interface CreateSubscriptionAddOn {
-  addOnId: AddOnId;
-  customization?: SubscriptionAddOnCustomization | null | undefined;
+  /** The add-on, by code or id. */
+  addOn: string;
+  /**
+   * Its price for this subscription in place of its catalog price; the catalog price when left
+   * out.
+   */
+  override?: AddOnOverride | null | undefined;
+  /** Instances held, a whole number from 1 to 2147483647; 1 when left out. */
   quantity?: number | undefined;
 }
 
@@ -18,15 +23,12 @@ export const CreateSubscriptionAddOnSerializer = {
   parse(json: any, path = "$"): CreateSubscriptionAddOn {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, ["add_on_id", "customization", "quantity"]),
-      addOnId: AddOnIdSerializer.parse(json["add_on_id"], decodePath(path, "add_on_id")),
-      customization:
-        json["customization"] != null
-          ? SubscriptionAddOnCustomizationSerializer.parse(
-              json["customization"],
-              decodePath(path, "customization")
-            )
-          : json["customization"],
+      ...extraProperties(json, ["add_on", "override", "quantity"]),
+      addOn: decodeString(json["add_on"], path, "add_on"),
+      override:
+        json["override"] != null
+          ? AddOnOverrideSerializer.parse(json["override"], decodePath(path, "override"))
+          : json["override"],
       quantity:
         json["quantity"] != null
           ? decodeInteger(json["quantity"], path, "quantity")
@@ -36,12 +38,12 @@ export const CreateSubscriptionAddOnSerializer = {
 
   serialize(value: CreateSubscriptionAddOn): any {
     return {
-      ...extraProperties(value, ["addOnId", "customization", "quantity"]),
-      add_on_id: AddOnIdSerializer.serialize(value.addOnId),
-      customization:
-        value.customization != null
-          ? SubscriptionAddOnCustomizationSerializer.serialize(value.customization)
-          : value.customization,
+      ...extraProperties(value, ["addOn", "override", "quantity"]),
+      add_on: value.addOn,
+      override:
+        value.override != null
+          ? AddOnOverrideSerializer.serialize(value.override)
+          : value.override,
       quantity: value.quantity,
     };
   },

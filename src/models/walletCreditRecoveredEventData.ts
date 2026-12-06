@@ -1,46 +1,25 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeInteger, decodeObject, decodePath, decodeString } from "../decode.js";
-import { type CreditNoteId, CreditNoteIdSerializer } from "./creditNoteId.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-import { type InvoiceId, InvoiceIdSerializer } from "./invoiceId.js";
+import { type CreditNoteRef, CreditNoteRefSerializer } from "./creditNoteRef.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type InvoiceRef, InvoiceRefSerializer } from "./invoiceRef.js";
 import {
   type PaymentTransactionId,
   PaymentTransactionIdSerializer,
 } from "./paymentTransactionId.js";
-/** Spent credit reported by `wallet.credit_unrecovered` is backed again. */
+import { type Wallet, WalletSerializer } from "./wallet.js";
+/** Credit left unrecovered was taken back since. Amounts in minor units of the wallet. */
 export interface WalletCreditRecoveredEventData {
-  /**
-   * Cause of the loss this recovers: `PAYMENT_DISPUTED`, `PAYMENT_REVERSED`,
-   * `PAYMENT_REFUNDED` or `CREDIT_NOTE_REFUNDED`.
-   */
   cause: string;
-  /** The refund credit note behind the loss; absent for a reversed payment. */
-  creditNoteId?: CreditNoteId | null | undefined;
-  /**
-   * Spent credit an earlier `wallet.credit_unrecovered` reported that is backed again, in
-   * minor units: the money came back, or the credit was returned and taken back.
-   */
+  creditNote?: CreditNoteRef | undefined;
   creditRecovered: number;
-  /** The credit unit (its code) the amounts are in; absent for a currency. */
-  creditUnit?: string | null | undefined;
-  /** Decimal places of `credit_unit`: amounts are integers of 10^-precision credit. */
-  creditUnitPrecision?: number | null | undefined;
-  /**
-   * The loss of this money flow (an invoice's payments, a credit note, or a payment) once
-   * this event applies.
-   */
   creditUnrecoveredTotal: number;
-  /** Absent when the amounts are in a credit unit. */
-  currency?: string | null | undefined;
-  customerId: CustomerId;
-  /** The invoice whose money bought the credit; absent for a payment no invoice took. */
-  invoiceId?: InvoiceId | null | undefined;
-  /**
-   * The payment whose reinstatement recovered it, if one did; always set when `invoice_id`
-   * is absent.
-   */
-  paymentId?: PaymentTransactionId | null | undefined;
+  customer: CustomerRef;
+  invoice?: InvoiceRef | undefined;
+  payment?: PaymentTransactionId | undefined;
+  /** The wallet, as `GET /customers/{id}/wallets/{wallet}` reads it. */
+  wallet: Wallet;
 }
 
 /** Converts `WalletCreditRecoveredEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -50,57 +29,44 @@ export const WalletCreditRecoveredEventDataSerializer = {
     return {
       ...extraProperties(json, [
         "cause",
-        "credit_note_id",
+        "credit_note",
         "credit_recovered",
-        "credit_unit",
-        "credit_unit_precision",
         "credit_unrecovered_total",
-        "currency",
-        "customer_id",
-        "invoice_id",
-        "payment_id",
+        "customer",
+        "invoice",
+        "payment",
+        "wallet",
       ]),
       cause: decodeString(json["cause"], path, "cause"),
-      creditNoteId:
-        json["credit_note_id"] != null
-          ? CreditNoteIdSerializer.parse(
-              json["credit_note_id"],
-              decodePath(path, "credit_note_id")
+      creditNote:
+        json["credit_note"] != null
+          ? CreditNoteRefSerializer.parse(
+              json["credit_note"],
+              decodePath(path, "credit_note")
             )
-          : json["credit_note_id"],
+          : undefined,
       creditRecovered: decodeInteger(json["credit_recovered"], path, "credit_recovered"),
-      creditUnit:
-        json["credit_unit"] != null
-          ? decodeString(json["credit_unit"], path, "credit_unit")
-          : json["credit_unit"],
-      creditUnitPrecision:
-        json["credit_unit_precision"] != null
-          ? decodeInteger(json["credit_unit_precision"], path, "credit_unit_precision")
-          : json["credit_unit_precision"],
       creditUnrecoveredTotal: decodeInteger(
         json["credit_unrecovered_total"],
         path,
         "credit_unrecovered_total"
       ),
-      currency:
-        json["currency"] != null
-          ? decodeString(json["currency"], path, "currency")
-          : json["currency"],
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
-      invoiceId:
-        json["invoice_id"] != null
-          ? InvoiceIdSerializer.parse(json["invoice_id"], decodePath(path, "invoice_id"))
-          : json["invoice_id"],
-      paymentId:
-        json["payment_id"] != null
+      invoice:
+        json["invoice"] != null
+          ? InvoiceRefSerializer.parse(json["invoice"], decodePath(path, "invoice"))
+          : undefined,
+      payment:
+        json["payment"] != null
           ? PaymentTransactionIdSerializer.parse(
-              json["payment_id"],
-              decodePath(path, "payment_id")
+              json["payment"],
+              decodePath(path, "payment")
             )
-          : json["payment_id"],
+          : undefined,
+      wallet: WalletSerializer.parse(json["wallet"], decodePath(path, "wallet")),
     };
   },
 
@@ -108,35 +74,29 @@ export const WalletCreditRecoveredEventDataSerializer = {
     return {
       ...extraProperties(value, [
         "cause",
-        "creditNoteId",
+        "creditNote",
         "creditRecovered",
-        "creditUnit",
-        "creditUnitPrecision",
         "creditUnrecoveredTotal",
-        "currency",
-        "customerId",
-        "invoiceId",
-        "paymentId",
+        "customer",
+        "invoice",
+        "payment",
+        "wallet",
       ]),
       cause: value.cause,
-      credit_note_id:
-        value.creditNoteId != null
-          ? CreditNoteIdSerializer.serialize(value.creditNoteId)
-          : value.creditNoteId,
+      credit_note:
+        value.creditNote != null
+          ? CreditNoteRefSerializer.serialize(value.creditNote)
+          : undefined,
       credit_recovered: value.creditRecovered,
-      credit_unit: value.creditUnit,
-      credit_unit_precision: value.creditUnitPrecision,
       credit_unrecovered_total: value.creditUnrecoveredTotal,
-      currency: value.currency,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
-      invoice_id:
-        value.invoiceId != null
-          ? InvoiceIdSerializer.serialize(value.invoiceId)
-          : value.invoiceId,
-      payment_id:
-        value.paymentId != null
-          ? PaymentTransactionIdSerializer.serialize(value.paymentId)
-          : value.paymentId,
+      customer: CustomerRefSerializer.serialize(value.customer),
+      invoice:
+        value.invoice != null ? InvoiceRefSerializer.serialize(value.invoice) : undefined,
+      payment:
+        value.payment != null
+          ? PaymentTransactionIdSerializer.serialize(value.payment)
+          : undefined,
+      wallet: WalletSerializer.serialize(value.wallet),
     };
   },
 };

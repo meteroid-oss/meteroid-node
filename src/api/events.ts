@@ -1,31 +1,76 @@
 // this file is @generated
 
+import { type AmendEvent, AmendEventSerializer } from "../models/amendEvent.js";
+import { type EventChange, EventChangeSerializer } from "../models/eventChange.js";
+import { type IngestEvents, IngestEventsSerializer } from "../models/ingestEvents.js";
 import {
-  type AmendEventRequest,
-  AmendEventRequestSerializer,
-} from "../models/amendEventRequest.js";
+  type IngestEventsResult,
+  IngestEventsResultSerializer,
+} from "../models/ingestEventsResult.js";
+import type { IngestSegmentEventsCustomer } from "../models/ingestSegmentEventsCustomer.js";
 import {
-  type EventChangeResponse,
-  EventChangeResponseSerializer,
-} from "../models/eventChangeResponse.js";
-import {
-  type IngestEventsRequest,
-  IngestEventsRequestSerializer,
-} from "../models/ingestEventsRequest.js";
-import {
-  type IngestEventsResponse,
-  IngestEventsResponseSerializer,
-} from "../models/ingestEventsResponse.js";
-import {
-  type VoidEventRequest,
-  VoidEventRequestSerializer,
-} from "../models/voidEventRequest.js";
+  type SegmentTrackEvent,
+  SegmentTrackEventSerializer,
+} from "../models/segmentTrackEvent.js";
+import { type VoidEvent, VoidEventSerializer } from "../models/voidEvent.js";
 import type { APIPromise } from "../apiPromise.js";
 import {
   MeteroidRequest,
   type MeteroidRequestContext,
   type RequestOptions,
 } from "../request.js";
+
+/** The query and header parameters of `ingest`. */
+export interface EventsIngestOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `ingestSegment`. */
+export interface EventsIngestSegmentOptions {
+  /** Which identity is the customer's alias: `group` (the default) or `user`. */
+  customer?: IngestSegmentEventsCustomer | undefined;
+  /** Accept timestamps up to 13 months ago instead of 24 hours. */
+  allowBackfilling?: boolean | undefined;
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `amend`. */
+export interface EventsAmendOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `void`. */
+export interface EventsVoidOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
 
 /** The events operations, reached through the client's `events`. */
 export class Events {
@@ -35,23 +80,62 @@ export class Events {
   /**
    * Ingest events
    *
-   * Ingest usage events for metering and billing purposes.
+   * 1 to 500 events a request, the body 1 MB at most. Properties are stored as text (`1048576`,
+   * `true`).
    *
-   * Events are deduplicated by `(event_id, customer_id)` — re-sending the same pair will not be
-   * double-counted. The first copy received is kept and later copies are ignored, whatever they change.
+   * Events are deduplicated by `event_id` and `customer` for 35 days: the first copy is kept,
+   * later ones are ignored even if they differ. An event dated in an invoiced period is stored
+   * but never billed.
    *
-   * By default, any invalid event rejects the entire batch. Set `allow_partial_failures` to `true` to ingest valid events and receive per-event failure details in the response body.
+   * One rejected event refuses the whole batch (`422 validation_failed`, each at its pointer in
+   * `errors`, like `/events/3/customer`); resending the fixed batch is safe. With
+   * `allow_partial_failures`, the others are ingested and `rejected` lists the refused ones.
    */
   public ingest(
-    ingestEventsRequest: IngestEventsRequest,
+    ingestEvents: IngestEvents,
+    options?: EventsIngestOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<IngestEventsResponse> {
-    const request = new MeteroidRequest("POST", "/api/v1/events/ingest");
+  ): APIPromise<IngestEventsResult> {
+    const request = new MeteroidRequest("POST", "/api/v2/events/ingest");
 
-    request.setBody(IngestEventsRequestSerializer.serialize(ingestEventsRequest));
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(IngestEventsSerializer.serialize(ingestEvents));
     return request.send(
       this.requestCtx,
-      IngestEventsResponseSerializer.parse,
+      IngestEventsResultSerializer.parse,
+      requestOptions
+    );
+  }
+
+  /**
+   * Ingest Segment events
+   *
+   * For Segment's Webhooks (Actions) destination: one `track` event or up to 4,000, the body
+   * 1 MB at most. `messageId` is the `event_id`, `event` the code, and the customer the alias in
+   * `context.groupId` (or `groupId`), or in `userId` with `customer=user`. Timestamps follow
+   * `/events/ingest`.
+   *
+   * `rejected` lists refused events at their pointer (`/3/userId`). A `429` ingests nothing;
+   * after a `503`, `detail` names the first event not ingested. Resending is safe: events are
+   * deduplicated by `messageId` and customer for 35 days. Pick `customer` once per source, or
+   * the same events are billed again to other customers.
+   */
+  public ingestSegment(
+    segmentTrackEvent: SegmentTrackEvent[],
+    options?: EventsIngestSegmentOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<IngestEventsResult> {
+    const request = new MeteroidRequest("POST", "/api/v2/events/segment");
+
+    request.setQueryParam("customer", options?.customer);
+    request.setQueryParam("allow_backfilling", options?.allowBackfilling);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(
+      segmentTrackEvent.map((item) => SegmentTrackEventSerializer.serialize(item))
+    );
+    return request.send(
+      this.requestCtx,
+      IngestEventsResultSerializer.parse,
       requestOptions
     );
   }
@@ -61,32 +145,24 @@ export class Events {
    *
    * Plan feature.
    *
-   * Replaces the timestamp and the properties of an ingested event. The code and the customer
-   * cannot change: void the event and send a new one instead. The change is applied asynchronously,
-   * in order with the event's other copies.
-   *
-   * Only events ingested in the last 35 days can be amended, and neither their current nor their
-   * new timestamp can be in an invoiced period. Tenants that keep the last copy of an event correct
-   * it by sending it again instead.
-   *
-   * An event is found once metering has stored it: a just-ingested event can still return `404`.
-   * Wait until an amend is visible before sending the next change to the same event; concurrent
-   * changes resolve by `ingested_at`, the latest wins.
+   * Replaces an ingested event's timestamp and properties, asynchronously. To change its code or
+   * customer, void it and send a new one. Only for events ingested in the last 35 days, neither
+   * timestamp in an invoiced period; tenants keeping the last copy of events resend instead. A
+   * just-ingested event can answer `404`: wait for one change to show before the next (the
+   * latest `ingested_at` wins).
    */
   public amend(
-    eventId: string,
-    amendEventRequest: AmendEventRequest,
+    id: string,
+    amendEvent: AmendEvent,
+    options?: EventsAmendOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<EventChangeResponse> {
-    const request = new MeteroidRequest("POST", "/api/v1/events/{event_id}/amend");
+  ): APIPromise<EventChange> {
+    const request = new MeteroidRequest("POST", "/api/v2/events/{id}/amend");
 
-    request.setPathParam("event_id", eventId);
-    request.setBody(AmendEventRequestSerializer.serialize(amendEventRequest));
-    return request.send(
-      this.requestCtx,
-      EventChangeResponseSerializer.parse,
-      requestOptions
-    );
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(AmendEventSerializer.serialize(amendEvent));
+    return request.send(this.requestCtx, EventChangeSerializer.parse, requestOptions);
   }
 
   /**
@@ -94,29 +170,22 @@ export class Events {
    *
    * Plan feature.
    *
-   * Cancels an ingested event: it no longer counts in usage. The change is applied asynchronously,
-   * in order with the event's other copies.
-   *
-   * Only events ingested in the last 35 days, outside an invoiced period, can be voided. Tenants
-   * that keep the last copy of an event correct it by sending it again instead.
-   *
-   * An event is found once metering has stored it: a just-ingested event can still return `404`,
-   * and so does a retried void once the first one is applied. Wait until a change is visible
-   * before sending the next one to the same event; concurrent changes resolve by `ingested_at`.
+   * Voids an ingested event, asynchronously. Only for events ingested in the last 35 days,
+   * outside an invoiced period; tenants keeping the last copy of events resend instead. A
+   * just-ingested event, or a retried void already applied, can answer `404`: wait for one
+   * change to show before the next.
    */
   public void(
-    eventId: string,
-    voidEventRequest: VoidEventRequest,
+    id: string,
+    voidEvent: VoidEvent,
+    options?: EventsVoidOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<EventChangeResponse> {
-    const request = new MeteroidRequest("POST", "/api/v1/events/{event_id}/void");
+  ): APIPromise<EventChange> {
+    const request = new MeteroidRequest("POST", "/api/v2/events/{id}/void");
 
-    request.setPathParam("event_id", eventId);
-    request.setBody(VoidEventRequestSerializer.serialize(voidEventRequest));
-    return request.send(
-      this.requestCtx,
-      EventChangeResponseSerializer.parse,
-      requestOptions
-    );
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(VoidEventSerializer.serialize(voidEvent));
+    return request.send(this.requestCtx, EventChangeSerializer.parse, requestOptions);
   }
 }

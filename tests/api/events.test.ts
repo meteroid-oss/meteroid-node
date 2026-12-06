@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseJson,
-  IngestEventsRequestSerializer,
-  AmendEventRequestSerializer,
-  VoidEventRequestSerializer,
+  IngestEventsSerializer,
+  AmendEventSerializer,
+  VoidEventSerializer,
 } from "../../src/index.js";
 import { mock } from "./mock.js";
 
@@ -13,16 +13,14 @@ test("events.ingest", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: "{}",
+    body: '{"accepted":-9007199254740993,"rejected":[{"event_id":"sample","index":-9007199254740993,"message":"sample","path":"sample"}]}',
   });
   await client.events.ingest(
-    IngestEventsRequestSerializer.parse(
-      parseJson(
-        '{"events":[{"code":"sample","customer_id":"sample","event_id":"sample"}]}'
-      )
+    IngestEventsSerializer.parse(
+      parseJson('{"events":[{"code":"sample","customer":"sample","event_id":"sample"}]}')
     )
   );
-  assert.deepEqual(requests, ["POST /api/v1/events/ingest"]);
+  assert.deepEqual(requests, ["POST /api/v2/events/ingest"]);
 });
 
 test("events.amend", async () => {
@@ -32,14 +30,14 @@ test("events.amend", async () => {
     body: '{"ingested_at":"2023-12-31T23:59:59.999-05:30"}',
   });
   await client.events.amend(
-    "event_id",
-    AmendEventRequestSerializer.parse(
+    "id",
+    AmendEventSerializer.parse(
       parseJson(
-        '{"properties":{"alpha":"sample"},"timestamp":"2023-12-31T23:59:59.999-05:30"}'
+        '{"customer":"sample","properties":{"alpha":"sample"},"timestamp":"2024-03-15T10:30:45.123+02:00"}'
       )
     )
   );
-  assert.deepEqual(requests, ["POST /api/v1/events/event_id/amend"]);
+  assert.deepEqual(requests, ["POST /api/v2/events/id/amend"]);
 });
 
 test("events.void", async () => {
@@ -48,6 +46,9 @@ test("events.void", async () => {
     contentType: "application/json",
     body: '{"ingested_at":"2023-12-31T23:59:59.999-05:30"}',
   });
-  await client.events.void("event_id", VoidEventRequestSerializer.parse(parseJson("{}")));
-  assert.deepEqual(requests, ["POST /api/v1/events/event_id/void"]);
+  await client.events.void(
+    "id",
+    VoidEventSerializer.parse(parseJson('{"customer":"sample"}'))
+  );
+  assert.deepEqual(requests, ["POST /api/v2/events/id/void"]);
 });

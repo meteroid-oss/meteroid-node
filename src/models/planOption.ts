@@ -1,14 +1,15 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeBoolean, decodeObject, decodePath, decodeString } from "../decode.js";
-import { type PlanOptionId, PlanOptionIdSerializer } from "./planOptionId.js";
-
+import { decodeBoolean, decodeObject, decodeString } from "../decode.js";
+/** What a buyer picks when buying the version ("Monthly", "Annual", "Startup"). */
 export interface PlanOption {
-  /** The option's handle in the API, kept across plan versions (e.g. `annual`). */
+  /** The handle prices and subscriptions name it by, kept across versions. */
   alias: string;
-  /** Not on the pricing page or in the portal; still sold when named. */
+  /** Sold when no option is named; always the first, never hidden. */
+  default: boolean;
+  /** Sold when named, never advertised (off the pricing page and the portal). */
   hidden: boolean;
-  id: PlanOptionId;
+  /** What a buyer reads, on the pricing page, the portal and invoices. */
   name: string;
 }
 
@@ -17,20 +18,20 @@ export const PlanOptionSerializer = {
   parse(json: any, path = "$"): PlanOption {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, ["alias", "hidden", "id", "name"]),
+      ...extraProperties(json, ["alias", "default", "hidden", "name"]),
       alias: decodeString(json["alias"], path, "alias"),
+      default: decodeBoolean(json["default"], path, "default"),
       hidden: decodeBoolean(json["hidden"], path, "hidden"),
-      id: PlanOptionIdSerializer.parse(json["id"], decodePath(path, "id")),
       name: decodeString(json["name"], path, "name"),
     };
   },
 
   serialize(value: PlanOption): any {
     return {
-      ...extraProperties(value, ["alias", "hidden", "id", "name"]),
+      ...extraProperties(value, ["alias", "default", "hidden", "name"]),
       alias: value.alias,
+      default: value.default,
       hidden: value.hidden,
-      id: PlanOptionIdSerializer.serialize(value.id),
       name: value.name,
     };
   },

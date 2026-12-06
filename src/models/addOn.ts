@@ -10,25 +10,33 @@ import {
   decodeString,
 } from "../decode.js";
 import { type AddOnId, AddOnIdSerializer } from "./addOnId.js";
+import { type Charge, ChargeSerializer } from "./charge.js";
 import { type Entitlement, EntitlementSerializer } from "./entitlement.js";
-import { type PriceId, PriceIdSerializer } from "./priceId.js";
-import {
-  type ProductFeeTypeEnum,
-  ProductFeeTypeEnumSerializer,
-} from "./productFeeTypeEnum.js";
-import { type ProductId, ProductIdSerializer } from "./productId.js";
-
+/**
+ * A charge sold beside a plan: one product, priced per currency and cadence, the
+ * subscription's cadence picking its price. A plan version offers it (`add_ons`), a
+ * subscription holds it.
+ */
 export interface AddOn {
-  archivedAt?: Date | null | undefined;
+  /** No longer sold; the subscriptions holding it keep it. */
+  archived: boolean;
+  /** Its prices are each in every option (`*`). */
+  charge: Charge;
+  /** Unique per tenant, immutable; paths and plan versions take it in place of the id. */
+  code: string;
+  /** When the add-on was created. */
   createdAt: Date;
-  description?: string | null | undefined;
-  entitlements?: Entitlement[] | undefined;
-  feeType?: (ProductFeeTypeEnum | (string & {})) | null | undefined;
+  /** What the add-on is, in the tenant's words. */
+  description?: string | undefined;
+  /** Its rows, canonical; each counts per instance held (seats held for one sold per seat). */
+  entitlements: Entitlement[];
+  /** The add-on's id. */
   id: AddOnId;
-  maxInstancesPerSubscription?: number | null | undefined;
+  /** How many a subscription may hold; none: no limit. One charging per seat is held once. */
+  maxInstances?: number | undefined;
+  /** What a buyer reads, on the portal, checkout and invoices. */
   name: string;
-  priceId: PriceId;
-  productId: ProductId;
+  /** Customers may add it themselves (portal, checkout). */
   selfServiceable: boolean;
 }
 
@@ -38,59 +46,38 @@ export const AddOnSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "archived_at",
+        "archived",
+        "charge",
+        "code",
         "created_at",
         "description",
         "entitlements",
-        "fee_type",
         "id",
-        "max_instances_per_subscription",
+        "max_instances",
         "name",
-        "price_id",
-        "product_id",
         "self_serviceable",
       ]),
-      archivedAt:
-        json["archived_at"] != null
-          ? decodeDateTime(json["archived_at"], path, "archived_at")
-          : json["archived_at"],
+      archived: decodeBoolean(json["archived"], path, "archived"),
+      charge: ChargeSerializer.parse(json["charge"], decodePath(path, "charge")),
+      code: decodeString(json["code"], path, "code"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
-          : json["description"],
-      entitlements:
-        json["entitlements"] != null
-          ? decodeList(
-              json["entitlements"],
-              path,
-              "entitlements",
-              (item: any, p: string, i: number) =>
-                EntitlementSerializer.parse(item, decodePath(p, i))
-            )
           : undefined,
-      feeType:
-        json["fee_type"] != null
-          ? ProductFeeTypeEnumSerializer.parse(
-              json["fee_type"],
-              decodePath(path, "fee_type")
-            )
-          : json["fee_type"],
-      id: AddOnIdSerializer.parse(json["id"], decodePath(path, "id")),
-      maxInstancesPerSubscription:
-        json["max_instances_per_subscription"] != null
-          ? decodeInteger(
-              json["max_instances_per_subscription"],
-              path,
-              "max_instances_per_subscription"
-            )
-          : json["max_instances_per_subscription"],
-      name: decodeString(json["name"], path, "name"),
-      priceId: PriceIdSerializer.parse(json["price_id"], decodePath(path, "price_id")),
-      productId: ProductIdSerializer.parse(
-        json["product_id"],
-        decodePath(path, "product_id")
+      entitlements: decodeList(
+        json["entitlements"],
+        path,
+        "entitlements",
+        (item: any, p: string, i: number) =>
+          EntitlementSerializer.parse(item, decodePath(p, i))
       ),
+      id: AddOnIdSerializer.parse(json["id"], decodePath(path, "id")),
+      maxInstances:
+        json["max_instances"] != null
+          ? decodeInteger(json["max_instances"], path, "max_instances")
+          : undefined,
+      name: decodeString(json["name"], path, "name"),
       selfServiceable: decodeBoolean(json["self_serviceable"], path, "self_serviceable"),
     };
   },
@@ -98,34 +85,28 @@ export const AddOnSerializer = {
   serialize(value: AddOn): any {
     return {
       ...extraProperties(value, [
-        "archivedAt",
+        "archived",
+        "charge",
+        "code",
         "createdAt",
         "description",
         "entitlements",
-        "feeType",
         "id",
-        "maxInstancesPerSubscription",
+        "maxInstances",
         "name",
-        "priceId",
-        "productId",
         "selfServiceable",
       ]),
-      archived_at: value.archivedAt,
+      archived: value.archived,
+      charge: ChargeSerializer.serialize(value.charge),
+      code: value.code,
       created_at: value.createdAt,
       description: value.description,
-      entitlements:
-        value.entitlements != null
-          ? value.entitlements.map((item: any) => EntitlementSerializer.serialize(item))
-          : undefined,
-      fee_type:
-        value.feeType != null
-          ? ProductFeeTypeEnumSerializer.serialize(value.feeType)
-          : value.feeType,
+      entitlements: value.entitlements.map((item: any) =>
+        EntitlementSerializer.serialize(item)
+      ),
       id: AddOnIdSerializer.serialize(value.id),
-      max_instances_per_subscription: value.maxInstancesPerSubscription,
+      max_instances: value.maxInstances,
       name: value.name,
-      price_id: PriceIdSerializer.serialize(value.priceId),
-      product_id: ProductIdSerializer.serialize(value.productId),
       self_serviceable: value.selfServiceable,
     };
   },

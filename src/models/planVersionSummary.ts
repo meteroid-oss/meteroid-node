@@ -1,21 +1,29 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import {
-  decodeBoolean,
   decodeDateTime,
   decodeInteger,
   decodeObject,
   decodePath,
+  decodeString,
 } from "../decode.js";
-import { type Currency, CurrencySerializer } from "./currency.js";
-import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
-
+import { type VersionStatus, VersionStatusSerializer } from "./versionStatus.js";
+/**
+ * A version of a plan as listed, without its charges: read it whole with
+ * `GET /plans/{id_or_code}?version=<number>`.
+ */
 export interface PlanVersionSummary {
+  /** When the version was first written, as a draft. */
   createdAt: Date;
-  currency: Currency | (string & {});
-  id: PlanVersionId;
-  isDraft: boolean;
-  version: number;
+  /**
+   * The version's default currency (ISO 4217). Unused for a plan that bills nothing (free,
+   * or nothing priced): it is sold in every currency.
+   */
+  currency: string;
+  /** 1 for the first version, counting up. */
+  number: number;
+  /** Draft, active or superseded. */
+  status: VersionStatus;
 }
 
 /** Converts `PlanVersionSummary` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -23,23 +31,21 @@ export const PlanVersionSummarySerializer = {
   parse(json: any, path = "$"): PlanVersionSummary {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, ["created_at", "currency", "id", "is_draft", "version"]),
+      ...extraProperties(json, ["created_at", "currency", "number", "status"]),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
-      id: PlanVersionIdSerializer.parse(json["id"], decodePath(path, "id")),
-      isDraft: decodeBoolean(json["is_draft"], path, "is_draft"),
-      version: decodeInteger(json["version"], path, "version"),
+      currency: decodeString(json["currency"], path, "currency"),
+      number: decodeInteger(json["number"], path, "number"),
+      status: VersionStatusSerializer.parse(json["status"], decodePath(path, "status")),
     };
   },
 
   serialize(value: PlanVersionSummary): any {
     return {
-      ...extraProperties(value, ["createdAt", "currency", "id", "isDraft", "version"]),
+      ...extraProperties(value, ["createdAt", "currency", "number", "status"]),
       created_at: value.createdAt,
-      currency: CurrencySerializer.serialize(value.currency),
-      id: PlanVersionIdSerializer.serialize(value.id),
-      is_draft: value.isDraft,
-      version: value.version,
+      currency: value.currency,
+      number: value.number,
+      status: VersionStatusSerializer.serialize(value.status),
     };
   },
 };

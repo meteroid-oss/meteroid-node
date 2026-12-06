@@ -1,18 +1,31 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
-import { type BillableMetricId, BillableMetricIdSerializer } from "./billableMetricId.js";
-/**
- * A metric's usage over `[from, until)` that no subscription bills: only subscriptions for
- * resources price the metric, and the usage is attributed to none of their resources.
- */
+import {
+  decodeDateTime,
+  decodeList,
+  decodeObject,
+  decodePath,
+  decodeString,
+} from "../decode.js";
+import { type MetricRef, MetricRefSerializer } from "./metricRef.js";
+import { type SubscriptionRef, SubscriptionRefSerializer } from "./subscriptionRef.js";
+/** A stretch of a metric's usage no subscription bills. */
 export interface UnattributedMetricUsage {
+  /** The stretch's start, inclusive. */
   from: Date;
-  metricCode: string;
-  metricId: BillableMetricId;
-  metricName: string;
-  totalValue: string;
-  until: Date;
+  /** The metric. */
+  metric: MetricRef;
+  /** The metric's name. */
+  name: string;
+  /** The usage no subscription bills, aggregated as the metric aggregates. */
+  quantity: string;
+  /**
+   * The subscriptions for a resource pricing the metric then, none of whose resources the
+   * usage is attributed to.
+   */
+  subscriptions: SubscriptionRef[];
+  /** The stretch's end, exclusive. */
+  to: Date;
 }
 
 /** Converts `UnattributedMetricUsage` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -22,21 +35,24 @@ export const UnattributedMetricUsageSerializer = {
     return {
       ...extraProperties(json, [
         "from",
-        "metric_code",
-        "metric_id",
-        "metric_name",
-        "total_value",
-        "until",
+        "metric",
+        "name",
+        "quantity",
+        "subscriptions",
+        "to",
       ]),
       from: decodeDateTime(json["from"], path, "from"),
-      metricCode: decodeString(json["metric_code"], path, "metric_code"),
-      metricId: BillableMetricIdSerializer.parse(
-        json["metric_id"],
-        decodePath(path, "metric_id")
+      metric: MetricRefSerializer.parse(json["metric"], decodePath(path, "metric")),
+      name: decodeString(json["name"], path, "name"),
+      quantity: decodeString(json["quantity"], path, "quantity"),
+      subscriptions: decodeList(
+        json["subscriptions"],
+        path,
+        "subscriptions",
+        (item: any, p: string, i: number) =>
+          SubscriptionRefSerializer.parse(item, decodePath(p, i))
       ),
-      metricName: decodeString(json["metric_name"], path, "metric_name"),
-      totalValue: decodeString(json["total_value"], path, "total_value"),
-      until: decodeDateTime(json["until"], path, "until"),
+      to: decodeDateTime(json["to"], path, "to"),
     };
   },
 
@@ -44,18 +60,20 @@ export const UnattributedMetricUsageSerializer = {
     return {
       ...extraProperties(value, [
         "from",
-        "metricCode",
-        "metricId",
-        "metricName",
-        "totalValue",
-        "until",
+        "metric",
+        "name",
+        "quantity",
+        "subscriptions",
+        "to",
       ]),
       from: value.from,
-      metric_code: value.metricCode,
-      metric_id: BillableMetricIdSerializer.serialize(value.metricId),
-      metric_name: value.metricName,
-      total_value: value.totalValue,
-      until: value.until,
+      metric: MetricRefSerializer.serialize(value.metric),
+      name: value.name,
+      quantity: value.quantity,
+      subscriptions: value.subscriptions.map((item: any) =>
+        SubscriptionRefSerializer.serialize(item)
+      ),
+      to: value.to,
     };
   },
 };

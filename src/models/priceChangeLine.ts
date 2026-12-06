@@ -2,17 +2,18 @@
 import { extraProperties } from "../json.js";
 import { decodeBoolean, decodeObject, decodePath, decodeString } from "../decode.js";
 import { type PriceLineChange, PriceLineChangeSerializer } from "./priceLineChange.js";
-/** One of a subscription's prices, before and after a rollout's change. */
+/** One of a subscription's prices, before and after the change. */
 export interface PriceChangeLine {
-  change: PriceLineChange | (string & {});
+  change: PriceLineChange;
   /**
-   * The one amount it is priced by, in the currency's major unit; absent for tiers or packages,
-   * for a price added (`current`) or removed (`new`).
+   * The one amount it is priced by, in the currency's major unit; absent for tiers or
+   * packages, and for a price added.
    */
-  current?: string | null | undefined;
+  current?: string | undefined;
   name: string;
-  new?: string | null | undefined;
-  /** Billed by usage: its rate changes, the period amounts do not show it. */
+  /** The same after the change; absent for a price removed. */
+  new?: string | undefined;
+  /** Billed by usage: its rate changes, the period's amounts do not show it. */
   usage: boolean;
 }
 
@@ -26,9 +27,9 @@ export const PriceChangeLineSerializer = {
       current:
         json["current"] != null
           ? decodeString(json["current"], path, "current")
-          : json["current"],
+          : undefined,
       name: decodeString(json["name"], path, "name"),
-      new: json["new"] != null ? decodeString(json["new"], path, "new") : json["new"],
+      new: json["new"] != null ? decodeString(json["new"], path, "new") : undefined,
       usage: decodeBoolean(json["usage"], path, "usage"),
     };
   },

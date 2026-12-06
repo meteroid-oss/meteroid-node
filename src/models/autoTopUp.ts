@@ -9,48 +9,47 @@ import {
 } from "../decode.js";
 import { type AutoTopUpMethod, AutoTopUpMethodSerializer } from "./autoTopUpMethod.js";
 import { type AutoTopUpStatus, AutoTopUpStatusSerializer } from "./autoTopUpStatus.js";
+import {
+  type CustomerPaymentMethodId,
+  CustomerPaymentMethodIdSerializer,
+} from "./customerPaymentMethodId.js";
 /**
- * Automatic top-up of the credit that applies to ALL charges: it charges the customer's payment
- * method when the balance falls below `threshold`.
+ * Automatic top-up of the credit that pays any charge: it charges the customer's payment method
+ * when the balance falls to `threshold`. Threshold, amount and target are credit in minor units
+ * of the wallet; for a credit unit wallet, the minimum, maximum and caps are money in minor
+ * units of the customer's currency.
  */
 export interface AutoTopUp {
-  /** FIXED only: credit bought each time, in minor units of the wallet. */
-  amount?: number | null | undefined;
+  /** With `fixed`: the credit each top-up buys. */
+  amount?: number | undefined;
   /**
-   * When an operator attested that the customer agreed to automatic charges on exactly these
-   * terms. Absent when the customer confirmed them in their portal, or the terms changed since.
+   * When an operator attested the customer agreed to these terms; absent when the customer
+   * confirmed them in the portal.
    */
-  customerConsentAttestedAt?: Date | null | undefined;
-  /**
-   * Most charged in a rolling day, tax included. For a credit unit wallet caps are money, in
-   * minor units of the customer's currency.
-   */
-  dailyCap?: number | null | undefined;
-  /** Why the last charge failed; may carry payment provider detail. */
-  lastError?: string | null | undefined;
-  /** The last charge that succeeded. */
-  lastSucceededAt?: Date | null | undefined;
-  /** Largest single charge, in the same money as `minimum`. */
-  maximum?: number | null | undefined;
-  /** FIXED buys `amount` each time; TO_TARGET buys back up to `target`. */
-  method: AutoTopUpMethod | (string & {});
-  /**
-   * Smallest single charge. For a credit unit wallet it is money (the price before tax, in
-   * minor units of the customer's currency), like the caps; the threshold, amount and target
-   * are credits.
-   */
-  minimum?: number | null | undefined;
+  customerConsentAttestedAt?: Date | undefined;
+  /** Most charged in a rolling day, tax included. */
+  dailyCap?: number | undefined;
+  /** Why the last charge failed. */
+  lastError?: string | undefined;
+  /** When the last top-up was paid. */
+  lastSucceededAt?: Date | undefined;
+  /** Largest single charge. */
+  maximum?: number | undefined;
+  /** How much each top-up buys. */
+  method: AutoTopUpMethod;
+  /** Smallest single charge. */
+  minimum?: number | undefined;
   /** Most charged in a calendar month (UTC), tax included. */
-  monthlyCap?: number | null | undefined;
-  /** Absent charges the customer's default payment method. */
-  paymentMethodId: string | null;
-  /** ACTIVE, DISABLED (terms kept) or SUSPENDED after repeated failed charges. */
-  status: AutoTopUpStatus | (string & {});
-  /** Set while SUSPENDED: since when. */
-  suspendedAt?: Date | null | undefined;
-  /** TO_TARGET only: the balance a top-up brings the wallet back to, in minor units. */
-  target?: number | null | undefined;
-  /** Tops up once the balance is at or below this, in minor units of the wallet. */
+  monthlyCap?: number | undefined;
+  /** The payment method charged; the customer's default when absent. */
+  paymentMethod?: CustomerPaymentMethodId | undefined;
+  /** Whether it charges. */
+  status: AutoTopUpStatus;
+  /** When it was suspended; absent unless `status` is `suspended`. */
+  suspendedAt?: Date | undefined;
+  /** With `to_target`: the balance each top-up buys back up to. */
+  target?: number | undefined;
+  /** The balance a top-up is bought at, once it falls to it. */
   threshold: number;
 }
 
@@ -69,7 +68,7 @@ export const AutoTopUpSerializer = {
         "method",
         "minimum",
         "monthly_cap",
-        "payment_method_id",
+        "payment_method",
         "status",
         "suspended_at",
         "target",
@@ -78,7 +77,7 @@ export const AutoTopUpSerializer = {
       amount:
         json["amount"] != null
           ? decodeInteger(json["amount"], path, "amount")
-          : json["amount"],
+          : undefined,
       customerConsentAttestedAt:
         json["customer_consent_attested_at"] != null
           ? decodeDateTime(
@@ -86,45 +85,48 @@ export const AutoTopUpSerializer = {
               path,
               "customer_consent_attested_at"
             )
-          : json["customer_consent_attested_at"],
+          : undefined,
       dailyCap:
         json["daily_cap"] != null
           ? decodeInteger(json["daily_cap"], path, "daily_cap")
-          : json["daily_cap"],
+          : undefined,
       lastError:
         json["last_error"] != null
           ? decodeString(json["last_error"], path, "last_error")
-          : json["last_error"],
+          : undefined,
       lastSucceededAt:
         json["last_succeeded_at"] != null
           ? decodeDateTime(json["last_succeeded_at"], path, "last_succeeded_at")
-          : json["last_succeeded_at"],
+          : undefined,
       maximum:
         json["maximum"] != null
           ? decodeInteger(json["maximum"], path, "maximum")
-          : json["maximum"],
+          : undefined,
       method: AutoTopUpMethodSerializer.parse(json["method"], decodePath(path, "method")),
       minimum:
         json["minimum"] != null
           ? decodeInteger(json["minimum"], path, "minimum")
-          : json["minimum"],
+          : undefined,
       monthlyCap:
         json["monthly_cap"] != null
           ? decodeInteger(json["monthly_cap"], path, "monthly_cap")
-          : json["monthly_cap"],
-      paymentMethodId:
-        json["payment_method_id"] != null
-          ? decodeString(json["payment_method_id"], path, "payment_method_id")
-          : json["payment_method_id"],
+          : undefined,
+      paymentMethod:
+        json["payment_method"] != null
+          ? CustomerPaymentMethodIdSerializer.parse(
+              json["payment_method"],
+              decodePath(path, "payment_method")
+            )
+          : undefined,
       status: AutoTopUpStatusSerializer.parse(json["status"], decodePath(path, "status")),
       suspendedAt:
         json["suspended_at"] != null
           ? decodeDateTime(json["suspended_at"], path, "suspended_at")
-          : json["suspended_at"],
+          : undefined,
       target:
         json["target"] != null
           ? decodeInteger(json["target"], path, "target")
-          : json["target"],
+          : undefined,
       threshold: decodeInteger(json["threshold"], path, "threshold"),
     };
   },
@@ -141,7 +143,7 @@ export const AutoTopUpSerializer = {
         "method",
         "minimum",
         "monthlyCap",
-        "paymentMethodId",
+        "paymentMethod",
         "status",
         "suspendedAt",
         "target",
@@ -156,7 +158,10 @@ export const AutoTopUpSerializer = {
       method: AutoTopUpMethodSerializer.serialize(value.method),
       minimum: value.minimum,
       monthly_cap: value.monthlyCap,
-      payment_method_id: value.paymentMethodId,
+      payment_method:
+        value.paymentMethod != null
+          ? CustomerPaymentMethodIdSerializer.serialize(value.paymentMethod)
+          : undefined,
       status: AutoTopUpStatusSerializer.serialize(value.status),
       suspended_at: value.suspendedAt,
       target: value.target,

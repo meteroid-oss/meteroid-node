@@ -1,29 +1,22 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeInteger, decodeObject, decodePath, decodeString } from "../decode.js";
-import {
-  type CouponCreditScope,
-  CouponCreditScopeSerializer,
-} from "./couponCreditScope.js";
+import { type CreditScope, CreditScopeSerializer } from "./creditScope.js";
 /**
- * Promotional credit added to the customer's credit balance when the subscription the coupon is
- * redeemed on starts. It never discounts an invoice and applies before tax. A customer redeems
- * it at most once, so the coupon cannot be `reusable`. Its code is case-insensitive: it is stored
- * upper-case and redeemed whatever the case.
+ * Credit added to the customer's balance when the subscription it is redeemed on starts; never
+ * an invoice discount. Redeemed once per customer, its code matched whatever the case.
  */
 export interface CreditDiscount {
-  /** Credit added per redemption, in major units (e.g. "25.00"). */
-  amount: string;
-  /** ISO 4217 code; it must match the currency of the subscription the coupon is redeemed on. */
+  /** Positive, in the major unit of `currency`. */
+  amountDecimal: string;
+  /** The currency of the subscriptions that may redeem it. */
   currency: string;
-  /** Days the credit stays spendable after redemption, 1 to 3660. Absent: it never expires. */
+  /** Days the credit stays spendable, 1 to 3660; none: it never expires. */
   expiresInDays?: number | null | undefined;
-  /**
-   * CUSTOMER (default): the credit pays any of the customer's subscriptions. SUBSCRIPTION: the
-   * credit pays only the subscription the code is redeemed on, and ends with it.
-   */
-  scope?: CouponCreditScope | undefined;
-  type: "CREDIT";
+  /** `customer` when left out. */
+  scope?: CreditScope | undefined;
+  /** `credit`: names this variant of `CouponDiscount`. */
+  type: "credit";
 }
 
 /** Converts `CreditDiscount` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -32,13 +25,13 @@ export const CreditDiscountSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "amount",
+        "amount_decimal",
         "currency",
         "expires_in_days",
         "scope",
         "type",
       ]),
-      amount: decodeString(json["amount"], path, "amount"),
+      amountDecimal: decodeString(json["amount_decimal"], path, "amount_decimal"),
       currency: decodeString(json["currency"], path, "currency"),
       expiresInDays:
         json["expires_in_days"] != null
@@ -46,26 +39,30 @@ export const CreditDiscountSerializer = {
           : json["expires_in_days"],
       scope:
         json["scope"] != null
-          ? CouponCreditScopeSerializer.parse(json["scope"], decodePath(path, "scope"))
+          ? CreditScopeSerializer.parse(json["scope"], decodePath(path, "scope"))
           : undefined,
       type:
         json["type"] != null
-          ? (decodeString(json["type"], path, "type") as "CREDIT")
-          : "CREDIT",
+          ? (decodeString(json["type"], path, "type") as "credit")
+          : "credit",
     };
   },
 
   serialize(value: CreditDiscount): any {
     return {
-      ...extraProperties(value, ["amount", "currency", "expiresInDays", "scope", "type"]),
-      amount: value.amount,
+      ...extraProperties(value, [
+        "amountDecimal",
+        "currency",
+        "expiresInDays",
+        "scope",
+        "type",
+      ]),
+      amount_decimal: value.amountDecimal,
       currency: value.currency,
       expires_in_days: value.expiresInDays,
       scope:
-        value.scope != null
-          ? CouponCreditScopeSerializer.serialize(value.scope)
-          : undefined,
-      type: value.type ?? "CREDIT",
+        value.scope != null ? CreditScopeSerializer.serialize(value.scope) : undefined,
+      type: value.type ?? "credit",
     };
   },
 };

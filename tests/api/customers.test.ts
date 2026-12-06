@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseJson,
-  CustomerCreateRequestSerializer,
-  CustomerUpdateRequestSerializer,
-  CustomerPatchRequestSerializer,
-  CustomerPortalTokenRequestSerializer,
+  CreateCustomerSerializer,
+  UpdateCustomerSerializer,
+  CreatePortalTokenSerializer,
 } from "../../src/index.js";
 import { mock } from "./mock.js";
 
@@ -14,101 +13,74 @@ test("customers.list", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"currency":"BHD","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_27","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_67","name":"sample","preferred_locales":["sample"]}],"pagination_meta":{"page":-123456789,"per_page":-123456789,"total_items":-9007199254740993,"total_pages":123456789}}',
+    body: '{"data":[{"archived":false,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_39","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_40","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"-0.000123","tax_code":"sample"}],"status":"reverse_charge"},"type":"individual","updated_at":"2023-12-31T23:59:59.999-05:30"}],"has_more":true,"next_cursor":"sample"}',
   });
   await client.customers.list();
-  assert.deepEqual(requests, ["GET /api/v1/customers"]);
+  assert.deepEqual(requests, ["GET /api/v2/customers"]);
 });
 
 test("customers.create", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
+    body: '{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.customers.create(CustomerCreateRequestSerializer.parse(parseJson("{}")));
-  assert.deepEqual(requests, ["POST /api/v1/customers"]);
+  await client.customers.create(CreateCustomerSerializer.parse(parseJson("{}")));
+  assert.deepEqual(requests, ["POST /api/v2/customers"]);
 });
 
 test("customers.retrieve", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
+    body: '{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.customers.retrieve("id_or_alias");
-  assert.deepEqual(requests, ["GET /api/v1/customers/id_or_alias"]);
-});
-
-test("customers.replace", async () => {
-  const { client, requests } = mock({
-    status: 200,
-    contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
-  });
-  await client.customers.replace(
-    "id_or_alias",
-    CustomerUpdateRequestSerializer.parse(
-      parseJson(
-        '{"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_83"}'
-      )
-    )
-  );
-  assert.deepEqual(requests, ["PUT /api/v1/customers/id_or_alias"]);
-});
-
-test("customers.archive", async () => {
-  const { client, requests } = mock({
-    status: 204,
-    contentType: null,
-    body: "",
-  });
-  await client.customers.archive("id_or_alias");
-  assert.deepEqual(requests, ["DELETE /api/v1/customers/id_or_alias"]);
+  await client.customers.retrieve("id_or_external_id");
+  assert.deepEqual(requests, ["GET /api/v2/customers/id_or_external_id"]);
 });
 
 test("customers.update", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"currency":"ERN","custom_properties":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}},"custom_taxes":[{"name":"sample","rate":"sample","tax_code":"sample"}],"id":"customer_id_26","invoicing_emails":["sample"],"invoicing_entity_id":"invoicing_entity_id_31","name":"sample","preferred_locales":["sample"]}',
+    body: '{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
   await client.customers.update(
-    "id_or_alias",
-    CustomerPatchRequestSerializer.parse(parseJson("{}"))
+    "id_or_external_id",
+    UpdateCustomerSerializer.parse(parseJson("{}"))
   );
-  assert.deepEqual(requests, ["PATCH /api/v1/customers/id_or_alias"]);
+  assert.deepEqual(requests, ["PATCH /api/v2/customers/id_or_external_id"]);
 });
 
-test("customers.list_entitlements", async () => {
+test("customers.archive", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"attributes_ignored":["sample"],"data":[{"feature":{"code":"sample","id":"feature_id_41","name":"sample"},"levels":[{"path":"sample","policy":{"at_limit":"DENY","resets":"BILLING_CYCLE"}}],"scope":"resource","value":{"type":"BOOLEAN","enabled":true}}],"etag":"sample","warnings":["sample"]}',
+    body: '{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.customers.listEntitlements("id_or_alias");
-  assert.deepEqual(requests, ["GET /api/v1/customers/id_or_alias/entitlements"]);
+  await client.customers.archive("id_or_external_id");
+  assert.deepEqual(requests, ["POST /api/v2/customers/id_or_external_id/archive"]);
 });
 
 test("customers.create_portal_token", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","portal_link":"sample","portal_url":"sample","token":"sample"}',
+    body: '{"api_url":"sample","expires_at":"2024-03-15T10:30:45.123+02:00","token":"sample","url":"sample"}',
   });
   await client.customers.createPortalToken(
-    "id_or_alias",
-    CustomerPortalTokenRequestSerializer.parse(parseJson("{}"))
+    "id_or_external_id",
+    CreatePortalTokenSerializer.parse(parseJson("{}"))
   );
-  assert.deepEqual(requests, ["POST /api/v1/customers/id_or_alias/portal-token"]);
+  assert.deepEqual(requests, ["POST /api/v2/customers/id_or_external_id/portal-token"]);
 });
 
 test("customers.unarchive", async () => {
   const { client, requests } = mock({
-    status: 204,
-    contentType: null,
-    body: "",
+    status: 200,
+    contentType: "application/json",
+    body: '{"archived":true,"created_at":"2023-12-31T23:59:59.999-05:30","custom_properties":{"alpha":{"key":"value","count":3,"ratio":0.5,"flags":[true,false],"nested":{"ok":true}}},"id":"customer_id_1","invoicing":{"emails":["sample"],"entity":"invoicing_entity_id_44","preferred_locales":["sample"]},"name":"sample","tax":{"custom_rates":[{"name":"sample","rate":"12345.6789","tax_code":"sample"}],"status":"exempt"},"type":"company","updated_at":"2024-03-15T10:30:45.123+02:00"}',
   });
-  await client.customers.unarchive("id_or_alias");
-  assert.deepEqual(requests, ["POST /api/v1/customers/id_or_alias/unarchive"]);
+  await client.customers.unarchive("id_or_external_id");
+  assert.deepEqual(requests, ["POST /api/v2/customers/id_or_external_id/unarchive"]);
 });

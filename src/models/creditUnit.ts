@@ -2,39 +2,42 @@
 import { extraProperties } from "../json.js";
 import {
   decodeBoolean,
+  decodeDateTime,
   decodeInteger,
-  decodeList,
+  decodeMap,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type CreditUnitPrice, CreditUnitPriceSerializer } from "./creditUnitPrice.js";
+import { type CreditUnitId, CreditUnitIdSerializer } from "./creditUnitId.js";
+import { type ProductRef, ProductRefSerializer } from "./productRef.js";
 /**
- * A tenant-defined denomination usage can be priced or credit granted in, instead of money.
- * `code` and `precision` are immutable once created.
+ * A denomination usage is priced and credit granted in instead of money, with its selling price
+ * per currency.
  */
 export interface CreditUnit {
-  /** Archived units take no new prices, packs or grants; existing ones keep working. */
+  /** No new price, pack or grant may use it; what uses it keeps working. */
   archived: boolean;
-  /** Upper-case code naming the unit in wallets, grants and webhooks, e.g. `CREDITS`. */
+  /** 4 to 64 characters A-Z, 0-9 or `_`, starting with a letter; immutable. */
   code: string;
-  /** The unit's id (`cun_…`). */
-  id: string;
-  /** Singular display name, e.g. "Credit". */
+  createdAt: Date;
+  id: CreditUnitId;
+  /** "Credit". */
   name: string;
-  /** Plural display name, e.g. "Credits". */
+  /** "Credits". */
   pluralName: string;
-  /** Minor-unit exponent: amounts of this unit are integers of 10^-precision credit. */
+  /** Decimal places of an amount in the unit, 0 to 6; immutable. */
   precision: number;
-  /** The active selling prices, one per currency. */
-  prices: CreditUnitPrice[];
+  /** The price of one unit per currency, in its major unit. */
+  prices: { [key: string]: string };
   /**
-   * The product sales of this unit are booked under: their tax category and accounting code.
-   * The unit can be sold (top-ups) only once it is set.
+   * The product its sales are booked under (tax category, accounting code); none: the unit is
+   * not sold.
    */
-  productId: string | null;
-  /** Short display symbol, e.g. "cr". */
-  symbol?: string | null | undefined;
+  product?: ProductRef | undefined;
+  /** Printed beside amounts in the unit, at most 8 characters. */
+  symbol?: string | undefined;
+  updatedAt: Date;
 }
 
 /** Converts `CreditUnit` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -45,35 +48,36 @@ export const CreditUnitSerializer = {
       ...extraProperties(json, [
         "archived",
         "code",
+        "created_at",
         "id",
         "name",
         "plural_name",
         "precision",
         "prices",
-        "product_id",
+        "product",
         "symbol",
+        "updated_at",
       ]),
       archived: decodeBoolean(json["archived"], path, "archived"),
       code: decodeString(json["code"], path, "code"),
-      id: decodeString(json["id"], path, "id"),
+      createdAt: decodeDateTime(json["created_at"], path, "created_at"),
+      id: CreditUnitIdSerializer.parse(json["id"], decodePath(path, "id")),
       name: decodeString(json["name"], path, "name"),
       pluralName: decodeString(json["plural_name"], path, "plural_name"),
       precision: decodeInteger(json["precision"], path, "precision"),
-      prices: decodeList(
+      prices: decodeMap(
         json["prices"],
         path,
         "prices",
-        (item: any, p: string, i: number) =>
-          CreditUnitPriceSerializer.parse(item, decodePath(p, i))
+        (entry: any, p: string, key: string) => decodeString(entry, p, key)
       ),
-      productId:
-        json["product_id"] != null
-          ? decodeString(json["product_id"], path, "product_id")
-          : json["product_id"],
+      product:
+        json["product"] != null
+          ? ProductRefSerializer.parse(json["product"], decodePath(path, "product"))
+          : undefined,
       symbol:
-        json["symbol"] != null
-          ? decodeString(json["symbol"], path, "symbol")
-          : json["symbol"],
+        json["symbol"] != null ? decodeString(json["symbol"], path, "symbol") : undefined,
+      updatedAt: decodeDateTime(json["updated_at"], path, "updated_at"),
     };
   },
 
@@ -82,23 +86,28 @@ export const CreditUnitSerializer = {
       ...extraProperties(value, [
         "archived",
         "code",
+        "createdAt",
         "id",
         "name",
         "pluralName",
         "precision",
         "prices",
-        "productId",
+        "product",
         "symbol",
+        "updatedAt",
       ]),
       archived: value.archived,
       code: value.code,
-      id: value.id,
+      created_at: value.createdAt,
+      id: CreditUnitIdSerializer.serialize(value.id),
       name: value.name,
       plural_name: value.pluralName,
       precision: value.precision,
-      prices: value.prices.map((item: any) => CreditUnitPriceSerializer.serialize(item)),
-      product_id: value.productId,
+      prices: value.prices,
+      product:
+        value.product != null ? ProductRefSerializer.serialize(value.product) : undefined,
       symbol: value.symbol,
+      updated_at: value.updatedAt,
     };
   },
 };

@@ -5,110 +5,137 @@ import {
   decodeDateTime,
   decodeInteger,
   decodeList,
+  decodeMap,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type CouponLineItem, CouponLineItemSerializer } from "./couponLineItem.js";
-import { type Currency, CurrencySerializer } from "./currency.js";
-import { type CustomerDetails, CustomerDetailsSerializer } from "./customerDetails.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CreditNoteRef, CreditNoteRefSerializer } from "./creditNoteRef.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type DocumentCoupon, DocumentCouponSerializer } from "./documentCoupon.js";
+import { type DocumentCustomer, DocumentCustomerSerializer } from "./documentCustomer.js";
+import { type DocumentFiles, DocumentFilesSerializer } from "./documentFiles.js";
+import { type DocumentLine, DocumentLineSerializer } from "./documentLine.js";
+import { type DocumentTax, DocumentTaxSerializer } from "./documentTax.js";
 import { type EInvoicingStatus, EInvoicingStatusSerializer } from "./eInvoicingStatus.js";
 import { type InvoiceId, InvoiceIdSerializer } from "./invoiceId.js";
-import { type InvoiceLineItem, InvoiceLineItemSerializer } from "./invoiceLineItem.js";
-import {
-  type InvoicePaymentStatus,
-  InvoicePaymentStatusSerializer,
-} from "./invoicePaymentStatus.js";
+import { type InvoicePayment, InvoicePaymentSerializer } from "./invoicePayment.js";
+import { type InvoiceRef, InvoiceRefSerializer } from "./invoiceRef.js";
 import { type InvoiceStatus, InvoiceStatusSerializer } from "./invoiceStatus.js";
 import { type InvoiceType, InvoiceTypeSerializer } from "./invoiceType.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-import { type TaxBreakdownItem, TaxBreakdownItemSerializer } from "./taxBreakdownItem.js";
-import { type Transaction, TransactionSerializer } from "./transaction.js";
-
+import { type PaymentStatus, PaymentStatusSerializer } from "./paymentStatus.js";
+import { type SubscriptionRef, SubscriptionRefSerializer } from "./subscriptionRef.js";
+/**
+ * An invoice, its amounts in minor units of its currency. Lists carry what the invoice itself
+ * holds; `lines`, `payments` and `credit_notes` are read on a single one.
+ */
 export interface Invoice {
+  /** `total + carried_balance - applied_credits - amount_paid`. */
   amountDue: number;
-  /**
-   * Paid credit applied after tax, in minor units of the invoice currency: it settles part of
-   * `total` like a payment, and `amount_due` is net of it.
-   */
+  /** What payments (and credit notes cancelling its debt) settled of it. */
+  amountPaid: number;
+  /** Paid credit drawn on it, after tax. */
   appliedCredits: number;
-  /**
-   * The period/moment this invoice is about — the subscription period start, or the invoice's
-   * own date for manual/one-off. Stable and always present, distinct from `invoice_date` (the
-   * emission date). Shown as "Invoice date".
-   */
-  billingPeriodStart?: string | null | undefined;
-  /**
-   * Debts carried in from earlier invoices (amounts due below the payment providers' minimum
-   * charge, never collected on their own) less the one this invoice carried to a later
-   * invoice, in minor units. Included in `amount_due`:
-   * `amount_due = total + carried_balance - applied_credits - paid`.
-   */
-  carriedBalance?: number | undefined;
-  /** Set on a cancelled invoice that has been reissued: the corrective invoice replacing it. */
-  childInvoiceId?: InvoiceId | null | undefined;
-  coupons: CouponLineItem[];
+  /** Debts carried in from earlier invoices, less a debt it carried to a later one. */
+  carriedBalance: number;
+  /** The consolidated invoice this draft was merged into, which bills it in its place. */
+  consolidatedInto?: InvoiceRef | undefined;
+  /** The invoice reissued in place of this one. */
+  correctedBy?: InvoiceRef | undefined;
+  /** The invoice this one corrects (cancelled by a credit note and reissued as this one). */
+  corrects?: InvoiceRef | undefined;
+  /** The coupons it applied. */
+  coupons: DocumentCoupon[];
+  /** When it was created, as a draft or issued at once. */
   createdAt: Date;
-  currency: Currency | (string & {});
-  /** User-defined custom property values, keyed by definition `key`. */
-  customProperties: unknown;
-  customerDetails: CustomerDetails;
-  customerId: CustomerId;
-  dueDate?: string | null | undefined;
-  /** Absent when the invoicing entity had not opted in to e-invoicing. */
-  einvoicingStatus?: (EInvoicingStatus | (string & {})) | null | undefined;
-  finalizedAt?: Date | null | undefined;
+  /** The credit notes issued against it: `GET /api/v2/credit-notes/{id}`. */
+  creditNotes?: CreditNoteRef[] | undefined;
+  /** ISO 4217: every amount of the invoice is in its minor units. */
+  currency: string;
+  /** Values of the tenant's invoice properties, by key. */
+  customProperties: { [key: string]: unknown };
+  /** The customer billed. */
+  customer: CustomerRef;
+  /** The customer as the invoice prints it. */
+  customerDetails: DocumentCustomer;
+  /** What coupons and discounts took off, before tax. */
+  discount: number;
+  /**
+   * When it is due: `invoice_date` plus `net_terms`, unless set by hand; absent on a draft
+   * whose due date is computed when it is issued.
+   */
+  dueDate?: string | undefined;
+  /** Whether the structured e-invoice was produced; none when e-invoicing was off. */
+  einvoicingStatus?: EInvoicingStatus | undefined;
+  /** Which of its files (PDF, e-invoice XML) are ready to download. */
+  files: DocumentFiles;
+  /** When it was issued. */
+  finalizedAt?: Date | undefined;
+  /** The invoice's id, `inv_…`. */
   id: InvoiceId;
+  /** When it is issued; a draft's, the date finalizing it today would stamp. */
   invoiceDate: string;
-  invoiceNumber: string;
-  invoiceType: InvoiceType | (string & {});
-  lineItems: InvoiceLineItem[];
-  markedAsUncollectibleAt?: Date | null | undefined;
-  memo?: string | null | undefined;
+  /** Its lines, as issued; read on a single invoice, absent from lists. */
+  lines?: DocumentLine[] | undefined;
+  /** When it was written off. */
+  markedUncollectibleAt?: Date | undefined;
+  /** A note printed on the invoice. */
+  memo?: string | undefined;
+  /** Days it is due after it is issued. */
   netTerms: number;
-  paidAt?: Date | null | undefined;
   /**
-   * Set on a corrective invoice: the cancelled invoice this one replaces
-   * ("cancels and replaces"). The original is credited in full by a credit note.
+   * Its number as printed, from the invoicing entity's sequence when it is finalized; absent
+   * until then, and on an invoice closed or voided without being finalized.
    */
-  parentInvoiceId?: InvoiceId | null | undefined;
+  number?: string | undefined;
+  /** When it was paid in full. */
+  paidAt?: Date | undefined;
+  /** What is paid of it. */
+  paymentStatus: PaymentStatus;
+  /** Its payments and refunds, by when they were processed (those not processed yet first). */
+  payments?: InvoicePayment[] | undefined;
   /**
-   * When a dispute or chargeback first took money still lost on this invoice's payments. The
-   * invoice stays paid; absent when nothing is disputed.
+   * The day after the last its lines bill, exclusive (`[period_start, period_end)`); absent on
+   * an invoice of no period. Dates are UTC days.
    */
-  paymentDisputedAt?: Date | null | undefined;
-  paymentStatus: InvoicePaymentStatus | (string & {});
+  periodEnd?: string | undefined;
   /**
-   * Promotional credit applied before tax (credit included with the plan, coupon credit, bonus
-   * credit), in minor units of the invoice currency. Like a discount, it reduces the taxable
-   * amount: `tax_amount` and `total` already exclude it, `subtotal` does not. Unlike
-   * `applied_credits`, which settles part of the `total` after tax.
+   * The first day its lines bill (a renewal billing usage in arrears starts on the period it
+   * closes), or its own date for an invoice of no period.
    */
-  promotionalCredits?: number | undefined;
-  purchaseOrder?: string | null | undefined;
-  reference?: string | null | undefined;
+  periodStart: string;
+  /** Promotional credit taken off before tax. */
+  promotionalCredits: number;
+  /** The customer's purchase order number, printed on the invoice. */
+  purchaseOrder?: string | undefined;
   /**
-   * True when the invoice is `PAID` without any payment: finalized credit notes cancelled its
-   * whole total. Nothing was collected, so it books no cash.
+   * The payment reference a transfer quotes: the number's letters and digits, set when it is
+   * finalized.
    */
-  settledByCreditNotes: boolean;
-  status: InvoiceStatus | (string & {});
-  subscriptionId?: SubscriptionId | null | undefined;
+  reference?: string | undefined;
+  /** Where it is in its life. */
+  status: InvoiceStatus;
+  /** The subscription it bills; absent on a one-off invoice. */
+  subscription?: SubscriptionRef | undefined;
+  /** Before discounts, credit and tax. */
   subtotal: number;
-  /** The part of `subtotal` billing no metered usage. */
-  subtotalRecurring: number;
-  taxAmount: number;
-  taxBreakdown: TaxBreakdownItem[];
-  /**
-   * The prices billed were quoted tax-included. Amounts are net regardless: the tax was
-   * carved out of the quoted price, so `total` is that price to the unit.
-   */
+  /** The tax, the sum of `taxes`. */
+  tax: number;
+  /** Its prices were quoted tax included. Amounts are net all the same: the tax was carved out. */
   taxInclusive: boolean;
+  /** Its tax, one entry per rate. */
+  taxes: DocumentTax[];
+  /** `subtotal - discount - promotional_credits + tax`. */
   total: number;
-  transactions: Transaction[];
-  updatedAt?: Date | null | undefined;
-  voidedAt?: Date | null | undefined;
+  /** Why it was issued. */
+  type: InvoiceType;
+  /**
+   * When it last changed: any edit of a draft (its lines, its customer's details, its annexes),
+   * its issue, its payment, its custom properties. What `updated_after` filters on.
+   */
+  updatedAt: Date;
+  /** When it was voided. */
+  voidedAt?: Date | undefined;
 }
 
 /** Converts `Invoice` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -118,197 +145,199 @@ export const InvoiceSerializer = {
     return {
       ...extraProperties(json, [
         "amount_due",
+        "amount_paid",
         "applied_credits",
-        "billing_period_start",
         "carried_balance",
-        "child_invoice_id",
+        "consolidated_into",
+        "corrected_by",
+        "corrects",
         "coupons",
         "created_at",
+        "credit_notes",
         "currency",
         "custom_properties",
+        "customer",
         "customer_details",
-        "customer_id",
+        "discount",
         "due_date",
         "einvoicing_status",
+        "files",
         "finalized_at",
         "id",
         "invoice_date",
-        "invoice_number",
-        "invoice_type",
-        "line_items",
-        "marked_as_uncollectible_at",
+        "lines",
+        "marked_uncollectible_at",
         "memo",
         "net_terms",
+        "number",
         "paid_at",
-        "parent_invoice_id",
-        "payment_disputed_at",
         "payment_status",
+        "payments",
+        "period_end",
+        "period_start",
         "promotional_credits",
         "purchase_order",
         "reference",
-        "settled_by_credit_notes",
         "status",
-        "subscription_id",
+        "subscription",
         "subtotal",
-        "subtotal_recurring",
-        "tax_amount",
-        "tax_breakdown",
+        "tax",
         "tax_inclusive",
+        "taxes",
         "total",
-        "transactions",
+        "type",
         "updated_at",
         "voided_at",
       ]),
       amountDue: decodeInteger(json["amount_due"], path, "amount_due"),
+      amountPaid: decodeInteger(json["amount_paid"], path, "amount_paid"),
       appliedCredits: decodeInteger(json["applied_credits"], path, "applied_credits"),
-      billingPeriodStart:
-        json["billing_period_start"] != null
-          ? decodeString(json["billing_period_start"], path, "billing_period_start")
-          : json["billing_period_start"],
-      carriedBalance:
-        json["carried_balance"] != null
-          ? decodeInteger(json["carried_balance"], path, "carried_balance")
-          : undefined,
-      childInvoiceId:
-        json["child_invoice_id"] != null
-          ? InvoiceIdSerializer.parse(
-              json["child_invoice_id"],
-              decodePath(path, "child_invoice_id")
+      carriedBalance: decodeInteger(json["carried_balance"], path, "carried_balance"),
+      consolidatedInto:
+        json["consolidated_into"] != null
+          ? InvoiceRefSerializer.parse(
+              json["consolidated_into"],
+              decodePath(path, "consolidated_into")
             )
-          : json["child_invoice_id"],
+          : undefined,
+      correctedBy:
+        json["corrected_by"] != null
+          ? InvoiceRefSerializer.parse(
+              json["corrected_by"],
+              decodePath(path, "corrected_by")
+            )
+          : undefined,
+      corrects:
+        json["corrects"] != null
+          ? InvoiceRefSerializer.parse(json["corrects"], decodePath(path, "corrects"))
+          : undefined,
       coupons: decodeList(
         json["coupons"],
         path,
         "coupons",
         (item: any, p: string, i: number) =>
-          CouponLineItemSerializer.parse(item, decodePath(p, i))
+          DocumentCouponSerializer.parse(item, decodePath(p, i))
       ),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
-      customProperties: json["custom_properties"],
-      customerDetails: CustomerDetailsSerializer.parse(
+      creditNotes:
+        json["credit_notes"] != null
+          ? decodeList(
+              json["credit_notes"],
+              path,
+              "credit_notes",
+              (item: any, p: string, i: number) =>
+                CreditNoteRefSerializer.parse(item, decodePath(p, i))
+            )
+          : undefined,
+      currency: decodeString(json["currency"], path, "currency"),
+      customProperties: decodeMap(
+        json["custom_properties"],
+        path,
+        "custom_properties",
+        (entry: any) => entry
+      ),
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
+      ),
+      customerDetails: DocumentCustomerSerializer.parse(
         json["customer_details"],
         decodePath(path, "customer_details")
       ),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
-      ),
+      discount: decodeInteger(json["discount"], path, "discount"),
       dueDate:
         json["due_date"] != null
           ? decodeString(json["due_date"], path, "due_date")
-          : json["due_date"],
+          : undefined,
       einvoicingStatus:
         json["einvoicing_status"] != null
           ? EInvoicingStatusSerializer.parse(
               json["einvoicing_status"],
               decodePath(path, "einvoicing_status")
             )
-          : json["einvoicing_status"],
+          : undefined,
+      files: DocumentFilesSerializer.parse(json["files"], decodePath(path, "files")),
       finalizedAt:
         json["finalized_at"] != null
           ? decodeDateTime(json["finalized_at"], path, "finalized_at")
-          : json["finalized_at"],
+          : undefined,
       id: InvoiceIdSerializer.parse(json["id"], decodePath(path, "id")),
       invoiceDate: decodeString(json["invoice_date"], path, "invoice_date"),
-      invoiceNumber: decodeString(json["invoice_number"], path, "invoice_number"),
-      invoiceType: InvoiceTypeSerializer.parse(
-        json["invoice_type"],
-        decodePath(path, "invoice_type")
-      ),
-      lineItems: decodeList(
-        json["line_items"],
-        path,
-        "line_items",
-        (item: any, p: string, i: number) =>
-          InvoiceLineItemSerializer.parse(item, decodePath(p, i))
-      ),
-      markedAsUncollectibleAt:
-        json["marked_as_uncollectible_at"] != null
-          ? decodeDateTime(
-              json["marked_as_uncollectible_at"],
-              path,
-              "marked_as_uncollectible_at"
+      lines:
+        json["lines"] != null
+          ? decodeList(json["lines"], path, "lines", (item: any, p: string, i: number) =>
+              DocumentLineSerializer.parse(item, decodePath(p, i))
             )
-          : json["marked_as_uncollectible_at"],
-      memo:
-        json["memo"] != null ? decodeString(json["memo"], path, "memo") : json["memo"],
+          : undefined,
+      markedUncollectibleAt:
+        json["marked_uncollectible_at"] != null
+          ? decodeDateTime(
+              json["marked_uncollectible_at"],
+              path,
+              "marked_uncollectible_at"
+            )
+          : undefined,
+      memo: json["memo"] != null ? decodeString(json["memo"], path, "memo") : undefined,
       netTerms: decodeInteger(json["net_terms"], path, "net_terms"),
+      number:
+        json["number"] != null ? decodeString(json["number"], path, "number") : undefined,
       paidAt:
         json["paid_at"] != null
           ? decodeDateTime(json["paid_at"], path, "paid_at")
-          : json["paid_at"],
-      parentInvoiceId:
-        json["parent_invoice_id"] != null
-          ? InvoiceIdSerializer.parse(
-              json["parent_invoice_id"],
-              decodePath(path, "parent_invoice_id")
-            )
-          : json["parent_invoice_id"],
-      paymentDisputedAt:
-        json["payment_disputed_at"] != null
-          ? decodeDateTime(json["payment_disputed_at"], path, "payment_disputed_at")
-          : json["payment_disputed_at"],
-      paymentStatus: InvoicePaymentStatusSerializer.parse(
+          : undefined,
+      paymentStatus: PaymentStatusSerializer.parse(
         json["payment_status"],
         decodePath(path, "payment_status")
       ),
-      promotionalCredits:
-        json["promotional_credits"] != null
-          ? decodeInteger(json["promotional_credits"], path, "promotional_credits")
+      payments:
+        json["payments"] != null
+          ? decodeList(
+              json["payments"],
+              path,
+              "payments",
+              (item: any, p: string, i: number) =>
+                InvoicePaymentSerializer.parse(item, decodePath(p, i))
+            )
           : undefined,
+      periodEnd:
+        json["period_end"] != null
+          ? decodeString(json["period_end"], path, "period_end")
+          : undefined,
+      periodStart: decodeString(json["period_start"], path, "period_start"),
+      promotionalCredits: decodeInteger(
+        json["promotional_credits"],
+        path,
+        "promotional_credits"
+      ),
       purchaseOrder:
         json["purchase_order"] != null
           ? decodeString(json["purchase_order"], path, "purchase_order")
-          : json["purchase_order"],
+          : undefined,
       reference:
         json["reference"] != null
           ? decodeString(json["reference"], path, "reference")
-          : json["reference"],
-      settledByCreditNotes: decodeBoolean(
-        json["settled_by_credit_notes"],
-        path,
-        "settled_by_credit_notes"
-      ),
+          : undefined,
       status: InvoiceStatusSerializer.parse(json["status"], decodePath(path, "status")),
-      subscriptionId:
-        json["subscription_id"] != null
-          ? SubscriptionIdSerializer.parse(
-              json["subscription_id"],
-              decodePath(path, "subscription_id")
+      subscription:
+        json["subscription"] != null
+          ? SubscriptionRefSerializer.parse(
+              json["subscription"],
+              decodePath(path, "subscription")
             )
-          : json["subscription_id"],
+          : undefined,
       subtotal: decodeInteger(json["subtotal"], path, "subtotal"),
-      subtotalRecurring: decodeInteger(
-        json["subtotal_recurring"],
-        path,
-        "subtotal_recurring"
-      ),
-      taxAmount: decodeInteger(json["tax_amount"], path, "tax_amount"),
-      taxBreakdown: decodeList(
-        json["tax_breakdown"],
-        path,
-        "tax_breakdown",
-        (item: any, p: string, i: number) =>
-          TaxBreakdownItemSerializer.parse(item, decodePath(p, i))
-      ),
+      tax: decodeInteger(json["tax"], path, "tax"),
       taxInclusive: decodeBoolean(json["tax_inclusive"], path, "tax_inclusive"),
-      total: decodeInteger(json["total"], path, "total"),
-      transactions: decodeList(
-        json["transactions"],
-        path,
-        "transactions",
-        (item: any, p: string, i: number) =>
-          TransactionSerializer.parse(item, decodePath(p, i))
+      taxes: decodeList(json["taxes"], path, "taxes", (item: any, p: string, i: number) =>
+        DocumentTaxSerializer.parse(item, decodePath(p, i))
       ),
-      updatedAt:
-        json["updated_at"] != null
-          ? decodeDateTime(json["updated_at"], path, "updated_at")
-          : json["updated_at"],
+      total: decodeInteger(json["total"], path, "total"),
+      type: InvoiceTypeSerializer.parse(json["type"], decodePath(path, "type")),
+      updatedAt: decodeDateTime(json["updated_at"], path, "updated_at"),
       voidedAt:
         json["voided_at"] != null
           ? decodeDateTime(json["voided_at"], path, "voided_at")
-          : json["voided_at"],
+          : undefined,
     };
   },
 
@@ -316,104 +345,116 @@ export const InvoiceSerializer = {
     return {
       ...extraProperties(value, [
         "amountDue",
+        "amountPaid",
         "appliedCredits",
-        "billingPeriodStart",
         "carriedBalance",
-        "childInvoiceId",
+        "consolidatedInto",
+        "correctedBy",
+        "corrects",
         "coupons",
         "createdAt",
+        "creditNotes",
         "currency",
         "customProperties",
+        "customer",
         "customerDetails",
-        "customerId",
+        "discount",
         "dueDate",
         "einvoicingStatus",
+        "files",
         "finalizedAt",
         "id",
         "invoiceDate",
-        "invoiceNumber",
-        "invoiceType",
-        "lineItems",
-        "markedAsUncollectibleAt",
+        "lines",
+        "markedUncollectibleAt",
         "memo",
         "netTerms",
+        "number",
         "paidAt",
-        "parentInvoiceId",
-        "paymentDisputedAt",
         "paymentStatus",
+        "payments",
+        "periodEnd",
+        "periodStart",
         "promotionalCredits",
         "purchaseOrder",
         "reference",
-        "settledByCreditNotes",
         "status",
-        "subscriptionId",
+        "subscription",
         "subtotal",
-        "subtotalRecurring",
-        "taxAmount",
-        "taxBreakdown",
+        "tax",
         "taxInclusive",
+        "taxes",
         "total",
-        "transactions",
+        "type",
         "updatedAt",
         "voidedAt",
       ]),
       amount_due: value.amountDue,
+      amount_paid: value.amountPaid,
       applied_credits: value.appliedCredits,
-      billing_period_start: value.billingPeriodStart,
       carried_balance: value.carriedBalance,
-      child_invoice_id:
-        value.childInvoiceId != null
-          ? InvoiceIdSerializer.serialize(value.childInvoiceId)
-          : value.childInvoiceId,
-      coupons: value.coupons.map((item: any) => CouponLineItemSerializer.serialize(item)),
+      consolidated_into:
+        value.consolidatedInto != null
+          ? InvoiceRefSerializer.serialize(value.consolidatedInto)
+          : undefined,
+      corrected_by:
+        value.correctedBy != null
+          ? InvoiceRefSerializer.serialize(value.correctedBy)
+          : undefined,
+      corrects:
+        value.corrects != null
+          ? InvoiceRefSerializer.serialize(value.corrects)
+          : undefined,
+      coupons: value.coupons.map((item: any) => DocumentCouponSerializer.serialize(item)),
       created_at: value.createdAt,
-      currency: CurrencySerializer.serialize(value.currency),
+      credit_notes:
+        value.creditNotes != null
+          ? value.creditNotes.map((item: any) => CreditNoteRefSerializer.serialize(item))
+          : undefined,
+      currency: value.currency,
       custom_properties: value.customProperties,
-      customer_details: CustomerDetailsSerializer.serialize(value.customerDetails),
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
+      customer_details: DocumentCustomerSerializer.serialize(value.customerDetails),
+      discount: value.discount,
       due_date: value.dueDate,
       einvoicing_status:
         value.einvoicingStatus != null
           ? EInvoicingStatusSerializer.serialize(value.einvoicingStatus)
-          : value.einvoicingStatus,
+          : undefined,
+      files: DocumentFilesSerializer.serialize(value.files),
       finalized_at: value.finalizedAt,
       id: InvoiceIdSerializer.serialize(value.id),
       invoice_date: value.invoiceDate,
-      invoice_number: value.invoiceNumber,
-      invoice_type: InvoiceTypeSerializer.serialize(value.invoiceType),
-      line_items: value.lineItems.map((item: any) =>
-        InvoiceLineItemSerializer.serialize(item)
-      ),
-      marked_as_uncollectible_at: value.markedAsUncollectibleAt,
+      lines:
+        value.lines != null
+          ? value.lines.map((item: any) => DocumentLineSerializer.serialize(item))
+          : undefined,
+      marked_uncollectible_at: value.markedUncollectibleAt,
       memo: value.memo,
       net_terms: value.netTerms,
+      number: value.number,
       paid_at: value.paidAt,
-      parent_invoice_id:
-        value.parentInvoiceId != null
-          ? InvoiceIdSerializer.serialize(value.parentInvoiceId)
-          : value.parentInvoiceId,
-      payment_disputed_at: value.paymentDisputedAt,
-      payment_status: InvoicePaymentStatusSerializer.serialize(value.paymentStatus),
+      payment_status: PaymentStatusSerializer.serialize(value.paymentStatus),
+      payments:
+        value.payments != null
+          ? value.payments.map((item: any) => InvoicePaymentSerializer.serialize(item))
+          : undefined,
+      period_end: value.periodEnd,
+      period_start: value.periodStart,
       promotional_credits: value.promotionalCredits,
       purchase_order: value.purchaseOrder,
       reference: value.reference,
-      settled_by_credit_notes: value.settledByCreditNotes,
       status: InvoiceStatusSerializer.serialize(value.status),
-      subscription_id:
-        value.subscriptionId != null
-          ? SubscriptionIdSerializer.serialize(value.subscriptionId)
-          : value.subscriptionId,
+      subscription:
+        value.subscription != null
+          ? SubscriptionRefSerializer.serialize(value.subscription)
+          : undefined,
       subtotal: value.subtotal,
-      subtotal_recurring: value.subtotalRecurring,
-      tax_amount: value.taxAmount,
-      tax_breakdown: value.taxBreakdown.map((item: any) =>
-        TaxBreakdownItemSerializer.serialize(item)
-      ),
+      tax: value.tax,
       tax_inclusive: value.taxInclusive,
+      taxes: value.taxes.map((item: any) => DocumentTaxSerializer.serialize(item)),
       total: value.total,
-      transactions: value.transactions.map((item: any) =>
-        TransactionSerializer.serialize(item)
-      ),
+      type: InvoiceTypeSerializer.serialize(value.type),
       updated_at: value.updatedAt,
       voided_at: value.voidedAt,
     };

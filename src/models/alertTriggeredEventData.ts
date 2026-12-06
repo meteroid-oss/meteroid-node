@@ -10,12 +10,12 @@ import {
 } from "../decode.js";
 import { type AlertId, AlertIdSerializer } from "./alertId.js";
 import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-
+/** A monitor crossed its condition, or customers entered a signal's segment. */
 export interface AlertTriggeredEventData {
-  alertId: AlertId;
+  alert: AlertId;
   /** The customers a signal flagged, at most 100. */
-  customerIds: CustomerId[];
-  /** `monitor` (a metric crossing its condition) or `signal` (customers entering a segment). */
+  customers: CustomerId[];
+  /** `monitor` or `signal`. */
   kind: string;
   metricKey: string;
   name: string;
@@ -24,7 +24,7 @@ export interface AlertTriggeredEventData {
   summary: string;
   triggeredAt: Date;
   /** The monitor's value; absent for a signal. */
-  value?: number | null | undefined;
+  value?: number | undefined;
   windowDate: string;
 }
 
@@ -34,8 +34,8 @@ export const AlertTriggeredEventDataSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "alert_id",
-        "customer_ids",
+        "alert",
+        "customers",
         "kind",
         "metric_key",
         "name",
@@ -45,11 +45,11 @@ export const AlertTriggeredEventDataSerializer = {
         "value",
         "window_date",
       ]),
-      alertId: AlertIdSerializer.parse(json["alert_id"], decodePath(path, "alert_id")),
-      customerIds: decodeList(
-        json["customer_ids"],
+      alert: AlertIdSerializer.parse(json["alert"], decodePath(path, "alert")),
+      customers: decodeList(
+        json["customers"],
         path,
-        "customer_ids",
+        "customers",
         (item: any, p: string, i: number) =>
           CustomerIdSerializer.parse(item, decodePath(p, i))
       ),
@@ -60,9 +60,7 @@ export const AlertTriggeredEventDataSerializer = {
       summary: decodeString(json["summary"], path, "summary"),
       triggeredAt: decodeDateTime(json["triggered_at"], path, "triggered_at"),
       value:
-        json["value"] != null
-          ? decodeNumber(json["value"], path, "value")
-          : json["value"],
+        json["value"] != null ? decodeNumber(json["value"], path, "value") : undefined,
       windowDate: decodeString(json["window_date"], path, "window_date"),
     };
   },
@@ -70,8 +68,8 @@ export const AlertTriggeredEventDataSerializer = {
   serialize(value: AlertTriggeredEventData): any {
     return {
       ...extraProperties(value, [
-        "alertId",
-        "customerIds",
+        "alert",
+        "customers",
         "kind",
         "metricKey",
         "name",
@@ -81,10 +79,8 @@ export const AlertTriggeredEventDataSerializer = {
         "value",
         "windowDate",
       ]),
-      alert_id: AlertIdSerializer.serialize(value.alertId),
-      customer_ids: value.customerIds.map((item: any) =>
-        CustomerIdSerializer.serialize(item)
-      ),
+      alert: AlertIdSerializer.serialize(value.alert),
+      customers: value.customers.map((item: any) => CustomerIdSerializer.serialize(item)),
       kind: value.kind,
       metric_key: value.metricKey,
       name: value.name,

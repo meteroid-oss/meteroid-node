@@ -1,16 +1,12 @@
 // this file is @generated
 
-import {
-  type CreateTopUpRequest,
-  CreateTopUpRequestSerializer,
-} from "../models/createTopUpRequest.js";
-import type { Currency } from "../models/currency.js";
+import { type CreateTopUp, CreateTopUpSerializer } from "../models/createTopUp.js";
 import type { LedgerEntry } from "../models/ledgerEntry.js";
 import {
-  type LedgerListResponse,
-  LedgerListResponseSerializer,
-} from "../models/ledgerListResponse.js";
-import { type TopUpResponse, TopUpResponseSerializer } from "../models/topUpResponse.js";
+  type LedgerEntryList,
+  LedgerEntryListSerializer,
+} from "../models/ledgerEntryList.js";
+import { type TopUp, TopUpSerializer } from "../models/topUp.js";
 import { CreditsGrants } from "./creditsGrants.js";
 import { CreditsWallets } from "./creditsWallets.js";
 import type { APIPromise } from "../apiPromise.js";
@@ -21,21 +17,27 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The query and header parameters of `listCustomerCreditLedger`. */
-export interface CreditsListCustomerCreditLedgerOptions {
-  /** Defaults to the customer's currency. */
-  currency?: Currency | undefined;
-  /** The ledger of this credit unit (its code) instead of a currency; excludes `currency`. */
+/** The query and header parameters of `listLedger`. */
+export interface CreditsListLedgerOptions {
+  /** The ledger of this currency (ISO 4217); the customer's by default. */
+  currency?: string | undefined;
+  /** The ledger of this credit unit (its code) instead; excludes `currency`. */
   creditUnit?: string | undefined;
-  /** Page number (0-indexed) */
-  page?: number | undefined;
-  /** Number of items per page */
-  perPage?: number | undefined;
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
 }
 
-/** The query and header parameters of `createCustomerTopUp`. */
-export interface CreditsCreateCustomerTopUpOptions {
-  /** Required; reuse it only to retry the same request */
+/** The query and header parameters of `createTopUp`. */
+export interface CreditsCreateTopUpOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
   idempotencyKey: string;
 }
 
@@ -59,84 +61,80 @@ export class Credits {
   }
 
   /**
-   * List credit ledger entries
+   * List a customer's credit ledger
    *
-   * Every movement of a customer's credit in one currency or credit unit, newest first, with the
-   * credit on account after it: credit granted, applied to invoices, given back, expired or
-   * rolled over.
+   * Every movement of the customer's credit in one currency or credit unit, newest first (by when
+   * it took effect, then when it was recorded), with the credit on account after it. Paged by
+   * cursor: a movement recorded meanwhile with an earlier date shows on the page its date puts it
+   * on, and no page skips or repeats one.
    *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
    * over every item of every page, fetched on demand.
    */
-  public listCustomerCreditLedger(
-    idOrAlias: string,
-    options?: CreditsListCustomerCreditLedgerOptions,
+  public listLedger(
+    idOrExternalId: string,
+    options?: CreditsListLedgerOptions,
     requestOptions?: RequestOptions
-  ): PagePromise<LedgerListResponse, LedgerEntry> {
-    return new PagePromise<LedgerListResponse, LedgerEntry>(
+  ): PagePromise<LedgerEntryList, LedgerEntry> {
+    return new PagePromise<LedgerEntryList, LedgerEntry>(
       {
-        style: "page",
+        style: "cursor",
         items: (page) => page.data,
-        totalPages: (page) => page.paginationMeta?.totalPages,
-        firstPage: 0,
-        fetch: (page) =>
-          this.#listCustomerCreditLedger(
-            idOrAlias,
-            { ...options, page: page },
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#listLedger(
+            idOrExternalId,
+            cursor === undefined ? options : { ...options, after: cursor },
             requestOptions
           ),
       },
-      options?.page
+      options?.after
     );
   }
 
-  #listCustomerCreditLedger(
-    idOrAlias: string,
-    options?: CreditsListCustomerCreditLedgerOptions,
+  #listLedger(
+    idOrExternalId: string,
+    options?: CreditsListLedgerOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<LedgerListResponse> {
+  ): APIPromise<LedgerEntryList> {
     const request = new MeteroidRequest(
       "GET",
-      "/api/v1/customers/{id_or_alias}/credit-ledger"
+      "/api/v2/customers/{id_or_external_id}/credit-ledger"
     );
 
-    request.setPathParam("id_or_alias", idOrAlias);
+    request.setPathParam("id_or_external_id", idOrExternalId);
     request.setQueryParam("currency", options?.currency);
     request.setQueryParam("credit_unit", options?.creditUnit);
-    request.setQueryParam("page", options?.page);
-    request.setQueryParam("per_page", options?.perPage);
-    return request.send(
-      this.requestCtx,
-      LedgerListResponseSerializer.parse,
-      requestOptions
-    );
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
+    return request.send(this.requestCtx, LedgerEntryListSerializer.parse, requestOptions);
   }
 
   /**
-   * Create a top-up
+   * Top up a wallet
    *
-   * Sells credit: CHARGE bills a saved payment method now, SEND_INVOICE grants it once paid. The
-   * credit is PAID and applies to ALL charges. Currency credit is sold one for one, untaxed, as
-   * its usage is taxed when invoiced. With `credit_unit`, sells credits of that unit at its
-   * selling price in the customer's currency, taxed at purchase under the unit's product; refused
-   * when the unit has no price in that currency or no product. Without a saved payment method,
-   * CHARGE returns a hosted `checkout_url` where the customer pays.
+   * Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
+   * one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
+   * effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
+   * fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
+   * (`PATCH /api/v2/credit-units/{id_or_code}`).
    */
-  public createCustomerTopUp(
-    idOrAlias: string,
-    createTopUpRequest: CreateTopUpRequest,
-    options: CreditsCreateCustomerTopUpOptions,
+  public createTopUp(
+    idOrExternalId: string,
+    createTopUp: CreateTopUp,
+    options: CreditsCreateTopUpOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<TopUpResponse> {
+  ): APIPromise<TopUp> {
     const request = new MeteroidRequest(
       "POST",
-      "/api/v1/customers/{id_or_alias}/top-ups"
+      "/api/v2/customers/{id_or_external_id}/top-ups"
     );
 
-    request.setPathParam("id_or_alias", idOrAlias);
+    request.setPathParam("id_or_external_id", idOrExternalId);
     request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
-    request.setBody(CreateTopUpRequestSerializer.serialize(createTopUpRequest));
-    return request.send(this.requestCtx, TopUpResponseSerializer.parse, requestOptions);
+    request.setBody(CreateTopUpSerializer.serialize(createTopUp));
+    return request.send(this.requestCtx, TopUpSerializer.parse, requestOptions);
   }
 }

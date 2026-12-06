@@ -1,66 +1,100 @@
 // this file is @generated
-import { extraProperties } from "../json.js";
-import { decodeObject, decodePath, decodeString } from "../decode.js";
-import { type EntitlementValue, EntitlementValueSerializer } from "./entitlementValue.js";
-/**
- * What a subscription's own rows grant on a level another subscription decides: "grants 1k;
- * Pro on the customer decides 10k".
- */
-export interface SubscriptionGrant {
-  decidingPlanName?: string | null | undefined;
-  /** The deciding subscription's resource (`site=s1`); absent for the customer's own. */
-  decidingResourcePath?: string | null | undefined;
-  decidingSubscriptionId: string;
-  /** Absent when the subscription includes the feature through its product alone. */
-  value?: EntitlementValue | null | undefined;
+import { decodeObject } from "../decode.js";
+import {
+  type SubscriptionAddOnGrant,
+  SubscriptionAddOnGrantSerializer,
+} from "./subscriptionAddOnGrant.js";
+import {
+  type SubscriptionCreditGrant,
+  SubscriptionCreditGrantSerializer,
+} from "./subscriptionCreditGrant.js";
+import {
+  type SubscriptionDiscountGrant,
+  SubscriptionDiscountGrantSerializer,
+} from "./subscriptionDiscountGrant.js";
+import {
+  type SubscriptionEntitlementGrant,
+  SubscriptionEntitlementGrantSerializer,
+} from "./subscriptionEntitlementGrant.js";
+
+export interface SubscriptionGrantDiscount extends SubscriptionDiscountGrant {
+  type: "discount";
 }
+export interface SubscriptionGrantCredit extends SubscriptionCreditGrant {
+  type: "credit";
+}
+export interface SubscriptionGrantEntitlement extends SubscriptionEntitlementGrant {
+  type: "entitlement";
+}
+export interface SubscriptionGrantAddOn extends SubscriptionAddOnGrant {
+  type: "add_on";
+}
+
+/**
+ * A grant of an offer applied to the subscription: what it gives (as its offer's grant), its
+ * dates there, where it came from and the row it wrote.
+ */
+export type SubscriptionGrant =
+  | SubscriptionGrantDiscount
+  | SubscriptionGrantCredit
+  | SubscriptionGrantEntitlement
+  | SubscriptionGrantAddOn;
 
 /** Converts `SubscriptionGrant` values from (`parse`) and to (`serialize`) their JSON form. */
 export const SubscriptionGrantSerializer = {
   parse(json: any, path = "$"): SubscriptionGrant {
     decodeObject(json, path);
-    return {
-      ...extraProperties(json, [
-        "deciding_plan_name",
-        "deciding_resource_path",
-        "deciding_subscription_id",
-        "value",
-      ]),
-      decidingPlanName:
-        json["deciding_plan_name"] != null
-          ? decodeString(json["deciding_plan_name"], path, "deciding_plan_name")
-          : json["deciding_plan_name"],
-      decidingResourcePath:
-        json["deciding_resource_path"] != null
-          ? decodeString(json["deciding_resource_path"], path, "deciding_resource_path")
-          : json["deciding_resource_path"],
-      decidingSubscriptionId: decodeString(
-        json["deciding_subscription_id"],
-        path,
-        "deciding_subscription_id"
-      ),
-      value:
-        json["value"] != null
-          ? EntitlementValueSerializer.parse(json["value"], decodePath(path, "value"))
-          : json["value"],
-    };
+    switch (json["type"]) {
+      case "discount":
+        return {
+          ...SubscriptionDiscountGrantSerializer.parse(json, path),
+          type: "discount",
+        };
+      case "credit":
+        return {
+          ...SubscriptionCreditGrantSerializer.parse(json, path),
+          type: "credit",
+        };
+      case "entitlement":
+        return {
+          ...SubscriptionEntitlementGrantSerializer.parse(json, path),
+          type: "entitlement",
+        };
+      case "add_on":
+        return {
+          ...SubscriptionAddOnGrantSerializer.parse(json, path),
+          type: "add_on",
+        };
+      default:
+        // A variant added to the API after this SDK was generated, kept as received.
+        return json;
+    }
   },
 
   serialize(value: SubscriptionGrant): any {
-    return {
-      ...extraProperties(value, [
-        "decidingPlanName",
-        "decidingResourcePath",
-        "decidingSubscriptionId",
-        "value",
-      ]),
-      deciding_plan_name: value.decidingPlanName,
-      deciding_resource_path: value.decidingResourcePath,
-      deciding_subscription_id: value.decidingSubscriptionId,
-      value:
-        value.value != null
-          ? EntitlementValueSerializer.serialize(value.value)
-          : value.value,
-    };
+    switch (value.type) {
+      case "discount":
+        return {
+          ...SubscriptionDiscountGrantSerializer.serialize(value),
+          type: "discount",
+        };
+      case "credit":
+        return {
+          ...SubscriptionCreditGrantSerializer.serialize(value),
+          type: "credit",
+        };
+      case "entitlement":
+        return {
+          ...SubscriptionEntitlementGrantSerializer.serialize(value),
+          type: "entitlement",
+        };
+      case "add_on":
+        return {
+          ...SubscriptionAddOnGrantSerializer.serialize(value),
+          type: "add_on",
+        };
+      default:
+        return value;
+    }
   },
 };

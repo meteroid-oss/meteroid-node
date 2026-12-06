@@ -2,6 +2,7 @@
 import { extraProperties } from "../json.js";
 import { decodeList, decodeObject, decodePath } from "../decode.js";
 import { type AppCountExplain, AppCountExplainSerializer } from "./appCountExplain.js";
+import { type Contribution, ContributionSerializer } from "./contribution.js";
 import {
   type CreditBalanceExplain,
   CreditBalanceExplainSerializer,
@@ -10,16 +11,15 @@ import {
   type DecidingCandidate,
   DecidingCandidateSerializer,
 } from "./decidingCandidate.js";
-import {
-  type EntitlementContribution,
-  EntitlementContributionSerializer,
-} from "./entitlementContribution.js";
-
+/**
+ * How a level's value was made: each row's part, the subscriptions that could decide it, the
+ * counts your app reported, and a limit counted from credits' balance.
+ */
 export interface LevelExplain {
   appCounts: AppCountExplain[];
   candidates: DecidingCandidate[];
-  contributions: EntitlementContribution[];
-  creditBalance?: CreditBalanceExplain | null | undefined;
+  contributions: Contribution[];
+  creditBalance?: CreditBalanceExplain | undefined;
 }
 
 /** Converts `LevelExplain` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -52,7 +52,7 @@ export const LevelExplainSerializer = {
         path,
         "contributions",
         (item: any, p: string, i: number) =>
-          EntitlementContributionSerializer.parse(item, decodePath(p, i))
+          ContributionSerializer.parse(item, decodePath(p, i))
       ),
       creditBalance:
         json["credit_balance"] != null
@@ -60,7 +60,7 @@ export const LevelExplainSerializer = {
               json["credit_balance"],
               decodePath(path, "credit_balance")
             )
-          : json["credit_balance"],
+          : undefined,
     };
   },
 
@@ -79,12 +79,12 @@ export const LevelExplainSerializer = {
         DecidingCandidateSerializer.serialize(item)
       ),
       contributions: value.contributions.map((item: any) =>
-        EntitlementContributionSerializer.serialize(item)
+        ContributionSerializer.serialize(item)
       ),
       credit_balance:
         value.creditBalance != null
           ? CreditBalanceExplainSerializer.serialize(value.creditBalance)
-          : value.creditBalance,
+          : undefined,
     };
   },
 };

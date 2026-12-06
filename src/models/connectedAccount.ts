@@ -1,39 +1,56 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
+import { decodeDateTime, decodeMap, decodeObject, decodePath } from "../decode.js";
 import {
   type ConnectedAccountId,
   ConnectedAccountIdSerializer,
 } from "./connectedAccountId.js";
 import { type ConnectionStatus, ConnectionStatusSerializer } from "./connectionStatus.js";
 import { type ConnectionType, ConnectionTypeSerializer } from "./connectionType.js";
-import { type CountryCode, CountryCodeSerializer } from "./countryCode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type Invitation, InvitationSerializer } from "./invitation.js";
 import { type OnboardingMode, OnboardingModeSerializer } from "./onboardingMode.js";
 import { type OrganizationId, OrganizationIdSerializer } from "./organizationId.js";
 import { type TenantId, TenantIdSerializer } from "./tenantId.js";
-/** A connected account (relationship between platform and connected org) */
+/**
+ * An organization connected to the platform: one it created and onboarded (`express`), or one
+ * that authorized it through OAuth (`standard`).
+ */
 export interface ConnectedAccount {
-  /** For express accounts in pending status, this may be None until onboarding completes */
-  connectedOrganizationId: OrganizationId | null;
-  /** Tenant ID for express accounts (single-tenant). None for standard accounts (use tenant header). */
-  connectedTenantId: TenantId | null;
-  connectionType: ConnectionType | (string & {});
+  /** The organization the account is, once onboarded. */
+  connectedOrganization: OrganizationId | null;
+  /**
+   * An express account's tenant. A standard account's tenant is named per request
+   * (`x-meteroid-tenant`), its first one by default.
+   */
+  connectedTenant: TenantId | null;
   createdAt: Date;
   id: ConnectedAccountId;
-  metadata?: unknown | undefined;
-  onboardingCompletedAt?: Date | null | undefined;
-  onboardingMode: OnboardingMode | (string & {});
-  /** Country code for the organization to be created (express flow only) */
-  pendingCountry?: CountryCode | null | undefined;
-  /** Email of the user being invited (express flow only) */
-  pendingEmail?: string | null | undefined;
-  /** Name of the organization to be created (express flow only) */
-  pendingOrganizationName?: string | null | undefined;
-  platformCustomerId: CustomerId | null;
-  platformOrganizationId: OrganizationId;
-  revokedAt?: Date | null | undefined;
-  status: ConnectionStatus | (string & {});
+  /** An express account's invitation; none for a standard account. */
+  invitation: Invitation | null;
+  /** The platform's own JSON object. */
+  metadata: { [key: string]: unknown } | null;
+  /** Null until the account is onboarded. */
+  onboardingCompletedAt: Date | null;
+  /**
+   * `express`: the platform's API key acts for it, no user signs in; `full`: its owner also
+   * signs in.
+   */
+  onboardingMode: OnboardingMode;
+  /** The customer the platform bills the account as, in the platform's own tenant. */
+  platformCustomer: CustomerRef | null;
+  /** When it was disconnected; none while connected. */
+  revokedAt: Date | null;
+  /**
+   * `pending` until onboarded, `active` while the platform may act for it, `revoked` once
+   * disconnected, `suspended` while access is suspended.
+   */
+  status: ConnectionStatus;
+  /**
+   * `express`: created and onboarded by the platform; `standard`: an organization that
+   * authorized the platform through OAuth.
+   */
+  type: ConnectionType;
 }
 
 /** Converts `ConnectedAccount` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -42,43 +59,43 @@ export const ConnectedAccountSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "connected_organization_id",
-        "connected_tenant_id",
-        "connection_type",
+        "connected_organization",
+        "connected_tenant",
         "created_at",
         "id",
+        "invitation",
         "metadata",
         "onboarding_completed_at",
         "onboarding_mode",
-        "pending_country",
-        "pending_email",
-        "pending_organization_name",
-        "platform_customer_id",
-        "platform_organization_id",
+        "platform_customer",
         "revoked_at",
         "status",
+        "type",
       ]),
-      connectedOrganizationId:
-        json["connected_organization_id"] != null
+      connectedOrganization:
+        json["connected_organization"] != null
           ? OrganizationIdSerializer.parse(
-              json["connected_organization_id"],
-              decodePath(path, "connected_organization_id")
+              json["connected_organization"],
+              decodePath(path, "connected_organization")
             )
-          : json["connected_organization_id"],
-      connectedTenantId:
-        json["connected_tenant_id"] != null
+          : json["connected_organization"],
+      connectedTenant:
+        json["connected_tenant"] != null
           ? TenantIdSerializer.parse(
-              json["connected_tenant_id"],
-              decodePath(path, "connected_tenant_id")
+              json["connected_tenant"],
+              decodePath(path, "connected_tenant")
             )
-          : json["connected_tenant_id"],
-      connectionType: ConnectionTypeSerializer.parse(
-        json["connection_type"],
-        decodePath(path, "connection_type")
-      ),
+          : json["connected_tenant"],
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       id: ConnectedAccountIdSerializer.parse(json["id"], decodePath(path, "id")),
-      metadata: json["metadata"],
+      invitation:
+        json["invitation"] != null
+          ? InvitationSerializer.parse(json["invitation"], decodePath(path, "invitation"))
+          : json["invitation"],
+      metadata:
+        json["metadata"] != null
+          ? decodeMap(json["metadata"], path, "metadata", (entry: any) => entry)
+          : json["metadata"],
       onboardingCompletedAt:
         json["onboarding_completed_at"] != null
           ? decodeDateTime(
@@ -91,36 +108,13 @@ export const ConnectedAccountSerializer = {
         json["onboarding_mode"],
         decodePath(path, "onboarding_mode")
       ),
-      pendingCountry:
-        json["pending_country"] != null
-          ? CountryCodeSerializer.parse(
-              json["pending_country"],
-              decodePath(path, "pending_country")
+      platformCustomer:
+        json["platform_customer"] != null
+          ? CustomerRefSerializer.parse(
+              json["platform_customer"],
+              decodePath(path, "platform_customer")
             )
-          : json["pending_country"],
-      pendingEmail:
-        json["pending_email"] != null
-          ? decodeString(json["pending_email"], path, "pending_email")
-          : json["pending_email"],
-      pendingOrganizationName:
-        json["pending_organization_name"] != null
-          ? decodeString(
-              json["pending_organization_name"],
-              path,
-              "pending_organization_name"
-            )
-          : json["pending_organization_name"],
-      platformCustomerId:
-        json["platform_customer_id"] != null
-          ? CustomerIdSerializer.parse(
-              json["platform_customer_id"],
-              decodePath(path, "platform_customer_id")
-            )
-          : json["platform_customer_id"],
-      platformOrganizationId: OrganizationIdSerializer.parse(
-        json["platform_organization_id"],
-        decodePath(path, "platform_organization_id")
-      ),
+          : json["platform_customer"],
       revokedAt:
         json["revoked_at"] != null
           ? decodeDateTime(json["revoked_at"], path, "revoked_at")
@@ -129,57 +123,50 @@ export const ConnectedAccountSerializer = {
         json["status"],
         decodePath(path, "status")
       ),
+      type: ConnectionTypeSerializer.parse(json["type"], decodePath(path, "type")),
     };
   },
 
   serialize(value: ConnectedAccount): any {
     return {
       ...extraProperties(value, [
-        "connectedOrganizationId",
-        "connectedTenantId",
-        "connectionType",
+        "connectedOrganization",
+        "connectedTenant",
         "createdAt",
         "id",
+        "invitation",
         "metadata",
         "onboardingCompletedAt",
         "onboardingMode",
-        "pendingCountry",
-        "pendingEmail",
-        "pendingOrganizationName",
-        "platformCustomerId",
-        "platformOrganizationId",
+        "platformCustomer",
         "revokedAt",
         "status",
+        "type",
       ]),
-      connected_organization_id:
-        value.connectedOrganizationId != null
-          ? OrganizationIdSerializer.serialize(value.connectedOrganizationId)
-          : value.connectedOrganizationId,
-      connected_tenant_id:
-        value.connectedTenantId != null
-          ? TenantIdSerializer.serialize(value.connectedTenantId)
-          : value.connectedTenantId,
-      connection_type: ConnectionTypeSerializer.serialize(value.connectionType),
+      connected_organization:
+        value.connectedOrganization != null
+          ? OrganizationIdSerializer.serialize(value.connectedOrganization)
+          : value.connectedOrganization,
+      connected_tenant:
+        value.connectedTenant != null
+          ? TenantIdSerializer.serialize(value.connectedTenant)
+          : value.connectedTenant,
       created_at: value.createdAt,
       id: ConnectedAccountIdSerializer.serialize(value.id),
+      invitation:
+        value.invitation != null
+          ? InvitationSerializer.serialize(value.invitation)
+          : value.invitation,
       metadata: value.metadata,
       onboarding_completed_at: value.onboardingCompletedAt,
       onboarding_mode: OnboardingModeSerializer.serialize(value.onboardingMode),
-      pending_country:
-        value.pendingCountry != null
-          ? CountryCodeSerializer.serialize(value.pendingCountry)
-          : value.pendingCountry,
-      pending_email: value.pendingEmail,
-      pending_organization_name: value.pendingOrganizationName,
-      platform_customer_id:
-        value.platformCustomerId != null
-          ? CustomerIdSerializer.serialize(value.platformCustomerId)
-          : value.platformCustomerId,
-      platform_organization_id: OrganizationIdSerializer.serialize(
-        value.platformOrganizationId
-      ),
+      platform_customer:
+        value.platformCustomer != null
+          ? CustomerRefSerializer.serialize(value.platformCustomer)
+          : value.platformCustomer,
       revoked_at: value.revokedAt,
       status: ConnectionStatusSerializer.serialize(value.status),
+      type: ConnectionTypeSerializer.serialize(value.type),
     };
   },
 };

@@ -1,8 +1,14 @@
 // this file is @generated
 
-import type { BillableMetricId } from "../models/billableMetricId.js";
-import { type UsageResponse, UsageResponseSerializer } from "../models/usageResponse.js";
-import { UsageCustomer } from "./usageCustomer.js";
+import { type EstimateUsage, EstimateUsageSerializer } from "../models/estimateUsage.js";
+import {
+  type UnattributedUsage,
+  UnattributedUsageSerializer,
+} from "../models/unattributedUsage.js";
+import { type UsageEstimate, UsageEstimateSerializer } from "../models/usageEstimate.js";
+import { type UsageReport, UsageReportSerializer } from "../models/usageReport.js";
+import { UsageCostsApi } from "./usageCostsApi.js";
+import { UsageEvents } from "./usageEvents.js";
 import type { APIPromise } from "../apiPromise.js";
 import {
   MeteroidRequest,
@@ -10,72 +16,187 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The query and header parameters of `retrieveSubscription`. */
-export interface UsageRetrieveSubscriptionOptions {
-  startDate?: string | undefined;
-  endDate?: string | undefined;
-  metricId?: BillableMetricId | undefined;
+/** The query and header parameters of `retrieveForCustomer`. */
+export interface UsageRetrieveForCustomerOptions {
+  /** The start, inclusive: a date (midnight UTC) or an RFC 3339 date-time. */
+  from: string;
+  /** The end, exclusive: a date or an RFC 3339 date-time, at most 366 days after `from`. */
+  to: string;
+  /** Only this metric, by code (or id). */
+  metric?: string | undefined;
+}
+
+/** The query and header parameters of `retrieveUnattributed`. */
+export interface UsageRetrieveUnattributedOptions {
+  /** The start, inclusive; the first day of the current month (UTC) when left out. */
+  from?: string | undefined;
+  /**
+   * The end, exclusive, at most 366 days after `from`; the first day of the next month when
+   * left out.
+   */
+  to?: string | undefined;
+}
+
+/** The query and header parameters of `retrieveForSubscription`. */
+export interface UsageRetrieveForSubscriptionOptions {
+  /**
+   * The start, inclusive: a date or an RFC 3339 date-time; the current period's start when
+   * left out.
+   */
+  from?: string | undefined;
+  /**
+   * The end, exclusive, at most 366 days after `from`; the current period's end when left
+   * out.
+   */
+  to?: string | undefined;
+  /** Only this metric, by code (or id). */
+  metric?: string | undefined;
 }
 
 /** The query and header parameters of `retrieveSummary`. */
 export interface UsageRetrieveSummaryOptions {
-  startDate: string;
-  endDate: string;
-  metricId?: BillableMetricId | undefined;
+  /** The start, inclusive: a date (midnight UTC) or an RFC 3339 date-time. */
+  from: string;
+  /** The end, exclusive: a date or an RFC 3339 date-time, at most 366 days after `from`. */
+  to: string;
+  /** Only this metric, by code (or id). */
+  metric?: string | undefined;
 }
 
 /** The usage operations, reached through the client's `usage`. */
 export class Usage {
-  private _customer?: UsageCustomer;
+  private _costs?: UsageCostsApi;
+  private _events?: UsageEvents;
   /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
-  /** The customer operations. */
-  public get customer(): UsageCustomer {
-    this._customer ??= new UsageCustomer(this.requestCtx);
-    return this._customer;
+  /** The costs operations. */
+  public get costs(): UsageCostsApi {
+    this._costs ??= new UsageCostsApi(this.requestCtx);
+    return this._costs;
+  }
+
+  /** The events operations. */
+  public get events(): UsageEvents {
+    this._events ??= new UsageEvents(this.requestCtx);
+    return this._events;
   }
 
   /**
-   * Get subscription usage
+   * Get a customer's usage
    *
-   * Retrieve aggregated usage data for a subscription's usage-based components.
-   * If start_date/end_date are omitted, defaults to the current billing period, and the response
-   * then carries the running total (beta): what each metric's usage adds so far to the next invoice,
-   * and what they add up to, before discounts and credits. That reading is shared for up to 30
-   * seconds (see `computed_at`). Counts towards the usage cost reads' rate limit.
+   * Its usage of each live metric (or of `metric`) over `[from, to)`, across its subscriptions,
+   * split by the metric's dimensions; 366 days at most. Counts towards the usage cost reads' rate
+   * limit.
    */
-  public retrieveSubscription(
-    subscriptionId: string,
-    options?: UsageRetrieveSubscriptionOptions,
+  public retrieveForCustomer(
+    idOrExternalId: string,
+    options: UsageRetrieveForCustomerOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<UsageResponse> {
+  ): APIPromise<UsageReport> {
     const request = new MeteroidRequest(
       "GET",
-      "/api/v1/usage/subscription/{subscription_id}"
+      "/api/v2/customers/{id_or_external_id}/usage"
     );
 
-    request.setPathParam("subscription_id", subscriptionId);
-    request.setQueryParam("start_date", options?.startDate);
-    request.setQueryParam("end_date", options?.endDate);
-    request.setQueryParam("metric_id", options?.metricId);
-    return request.send(this.requestCtx, UsageResponseSerializer.parse, requestOptions);
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setQueryParam("from", options.from);
+    request.setQueryParam("to", options.to);
+    request.setQueryParam("metric", options?.metric);
+    return request.send(this.requestCtx, UsageReportSerializer.parse, requestOptions);
   }
 
   /**
-   * Get usage summary
+   * Get a customer's unattributed usage
    *
-   * Retrieve aggregated usage data across all customers for the tenant.
+   * Its usage no subscription bills: while only subscriptions for resources price a metric (none
+   * for the customer itself), the events attributed to none of their resources.
+   */
+  public retrieveUnattributed(
+    idOrExternalId: string,
+    options?: UsageRetrieveUnattributedOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<UnattributedUsage> {
+    const request = new MeteroidRequest(
+      "GET",
+      "/api/v2/customers/{id_or_external_id}/usage/unattributed"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setQueryParam("from", options?.from);
+    request.setQueryParam("to", options?.to);
+    return request.send(
+      this.requestCtx,
+      UnattributedUsageSerializer.parse,
+      requestOptions
+    );
+  }
+
+  /**
+   * Get a subscription's usage
+   *
+   * Usage of each metric it bills over `[from, to)`, the current period by default. For the
+   * current period it also carries, in beta, the costs so far and where the period is heading
+   * (`projected_quantity`, `projected_costs`, `projected_totals`). That reading, quantities
+   * included, is shared for up to 30 seconds (`computed_at`); sending events drops it, but
+   * metering takes a few seconds to count them. To poll for events just sent, pass `from` and
+   * `to`: a range is read afresh each time. Counts towards the usage reads' rate limit.
+   */
+  public retrieveForSubscription(
+    idOrExternalId: string,
+    options?: UsageRetrieveForSubscriptionOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<UsageReport> {
+    const request = new MeteroidRequest(
+      "GET",
+      "/api/v2/subscriptions/{id_or_external_id}/usage"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setQueryParam("from", options?.from);
+    request.setQueryParam("to", options?.to);
+    request.setQueryParam("metric", options?.metric);
+    return request.send(this.requestCtx, UsageReportSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Estimate an event's fee
+   *
+   * What the event would add to the subscription's next invoice if ingested now, given this
+   * period's usage; nothing is written. With tiers, volumes or packages, it is what the period's
+   * price gains with the event. Before discounts, credits and tax. Counts towards the usage reads'
+   * rate limit.
+   */
+  public estimate(
+    idOrExternalId: string,
+    estimateUsage: EstimateUsage,
+    requestOptions?: RequestOptions
+  ): APIPromise<UsageEstimate> {
+    const request = new MeteroidRequest(
+      "POST",
+      "/api/v2/subscriptions/{id_or_external_id}/usage/estimate"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setBody(EstimateUsageSerializer.serialize(estimateUsage));
+    return request.send(this.requestCtx, UsageEstimateSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Get the usage summary
+   *
+   * The tenant's usage of each live metric (or of `metric`) over `[from, to)`, all customers
+   * together; 366 days at most. Counts towards the usage cost reads' rate limit.
    */
   public retrieveSummary(
     options: UsageRetrieveSummaryOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<UsageResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/usage/summary");
+  ): APIPromise<UsageReport> {
+    const request = new MeteroidRequest("GET", "/api/v2/usage/summary");
 
-    request.setQueryParam("start_date", options.startDate);
-    request.setQueryParam("end_date", options.endDate);
-    request.setQueryParam("metric_id", options?.metricId);
-    return request.send(this.requestCtx, UsageResponseSerializer.parse, requestOptions);
+    request.setQueryParam("from", options.from);
+    request.setQueryParam("to", options.to);
+    request.setQueryParam("metric", options?.metric);
+    return request.send(this.requestCtx, UsageReportSerializer.parse, requestOptions);
   }
 }
