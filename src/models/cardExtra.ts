@@ -26,6 +26,11 @@ export interface CardExtra {
   /** The charge's name; empty for the base price. */
   name: string;
   /**
+   * A share of the amount the usage sums, a decimal string: `"0.7"` for 0.7% of it. `price`
+   * is then absent.
+   */
+  percent?: string | undefined;
+  /**
    * A decimal string in the page's currency: the base price; per seat or unit; once; a
    * pack's. Absent for usage at a rate card's or by-dimension rates, and levels whose overage
    * varies.
@@ -48,6 +53,7 @@ export const CardExtraSerializer = {
         "kind",
         "lead",
         "name",
+        "percent",
         "price",
         "unit",
       ]),
@@ -67,6 +73,10 @@ export const CardExtraSerializer = {
       kind: ExtraKindSerializer.parse(json["kind"], decodePath(path, "kind")),
       lead: decodeBoolean(json["lead"], path, "lead"),
       name: decodeString(json["name"], path, "name"),
+      percent:
+        json["percent"] != null
+          ? decodeString(json["percent"], path, "percent")
+          : undefined,
       price:
         json["price"] != null ? decodeString(json["price"], path, "price") : undefined,
       unit: json["unit"] != null ? decodeString(json["unit"], path, "unit") : undefined,
@@ -83,6 +93,7 @@ export const CardExtraSerializer = {
         "kind",
         "lead",
         "name",
+        "percent",
         "price",
         "unit",
       ]),
@@ -94,6 +105,7 @@ export const CardExtraSerializer = {
       kind: ExtraKindSerializer.serialize(value.kind),
       lead: value.lead,
       name: value.name,
+      percent: value.percent,
       price: value.price,
       unit: value.unit,
     };

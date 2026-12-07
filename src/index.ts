@@ -1,6 +1,7 @@
 // this file is @generated
 import { AddOns } from "./api/addOns.js";
 import { Adoption } from "./api/adoption.js";
+import { Ai } from "./api/ai.js";
 import { CancellationFlow } from "./api/cancellationFlow.js";
 import { CheckoutSessions } from "./api/checkoutSessions.js";
 import { ConnectedAccounts } from "./api/connectedAccounts.js";
@@ -94,6 +95,9 @@ export type { AddOnsUnarchiveOptions } from "./api/addOns.js";
 export { Adoption } from "./api/adoption.js";
 export type { AdoptionListAccountsOptions } from "./api/adoption.js";
 export type { AdoptionReportMilestoneOptions } from "./api/adoption.js";
+export { Ai } from "./api/ai.js";
+export type { AiIngestLitellmLogsOptions } from "./api/ai.js";
+export type { AiExportTracesOptions } from "./api/ai.js";
 export { CancellationFlow } from "./api/cancellationFlow.js";
 export type { CancellationFlowAcceptOfferOptions } from "./api/cancellationFlow.js";
 export type { CancellationFlowConfirmOptions } from "./api/cancellationFlow.js";
@@ -226,6 +230,9 @@ export type { PlansUnarchiveOptions } from "./api/plans.js";
 export type { PlansListVersionsOptions } from "./api/plans.js";
 export { PlansDraft } from "./api/plansDraft.js";
 export type { PlansDraftPublishOptions } from "./api/plansDraft.js";
+export { PlansEntitlements } from "./api/plansEntitlements.js";
+export type { PlansEntitlementsListOptions } from "./api/plansEntitlements.js";
+export type { PlansEntitlementsCreateOptions } from "./api/plansEntitlements.js";
 export { PricingPages } from "./api/pricingPages.js";
 export type { PricingPagesRetrieveOptions } from "./api/pricingPages.js";
 export { ProductFamilies } from "./api/productFamilies.js";
@@ -401,6 +408,7 @@ export class Meteroid {
   readonly #options: MeteroidOptions;
   private _addOns?: AddOns;
   private _adoption?: Adoption;
+  private _ai?: Ai;
   private _cancellationFlow?: CancellationFlow;
   private _checkoutSessions?: CheckoutSessions;
   private _connectedAccounts?: ConnectedAccounts;
@@ -489,6 +497,12 @@ export class Meteroid {
   public get adoption(): Adoption {
     this._adoption ??= new Adoption(this.requestCtx);
     return this._adoption;
+  }
+
+  /** The ai API. */
+  public get ai(): Ai {
+    this._ai ??= new Ai(this.requestCtx);
+    return this._ai;
   }
 
   /** The cancellation flow API. */
