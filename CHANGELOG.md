@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.0.0](https://github.com/meteroid-oss/meteroid-node/compare/v0.32.0...v1.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#35](https://github.com/meteroid-oss/meteroid-node/issues/35))
+* **api:** `DELETE /api/v1/connected-accounts/{id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/credit-units/{id}/prices/{currency}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/custom-property-definitions/{id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/customers/{id_or_alias}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/entitlements/{entitlement_id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/oauth-apps/{id}`: api path removed without deprecation
+* **api:** `DELETE /api/v1/plans/versions/{plan_version_id}/minimum`: api path removed without deprecation
+* **api:** `DELETE /api/v1/webhooks/endpoints/{endpoint_id}`: api path removed without deprecation
+* **api:** `GET /api/v1/addons`: api path removed without deprecation
+* **api:** `GET /api/v1/addons/{addon_id}`: api path removed without deprecation
+* **api:** 90 more breaking changes
+
+### Features
+
+* **api:** `DELETE /api/v1/connected-accounts/{id}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/credit-units/{id}/prices/{currency}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/custom-property-definitions/{id}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/customers/{id_or_alias}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/entitlements/{entitlement_id}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/oauth-apps/{id}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/plans/versions/{plan_version_id}/minimum`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `DELETE /api/v1/webhooks/endpoints/{endpoint_id}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `GET /api/v1/addons/{addon_id}`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** `GET /api/v1/addons`: api path removed without deprecation ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** 90 more breaking changes ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#35](https://github.com/meteroid-oss/meteroid-node/issues/35)) ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+* **api:** update the API definitions ([da3ba1f](https://github.com/meteroid-oss/meteroid-node/commit/da3ba1fd02e5b825b9928d56c287d433d2f3e2ae))
+
 ## [0.32.0](https://github.com/meteroid-oss/meteroid-node/compare/v0.31.7...v0.32.0) (2026-12-03)
 
 
