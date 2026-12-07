@@ -2,10 +2,12 @@
 import { extraProperties } from "../json.js";
 import { decodeBoolean, decodeObject, decodePath } from "../decode.js";
 import { type Address, AddressSerializer } from "./address.js";
-
+/** Where goods are shipped: the billing address, or another. */
 export interface ShippingAddress {
+  /** Where goods are shipped, when not to the billing address. */
   address?: Address | null | undefined;
-  sameAsBilling: boolean;
+  /** Goods are shipped to the billing address; `address` is then not read. `false` by default. */
+  sameAsBilling?: boolean | undefined;
 }
 
 /** Converts `ShippingAddress` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -18,7 +20,10 @@ export const ShippingAddressSerializer = {
         json["address"] != null
           ? AddressSerializer.parse(json["address"], decodePath(path, "address"))
           : json["address"],
-      sameAsBilling: decodeBoolean(json["same_as_billing"], path, "same_as_billing"),
+      sameAsBilling:
+        json["same_as_billing"] != null
+          ? decodeBoolean(json["same_as_billing"], path, "same_as_billing")
+          : undefined,
     };
   },
 

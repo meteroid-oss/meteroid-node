@@ -1,13 +1,15 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeObject, decodePath, decodeString } from "../decode.js";
+import { decodeObject, decodePath } from "../decode.js";
 import { type EntitlementValue, EntitlementValueSerializer } from "./entitlementValue.js";
+import { type LevelResource, LevelResourceSerializer } from "./levelResource.js";
+import { type SubscriptionRef, SubscriptionRefSerializer } from "./subscriptionRef.js";
 /** A subscription including the feature at the level, with the value its rows give there. */
 export interface DecidingCandidate {
-  /** Absent for the whole customer. */
-  resourcePath?: string | null | undefined;
-  subscriptionId: string;
-  value?: EntitlementValue | null | undefined;
+  /** The resource it is for; absent for a subscription of the customer as a whole. */
+  resource?: LevelResource | undefined;
+  subscription: SubscriptionRef;
+  value?: EntitlementValue | undefined;
 }
 
 /** Converts `DecidingCandidate` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -15,28 +17,34 @@ export const DecidingCandidateSerializer = {
   parse(json: any, path = "$"): DecidingCandidate {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, ["resource_path", "subscription_id", "value"]),
-      resourcePath:
-        json["resource_path"] != null
-          ? decodeString(json["resource_path"], path, "resource_path")
-          : json["resource_path"],
-      subscriptionId: decodeString(json["subscription_id"], path, "subscription_id"),
+      ...extraProperties(json, ["resource", "subscription", "value"]),
+      resource:
+        json["resource"] != null
+          ? LevelResourceSerializer.parse(json["resource"], decodePath(path, "resource"))
+          : undefined,
+      subscription: SubscriptionRefSerializer.parse(
+        json["subscription"],
+        decodePath(path, "subscription")
+      ),
       value:
         json["value"] != null
           ? EntitlementValueSerializer.parse(json["value"], decodePath(path, "value"))
-          : json["value"],
+          : undefined,
     };
   },
 
   serialize(value: DecidingCandidate): any {
     return {
-      ...extraProperties(value, ["resourcePath", "subscriptionId", "value"]),
-      resource_path: value.resourcePath,
-      subscription_id: value.subscriptionId,
+      ...extraProperties(value, ["resource", "subscription", "value"]),
+      resource:
+        value.resource != null
+          ? LevelResourceSerializer.serialize(value.resource)
+          : undefined,
+      subscription: SubscriptionRefSerializer.serialize(value.subscription),
       value:
         value.value != null
           ? EntitlementValueSerializer.serialize(value.value)
-          : value.value,
+          : undefined,
     };
   },
 };

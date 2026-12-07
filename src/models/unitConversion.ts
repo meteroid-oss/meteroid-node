@@ -1,20 +1,13 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeInteger, decodeObject, decodePath } from "../decode.js";
-import {
-  type UnitConversionRoundingEnum,
-  UnitConversionRoundingEnumSerializer,
-} from "./unitConversionRoundingEnum.js";
-/**
- * Converts the aggregated usage into the unit prices are set in, e.g. tokens priced per 1M.
- * The usage is divided by `factor`, then rounded. Rounding applies to each priced group's
- * total for the billing period: each group of a segmented or grouped metric, and each matrix
- * cell, is rounded on its own, never each event.
- */
+import { type Rounding, RoundingSerializer } from "./rounding.js";
+/** Usage divided by `factor` (tokens priced per 1M: 1000000), then each period's total rounded. */
 export interface UnitConversion {
-  /** Raw units per priced unit, e.g. `1000000` to price per 1M. */
+  /** What usage is divided by, 1 or more. */
   factor: number;
-  rounding: UnitConversionRoundingEnum;
+  /** How each period's divided total is rounded. */
+  rounding: Rounding;
 }
 
 /** Converts `UnitConversion` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -24,10 +17,7 @@ export const UnitConversionSerializer = {
     return {
       ...extraProperties(json, ["factor", "rounding"]),
       factor: decodeInteger(json["factor"], path, "factor"),
-      rounding: UnitConversionRoundingEnumSerializer.parse(
-        json["rounding"],
-        decodePath(path, "rounding")
-      ),
+      rounding: RoundingSerializer.parse(json["rounding"], decodePath(path, "rounding")),
     };
   },
 
@@ -35,7 +25,7 @@ export const UnitConversionSerializer = {
     return {
       ...extraProperties(value, ["factor", "rounding"]),
       factor: value.factor,
-      rounding: UnitConversionRoundingEnumSerializer.serialize(value.rounding),
+      rounding: RoundingSerializer.serialize(value.rounding),
     };
   },
 };

@@ -4,42 +4,65 @@ import {
   decodeBoolean,
   decodeDateTime,
   decodeInteger,
-  decodeList,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
+import { type CouponAppliesTo, CouponAppliesToSerializer } from "./couponAppliesTo.js";
 import { type CouponDiscount, CouponDiscountSerializer } from "./couponDiscount.js";
+import {
+  type CouponEligibility,
+  CouponEligibilitySerializer,
+} from "./couponEligibility.js";
 import { type CouponId, CouponIdSerializer } from "./couponId.js";
-import { type PlanId, PlanIdSerializer } from "./planId.js";
-
+import { type Duration, DurationSerializer } from "./duration.js";
+import { type OfferRef, OfferRefSerializer } from "./offerRef.js";
+/**
+ * A code customers redeem: it gives its own discount or promotional credit, or a catalog offer,
+ * fixed when it is created.
+ */
 export interface Coupon {
-  archivedAt?: Date | null | undefined;
+  /** The plans and add-ons it may be redeemed with. */
+  appliesTo: CouponAppliesTo;
+  /** Archived: no longer redeemable, its code free for a new coupon. */
+  archived: boolean;
   /**
-   * A promotional-credit (`CREDIT`) code is stored upper-case; other codes as written. A code
-   * is redeemed by the coupon with exactly that code, else by the only live coupon equal to it
-   * ignoring the case of ASCII letters; several such coupons and no exact match make it
-   * ambiguous.
+   * What customers redeem: exactly, else ignoring the case of ASCII letters when one live
+   * coupon matches so. A promotional credit code is stored upper-case.
    */
   code: string;
   createdAt: Date;
-  description?: string | null | undefined;
+  description?: string | undefined;
+  /** Not redeemable until enabled again; its redemptions keep what they were given. */
   disabled: boolean;
-  discount: CouponDiscount;
+  /** What it takes off; null for a coupon giving an offer. */
+  discount: CouponDiscount | null;
   /**
-   * Applies to billing periods starting within this many months of the first paid period: one
-   * whose service period (not invoice date) starts before that start plus these months. A free
-   * trial counts none; redemptions keep theirs. Neither this nor `recurring_value`: forever.
+   * How long it discounts a subscription it is redeemed on; null for promotional credit and a
+   * coupon giving an offer (its grants have their windows).
    */
-  durationMonths?: number | null | undefined;
-  expiresAt?: Date | null | undefined;
+  duration: Duration | null;
+  /** Absent: anyone with the code. */
+  eligibility?: CouponEligibility | undefined;
+  /**
+   * Not redeemable from then on; its redemptions keep what they were given. Absent: it never
+   * expires.
+   */
+  expiresAt?: Date | undefined;
   id: CouponId;
-  planIds: PlanId[];
-  /** Invoices it discounts on a subscription, for coupons made before `duration_months`. */
-  recurringValue?: number | null | undefined;
+  /** Absent: never redeemed. */
+  lastRedemptionAt?: Date | undefined;
+  /** The catalog offer it gives; null for a coupon with a discount of its own. */
+  offer: OfferRef | null;
+  /** How many times it was redeemed. */
   redemptionCount: number;
-  redemptionLimit?: number | null | undefined;
+  /** How many subscriptions may redeem it; none: no limit. */
+  redemptionLimit?: number | undefined;
+  /** One customer may redeem it more than once. */
   reusable: boolean;
+  updatedAt: Date;
+  /** Not redeemable before; none: from its creation. */
+  validFrom?: Date | undefined;
 }
 
 /** Converts `Coupon` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -48,97 +71,129 @@ export const CouponSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "archived_at",
+        "applies_to",
+        "archived",
         "code",
         "created_at",
         "description",
         "disabled",
         "discount",
-        "duration_months",
+        "duration",
+        "eligibility",
         "expires_at",
         "id",
-        "plan_ids",
-        "recurring_value",
+        "last_redemption_at",
+        "offer",
         "redemption_count",
         "redemption_limit",
         "reusable",
+        "updated_at",
+        "valid_from",
       ]),
-      archivedAt:
-        json["archived_at"] != null
-          ? decodeDateTime(json["archived_at"], path, "archived_at")
-          : json["archived_at"],
+      appliesTo: CouponAppliesToSerializer.parse(
+        json["applies_to"],
+        decodePath(path, "applies_to")
+      ),
+      archived: decodeBoolean(json["archived"], path, "archived"),
       code: decodeString(json["code"], path, "code"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
-          : json["description"],
+          : undefined,
       disabled: decodeBoolean(json["disabled"], path, "disabled"),
-      discount: CouponDiscountSerializer.parse(
-        json["discount"],
-        decodePath(path, "discount")
-      ),
-      durationMonths:
-        json["duration_months"] != null
-          ? decodeInteger(json["duration_months"], path, "duration_months")
-          : json["duration_months"],
+      discount:
+        json["discount"] != null
+          ? CouponDiscountSerializer.parse(json["discount"], decodePath(path, "discount"))
+          : json["discount"],
+      duration:
+        json["duration"] != null
+          ? DurationSerializer.parse(json["duration"], decodePath(path, "duration"))
+          : json["duration"],
+      eligibility:
+        json["eligibility"] != null
+          ? CouponEligibilitySerializer.parse(
+              json["eligibility"],
+              decodePath(path, "eligibility")
+            )
+          : undefined,
       expiresAt:
         json["expires_at"] != null
           ? decodeDateTime(json["expires_at"], path, "expires_at")
-          : json["expires_at"],
+          : undefined,
       id: CouponIdSerializer.parse(json["id"], decodePath(path, "id")),
-      planIds: decodeList(
-        json["plan_ids"],
-        path,
-        "plan_ids",
-        (item: any, p: string, i: number) =>
-          PlanIdSerializer.parse(item, decodePath(p, i))
-      ),
-      recurringValue:
-        json["recurring_value"] != null
-          ? decodeInteger(json["recurring_value"], path, "recurring_value")
-          : json["recurring_value"],
+      lastRedemptionAt:
+        json["last_redemption_at"] != null
+          ? decodeDateTime(json["last_redemption_at"], path, "last_redemption_at")
+          : undefined,
+      offer:
+        json["offer"] != null
+          ? OfferRefSerializer.parse(json["offer"], decodePath(path, "offer"))
+          : json["offer"],
       redemptionCount: decodeInteger(json["redemption_count"], path, "redemption_count"),
       redemptionLimit:
         json["redemption_limit"] != null
           ? decodeInteger(json["redemption_limit"], path, "redemption_limit")
-          : json["redemption_limit"],
+          : undefined,
       reusable: decodeBoolean(json["reusable"], path, "reusable"),
+      updatedAt: decodeDateTime(json["updated_at"], path, "updated_at"),
+      validFrom:
+        json["valid_from"] != null
+          ? decodeDateTime(json["valid_from"], path, "valid_from")
+          : undefined,
     };
   },
 
   serialize(value: Coupon): any {
     return {
       ...extraProperties(value, [
-        "archivedAt",
+        "appliesTo",
+        "archived",
         "code",
         "createdAt",
         "description",
         "disabled",
         "discount",
-        "durationMonths",
+        "duration",
+        "eligibility",
         "expiresAt",
         "id",
-        "planIds",
-        "recurringValue",
+        "lastRedemptionAt",
+        "offer",
         "redemptionCount",
         "redemptionLimit",
         "reusable",
+        "updatedAt",
+        "validFrom",
       ]),
-      archived_at: value.archivedAt,
+      applies_to: CouponAppliesToSerializer.serialize(value.appliesTo),
+      archived: value.archived,
       code: value.code,
       created_at: value.createdAt,
       description: value.description,
       disabled: value.disabled,
-      discount: CouponDiscountSerializer.serialize(value.discount),
-      duration_months: value.durationMonths,
+      discount:
+        value.discount != null
+          ? CouponDiscountSerializer.serialize(value.discount)
+          : value.discount,
+      duration:
+        value.duration != null
+          ? DurationSerializer.serialize(value.duration)
+          : value.duration,
+      eligibility:
+        value.eligibility != null
+          ? CouponEligibilitySerializer.serialize(value.eligibility)
+          : undefined,
       expires_at: value.expiresAt,
       id: CouponIdSerializer.serialize(value.id),
-      plan_ids: value.planIds.map((item: any) => PlanIdSerializer.serialize(item)),
-      recurring_value: value.recurringValue,
+      last_redemption_at: value.lastRedemptionAt,
+      offer:
+        value.offer != null ? OfferRefSerializer.serialize(value.offer) : value.offer,
       redemption_count: value.redemptionCount,
       redemption_limit: value.redemptionLimit,
       reusable: value.reusable,
+      updated_at: value.updatedAt,
+      valid_from: value.validFrom,
     };
   },
 };

@@ -1,16 +1,18 @@
 // this file is @generated
 
 import {
-  type CreateCreditGrantRequest,
-  CreateCreditGrantRequestSerializer,
-} from "../models/createCreditGrantRequest.js";
-import { type CreditGrant, CreditGrantSerializer } from "../models/creditGrant.js";
+  type CreateCreditGrant,
+  CreateCreditGrantSerializer,
+} from "../models/createCreditGrant.js";
 import {
-  type CreditGrantListResponse,
-  CreditGrantListResponseSerializer,
-} from "../models/creditGrantListResponse.js";
-import type { CreditGrantStatus } from "../models/creditGrantStatus.js";
-import type { Currency } from "../models/currency.js";
+  type CustomerCreditGrant,
+  CustomerCreditGrantSerializer,
+} from "../models/customerCreditGrant.js";
+import {
+  type CustomerCreditGrantList,
+  CustomerCreditGrantListSerializer,
+} from "../models/customerCreditGrantList.js";
+import type { GrantStatus } from "../models/grantStatus.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
 import {
@@ -21,30 +23,32 @@ import {
 
 /** The query and header parameters of `list`. */
 export interface CreditsGrantsListOptions {
-  /** Only grants in this currency. */
-  currency?: Currency | undefined;
-  /** Only grants in this credit unit (its code); excludes `currency`. */
+  /** Only the grants in this currency (ISO 4217). */
+  currency?: string | undefined;
+  /** Only the grants in this credit unit (its code); excludes `currency`. */
   creditUnit?: string | undefined;
-  status?: CreditGrantStatus | undefined;
   /**
-   * Only the grants that belong to this subscription (`sub_…`); excludes
-   * `usable_by_subscription_id`.
+   * Only the grants in one of these statuses: repeat the parameter for several
+   * (`?status=pending&status=active`).
    */
-  subscriptionId?: string | undefined;
-  /**
-   * Only the credit this subscription (`sub_…`) can use: its own grants and the customer's
-   * grants that belong to no subscription. Excludes `subscription_id`.
-   */
-  usableBySubscriptionId?: string | undefined;
-  /** Page number (0-indexed) */
-  page?: number | undefined;
-  /** Number of items per page */
-  perPage?: number | undefined;
+  status?: GrantStatus[] | undefined;
+  /** Only the grants that belong to this subscription, by id or external id. */
+  subscription?: string | undefined;
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
 }
 
 /** The query and header parameters of `create`. */
 export interface CreditsGrantsCreateOptions {
-  /** Required; reuse it only to retry the same request */
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
   idempotencyKey: string;
 }
 
@@ -54,84 +58,111 @@ export class CreditsGrants {
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**
-   * List credit grants
+   * List a customer's credit grants
    *
-   * A customer's credit grants, newest first, in every currency and credit unit unless filtered.
+   * Newest first, in every currency and credit unit unless filtered. Paged by cursor: a grant
+   * recorded meanwhile is on the first page, and shifts none of the others.
    *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
    * over every item of every page, fetched on demand.
    */
   public list(
-    idOrAlias: string,
+    idOrExternalId: string,
     options?: CreditsGrantsListOptions,
     requestOptions?: RequestOptions
-  ): PagePromise<CreditGrantListResponse, CreditGrant> {
-    return new PagePromise<CreditGrantListResponse, CreditGrant>(
+  ): PagePromise<CustomerCreditGrantList, CustomerCreditGrant> {
+    return new PagePromise<CustomerCreditGrantList, CustomerCreditGrant>(
       {
-        style: "page",
+        style: "cursor",
         items: (page) => page.data,
-        totalPages: (page) => page.paginationMeta?.totalPages,
-        firstPage: 0,
-        fetch: (page) =>
-          this.#list(idOrAlias, { ...options, page: page }, requestOptions),
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#list(
+            idOrExternalId,
+            cursor === undefined ? options : { ...options, after: cursor },
+            requestOptions
+          ),
       },
-      options?.page
+      options?.after
     );
   }
 
   #list(
-    idOrAlias: string,
+    idOrExternalId: string,
     options?: CreditsGrantsListOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<CreditGrantListResponse> {
+  ): APIPromise<CustomerCreditGrantList> {
     const request = new MeteroidRequest(
       "GET",
-      "/api/v1/customers/{id_or_alias}/credit-grants"
+      "/api/v2/customers/{id_or_external_id}/credit-grants"
     );
 
-    request.setPathParam("id_or_alias", idOrAlias);
+    request.setPathParam("id_or_external_id", idOrExternalId);
     request.setQueryParam("currency", options?.currency);
     request.setQueryParam("credit_unit", options?.creditUnit);
-    request.setQueryParam("status", options?.status);
-    request.setQueryParam("subscription_id", options?.subscriptionId);
-    request.setQueryParam("usable_by_subscription_id", options?.usableBySubscriptionId);
-    request.setQueryParam("page", options?.page);
-    request.setQueryParam("per_page", options?.perPage);
+    request.setExplodedQueryParam("status", options?.status);
+    request.setQueryParam("subscription", options?.subscription);
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
     return request.send(
       this.requestCtx,
-      CreditGrantListResponseSerializer.parse,
+      CustomerCreditGrantListSerializer.parse,
       requestOptions
     );
   }
 
   /**
-   * Create a credit grant
+   * Grant credit
    *
-   * Grants credit without charging or invoicing: PROMOTIONAL credit for free, or PAID credit the
-   * customer paid for outside Meteroid ("Paid outside Meteroid"). A PAID currency grant whose
-   * `cost` is below its `amount` is split into a PAID grant for the cost and a PROMOTIONAL bonus
-   * grant for the rest, returned as `bonus_grant_id`; a `cost` above the `amount` is refused.
-   * For a customer of a French invoicing entity, PAID credit that cost more than zero needs a
-   * `reference` to the invoice or receipt of its payment. Sell credit through Meteroid with a
-   * top-up.
+   * Credit given (`promotional`), or paid for outside of Meteroid (`paid`), without charging or
+   * invoicing. Credit pays usage from when it takes effect: usage of a period that ended before it,
+   * back-billed later, stays due (back-billed fixed fees are paid). An `Idempotency-Key` is
+   * required.
    */
   public create(
-    idOrAlias: string,
-    createCreditGrantRequest: CreateCreditGrantRequest,
+    idOrExternalId: string,
+    createCreditGrant: CreateCreditGrant,
     options: CreditsGrantsCreateOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<CreditGrant> {
+  ): APIPromise<CustomerCreditGrant> {
     const request = new MeteroidRequest(
       "POST",
-      "/api/v1/customers/{id_or_alias}/credit-grants"
+      "/api/v2/customers/{id_or_external_id}/credit-grants"
     );
 
-    request.setPathParam("id_or_alias", idOrAlias);
+    request.setPathParam("id_or_external_id", idOrExternalId);
     request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
-    request.setBody(
-      CreateCreditGrantRequestSerializer.serialize(createCreditGrantRequest)
+    request.setBody(CreateCreditGrantSerializer.serialize(createCreditGrant));
+    return request.send(
+      this.requestCtx,
+      CustomerCreditGrantSerializer.parse,
+      requestOptions
     );
-    return request.send(this.requestCtx, CreditGrantSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Get a customer's credit grant
+   *
+   * As the customer's credit grants list it: what is left of it, its state now, what it pays.
+   */
+  public retrieve(
+    idOrExternalId: string,
+    id: string,
+    requestOptions?: RequestOptions
+  ): APIPromise<CustomerCreditGrant> {
+    const request = new MeteroidRequest(
+      "GET",
+      "/api/v2/customers/{id_or_external_id}/credit-grants/{id}"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setPathParam("id", id);
+    return request.send(
+      this.requestCtx,
+      CustomerCreditGrantSerializer.parse,
+      requestOptions
+    );
   }
 }

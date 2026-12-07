@@ -2,16 +2,19 @@
 
 import { type CreditNote, CreditNoteSerializer } from "../models/creditNote.js";
 import {
-  type CreditNoteCustomPropertiesRequest,
-  CreditNoteCustomPropertiesRequestSerializer,
-} from "../models/creditNoteCustomPropertiesRequest.js";
-import {
-  type CreditNoteListResponse,
-  CreditNoteListResponseSerializer,
-} from "../models/creditNoteListResponse.js";
+  type CreditNoteList,
+  CreditNoteListSerializer,
+} from "../models/creditNoteList.js";
 import type { CreditNoteStatus } from "../models/creditNoteStatus.js";
-import type { CustomerId } from "../models/customerId.js";
-import type { InvoiceId } from "../models/invoiceId.js";
+import {
+  type IssueCreditNote,
+  IssueCreditNoteSerializer,
+} from "../models/issueCreditNote.js";
+import type { Order } from "../models/order.js";
+import {
+  type UpdateCreditNote,
+  UpdateCreditNoteSerializer,
+} from "../models/updateCreditNote.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
 import {
@@ -23,19 +26,39 @@ import type { BinaryResponse } from "../streaming.js";
 
 /** The query and header parameters of `list`. */
 export interface CreditNotesListOptions {
-  /** Filter by customer ID */
-  customerId?: CustomerId | undefined;
-  /** Filter by invoice ID */
-  invoiceId?: InvoiceId | undefined;
-  status?: CreditNoteStatus | undefined;
-  /** Free-text search over credit note number. */
-  search?: string | undefined;
-  /** Sort order. Format: `column.direction`. Allowed columns: `created_at`, `credit_note_number`, `total`, `status`. Direction: `asc` or `desc`. Default: `created_at.desc`. */
-  orderBy?: string | undefined;
-  /** Page number (0-indexed) */
-  page?: number | undefined;
-  /** Number of items per page */
-  perPage?: number | undefined;
+  /** Only this customer's: its id or external id. */
+  customer?: string | undefined;
+  /** Only those crediting this invoice, by id. */
+  invoice?: string | undefined;
+  /** Only this subscription's, by id or external id. */
+  subscription?: string | undefined;
+  /**
+   * Only those in one of these statuses: repeat the parameter for several
+   * (`?status=draft&status=finalized`).
+   */
+  status?: CreditNoteStatus[] | undefined;
+  /** Only those created after this moment (RFC 3339). */
+  createdAfter?: Date | undefined;
+  /** Only those created before this moment (RFC 3339). */
+  createdBefore?: Date | undefined;
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
+  /** `desc`, newest first (the default), or `asc`, oldest first. */
+  order?: Order | undefined;
+}
+
+/** The query and header parameters of `create`. */
+export interface CreditNotesCreateOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey: string;
 }
 
 /** The credit notes operations, reached through the client's `creditNotes`. */
@@ -46,7 +69,8 @@ export class CreditNotes {
   /**
    * List credit notes
    *
-   * List a tenant's credit notes, optionally filtered by customer, invoice or status.
+   * The tenant's credit notes, newest first unless `order=asc`, paged by cursor, without their
+   * lines.
    *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
@@ -55,111 +79,118 @@ export class CreditNotes {
   public list(
     options?: CreditNotesListOptions,
     requestOptions?: RequestOptions
-  ): PagePromise<CreditNoteListResponse, CreditNote> {
-    return new PagePromise<CreditNoteListResponse, CreditNote>(
+  ): PagePromise<CreditNoteList, CreditNote> {
+    return new PagePromise<CreditNoteList, CreditNote>(
       {
-        style: "page",
+        style: "cursor",
         items: (page) => page.data,
-        totalPages: (page) => page.paginationMeta?.totalPages,
-        firstPage: 0,
-        fetch: (page) => this.#list({ ...options, page: page }, requestOptions),
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#list(
+            cursor === undefined ? options : { ...options, after: cursor },
+            requestOptions
+          ),
       },
-      options?.page
+      options?.after
     );
   }
 
   #list(
     options?: CreditNotesListOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<CreditNoteListResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/credit-notes");
+  ): APIPromise<CreditNoteList> {
+    const request = new MeteroidRequest("GET", "/api/v2/credit-notes");
 
-    request.setQueryParam("customer_id", options?.customerId);
-    request.setQueryParam("invoice_id", options?.invoiceId);
-    request.setQueryParam("status", options?.status);
-    request.setQueryParam("search", options?.search);
-    request.setQueryParam("order_by", options?.orderBy);
-    request.setQueryParam("page", options?.page);
-    request.setQueryParam("per_page", options?.perPage);
-    return request.send(
-      this.requestCtx,
-      CreditNoteListResponseSerializer.parse,
-      requestOptions
-    );
+    request.setQueryParam("customer", options?.customer);
+    request.setQueryParam("invoice", options?.invoice);
+    request.setQueryParam("subscription", options?.subscription);
+    request.setExplodedQueryParam("status", options?.status);
+    request.setQueryParam("created_after", options?.createdAfter);
+    request.setQueryParam("created_before", options?.createdBefore);
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
+    request.setQueryParam("order", options?.order);
+    return request.send(this.requestCtx, CreditNoteListSerializer.parse, requestOptions);
   }
 
   /**
-   * Get credit note
+   * Issue a credit note
    *
-   * Retrieve a single credit note by ID.
+   * Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
+   * the dashboard does: the credit goes back as `type` says (to the customer's
+   * balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
+   * Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+   * credits twice.
    */
-  public retrieve(
-    creditNoteId: string,
+  public create(
+    issueCreditNote: IssueCreditNote,
+    options: CreditNotesCreateOptions,
     requestOptions?: RequestOptions
   ): APIPromise<CreditNote> {
-    const request = new MeteroidRequest("GET", "/api/v1/credit-notes/{credit_note_id}");
+    const request = new MeteroidRequest("POST", "/api/v2/credit-notes");
 
-    request.setPathParam("credit_note_id", creditNoteId);
+    request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
+    request.setBody(IssueCreditNoteSerializer.serialize(issueCreditNote));
     return request.send(this.requestCtx, CreditNoteSerializer.parse, requestOptions);
   }
 
   /**
-   * Update credit note custom properties
+   * Get a credit note
    *
-   * Merge custom property values onto a credit note (send a key with `null` to remove it).
-   * Values are validated against the tenant's `CREDIT_NOTE` property definitions. Allowed at any
-   * status — custom properties are external workflow metadata and stay editable after the credit
-   * note is finalized.
+   * With its lines, rendered as an invoice's.
    */
-  public updateCustomProperties(
-    creditNoteId: string,
-    creditNoteCustomPropertiesRequest: CreditNoteCustomPropertiesRequest,
-    requestOptions?: RequestOptions
-  ): APIPromise<CreditNote> {
-    const request = new MeteroidRequest(
-      "PATCH",
-      "/api/v1/credit-notes/{credit_note_id}/custom-properties"
-    );
+  public retrieve(id: string, requestOptions?: RequestOptions): APIPromise<CreditNote> {
+    const request = new MeteroidRequest("GET", "/api/v2/credit-notes/{id}");
 
-    request.setPathParam("credit_note_id", creditNoteId);
-    request.setBody(
-      CreditNoteCustomPropertiesRequestSerializer.serialize(
-        creditNoteCustomPropertiesRequest
-      )
-    );
+    request.setPathParam("id", id);
     return request.send(this.requestCtx, CreditNoteSerializer.parse, requestOptions);
   }
 
-  /** `GET /api/v1/credit-notes/{credit_note_id}/download`. */
-  public download(
-    creditNoteId: string,
+  /**
+   * Update a credit note
+   *
+   * A JSON merge patch of its custom properties.
+   */
+  public update(
+    id: string,
+    updateCreditNote: UpdateCreditNote,
+    requestOptions?: RequestOptions
+  ): APIPromise<CreditNote> {
+    const request = new MeteroidRequest("PATCH", "/api/v2/credit-notes/{id}");
+
+    request.setPathParam("id", id);
+    request.setBody(UpdateCreditNoteSerializer.serialize(updateCreditNote));
+    return request.send(this.requestCtx, CreditNoteSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Download a credit note's PDF
+   *
+   * `404` until it is generated, shortly after the note is finalized: see `files.pdf`.
+   */
+  public downloadPdf(
+    id: string,
     requestOptions?: RequestOptions
   ): APIPromise<BinaryResponse> {
-    const request = new MeteroidRequest(
-      "GET",
-      "/api/v1/credit-notes/{credit_note_id}/download"
-    );
+    const request = new MeteroidRequest("GET", "/api/v2/credit-notes/{id}/pdf");
 
-    request.setPathParam("credit_note_id", creditNoteId);
+    request.setPathParam("id", id);
     return request.sendBinary(this.requestCtx, requestOptions);
   }
 
   /**
-   * Download credit note e-invoice XML
+   * Download a credit note's e-invoice
    *
-   * Download the structured e-invoice (EN 16931 XML) issued with a credit note. For
-   * Factur-X the same XML is also embedded in the PDF.
+   * The structured e-invoice (EN 16931 XML) issued with it. `404` when it was not issued as one.
    */
   public downloadXml(
-    creditNoteId: string,
+    id: string,
     requestOptions?: RequestOptions
   ): APIPromise<BinaryResponse> {
-    const request = new MeteroidRequest(
-      "GET",
-      "/api/v1/credit-notes/{credit_note_id}/xml"
-    );
+    const request = new MeteroidRequest("GET", "/api/v2/credit-notes/{id}/xml");
 
-    request.setPathParam("credit_note_id", creditNoteId);
+    request.setPathParam("id", id);
     return request.sendBinary(this.requestCtx, requestOptions);
   }
 }

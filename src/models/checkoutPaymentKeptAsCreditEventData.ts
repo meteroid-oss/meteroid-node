@@ -1,36 +1,34 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeInteger, decodeObject, decodePath, decodeString } from "../decode.js";
-import {
-  type CheckoutSessionId,
-  CheckoutSessionIdSerializer,
-} from "./checkoutSessionId.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CheckoutSession, CheckoutSessionSerializer } from "./checkoutSession.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
 import {
   type PaymentTransactionId,
   PaymentTransactionIdSerializer,
 } from "./paymentTransactionId.js";
-import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
-import { type ResourceId, ResourceIdSerializer } from "./resourceId.js";
+import { type PlanRef, PlanRefSerializer } from "./planRef.js";
+import { type ResourceRef, ResourceRefSerializer } from "./resourceRef.js";
 /**
  * A self-serve checkout was paid but its subscription could not be created (its resource was
  * sold meanwhile, or is no longer the customer's): the payment is kept as the customer's credit
- * and the checkout is cancelled.
+ * and the session is cancelled.
  */
 export interface CheckoutPaymentKeptAsCreditEventData {
-  /** Credited to the customer, in the currency's minor units. */
+  /** Credited to the customer, in minor units of `currency`. */
   amount: number;
-  checkoutSessionId: CheckoutSessionId;
+  /** The checkout session, cancelled, as `GET /checkout-sessions/{id}` reads it. */
+  checkoutSession: CheckoutSession;
   currency: string;
-  customerId: CustomerId;
+  customer: CustomerRef;
   /** The payment kept as credit. */
-  paymentId: PaymentTransactionId;
-  /** The plan version the checkout sold. */
-  planVersionId?: PlanVersionId | null | undefined;
+  payment: PaymentTransactionId;
+  /** The plan the session sold, with its version. */
+  plan?: PlanRef | undefined;
   /** Why the subscription was refused. */
   reason: string;
   /** The resource the subscription was for; absent for the whole customer. */
-  resourceId?: ResourceId | null | undefined;
+  resource?: ResourceRef | undefined;
 }
 
 /** Converts `CheckoutPaymentKeptAsCreditEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -40,43 +38,37 @@ export const CheckoutPaymentKeptAsCreditEventDataSerializer = {
     return {
       ...extraProperties(json, [
         "amount",
-        "checkout_session_id",
+        "checkout_session",
         "currency",
-        "customer_id",
-        "payment_id",
-        "plan_version_id",
+        "customer",
+        "payment",
+        "plan",
         "reason",
-        "resource_id",
+        "resource",
       ]),
       amount: decodeInteger(json["amount"], path, "amount"),
-      checkoutSessionId: CheckoutSessionIdSerializer.parse(
-        json["checkout_session_id"],
-        decodePath(path, "checkout_session_id")
+      checkoutSession: CheckoutSessionSerializer.parse(
+        json["checkout_session"],
+        decodePath(path, "checkout_session")
       ),
       currency: decodeString(json["currency"], path, "currency"),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
-      paymentId: PaymentTransactionIdSerializer.parse(
-        json["payment_id"],
-        decodePath(path, "payment_id")
+      payment: PaymentTransactionIdSerializer.parse(
+        json["payment"],
+        decodePath(path, "payment")
       ),
-      planVersionId:
-        json["plan_version_id"] != null
-          ? PlanVersionIdSerializer.parse(
-              json["plan_version_id"],
-              decodePath(path, "plan_version_id")
-            )
-          : json["plan_version_id"],
+      plan:
+        json["plan"] != null
+          ? PlanRefSerializer.parse(json["plan"], decodePath(path, "plan"))
+          : undefined,
       reason: decodeString(json["reason"], path, "reason"),
-      resourceId:
-        json["resource_id"] != null
-          ? ResourceIdSerializer.parse(
-              json["resource_id"],
-              decodePath(path, "resource_id")
-            )
-          : json["resource_id"],
+      resource:
+        json["resource"] != null
+          ? ResourceRefSerializer.parse(json["resource"], decodePath(path, "resource"))
+          : undefined,
     };
   },
 
@@ -84,28 +76,25 @@ export const CheckoutPaymentKeptAsCreditEventDataSerializer = {
     return {
       ...extraProperties(value, [
         "amount",
-        "checkoutSessionId",
+        "checkoutSession",
         "currency",
-        "customerId",
-        "paymentId",
-        "planVersionId",
+        "customer",
+        "payment",
+        "plan",
         "reason",
-        "resourceId",
+        "resource",
       ]),
       amount: value.amount,
-      checkout_session_id: CheckoutSessionIdSerializer.serialize(value.checkoutSessionId),
+      checkout_session: CheckoutSessionSerializer.serialize(value.checkoutSession),
       currency: value.currency,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
-      payment_id: PaymentTransactionIdSerializer.serialize(value.paymentId),
-      plan_version_id:
-        value.planVersionId != null
-          ? PlanVersionIdSerializer.serialize(value.planVersionId)
-          : value.planVersionId,
+      customer: CustomerRefSerializer.serialize(value.customer),
+      payment: PaymentTransactionIdSerializer.serialize(value.payment),
+      plan: value.plan != null ? PlanRefSerializer.serialize(value.plan) : undefined,
       reason: value.reason,
-      resource_id:
-        value.resourceId != null
-          ? ResourceIdSerializer.serialize(value.resourceId)
-          : value.resourceId,
+      resource:
+        value.resource != null
+          ? ResourceRefSerializer.serialize(value.resource)
+          : undefined,
     };
   },
 };

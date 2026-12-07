@@ -2,14 +2,20 @@
 import { extraProperties } from "../json.js";
 import { decodeObject, decodePath, decodeString } from "../decode.js";
 import { type CountryCode, CountryCodeSerializer } from "./countryCode.js";
-
+/** A postal address; every part may be left out. */
 export interface Address {
+  /** The city or locality. */
   city?: string | null | undefined;
+  /** ISO 3166-1 alpha-2. */
   country?: CountryCode | null | undefined;
+  /** The street and number. */
   line1?: string | null | undefined;
+  /** The rest of the street address: a building, a suite, a floor. */
   line2?: string | null | undefined;
+  /** The postal or ZIP code. */
+  postalCode?: string | null | undefined;
+  /** State, province or region. */
   state?: string | null | undefined;
-  zipCode?: string | null | undefined;
 }
 
 /** Converts `Address` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -22,8 +28,8 @@ export const AddressSerializer = {
         "country",
         "line1",
         "line2",
+        "postal_code",
         "state",
-        "zip_code",
       ]),
       city:
         json["city"] != null ? decodeString(json["city"], path, "city") : json["city"],
@@ -39,14 +45,14 @@ export const AddressSerializer = {
         json["line2"] != null
           ? decodeString(json["line2"], path, "line2")
           : json["line2"],
+      postalCode:
+        json["postal_code"] != null
+          ? decodeString(json["postal_code"], path, "postal_code")
+          : json["postal_code"],
       state:
         json["state"] != null
           ? decodeString(json["state"], path, "state")
           : json["state"],
-      zipCode:
-        json["zip_code"] != null
-          ? decodeString(json["zip_code"], path, "zip_code")
-          : json["zip_code"],
     };
   },
 
@@ -57,8 +63,8 @@ export const AddressSerializer = {
         "country",
         "line1",
         "line2",
+        "postalCode",
         "state",
-        "zipCode",
       ]),
       city: value.city,
       country:
@@ -67,8 +73,8 @@ export const AddressSerializer = {
           : value.country,
       line1: value.line1,
       line2: value.line2,
+      postal_code: value.postalCode,
       state: value.state,
-      zip_code: value.zipCode,
     };
   },
 };

@@ -9,51 +9,64 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
-import {
-  type WebhookEndpointDisabledReason,
-  WebhookEndpointDisabledReasonSerializer,
-} from "./webhookEndpointDisabledReason.js";
+import { type DisabledReason, DisabledReasonSerializer } from "./disabledReason.js";
+import { type EventType, EventTypeSerializer } from "./eventType.js";
 import {
   type WebhookEndpointId,
   WebhookEndpointIdSerializer,
 } from "./webhookEndpointId.js";
 import { type WebhookHeader, WebhookHeaderSerializer } from "./webhookHeader.js";
-/** A destination Meteroid POSTs signed event payloads to. */
+/** Where Meteroid POSTs the signed payloads of the events it subscribes to. */
 export interface WebhookEndpoint {
-  /** Failures since the last success, reset to 0 on any 2xx. */
+  /**
+   * The API version its payloads are rendered at: the `Meteroid-Version` it was created at,
+   * or the one a patch set: v2's envelopes, whose `data` reads as the resource's v2 GET.
+   * Absent on an endpoint created through v1 (or the dashboard before it pinned versions),
+   * which keeps v1's payloads. A pinned endpoint never changes shape: only a patch moves it.
+   */
+  apiVersion?: string | undefined;
+  /** Archived (`POST …/archive`): it receives nothing more, and is read only in that answer. */
+  archived: boolean;
+  /** When it was archived; absent on a live endpoint. */
+  archivedAt?: Date | undefined;
+  /** Failures since the last success; 0 again on any 2xx. */
   consecutiveFailures: number;
+  /** When it was created. */
   createdAt: Date;
-  description?: string | null | undefined;
+  /** What the endpoint is for, as the tenant wrote it. */
+  description?: string | undefined;
+  /** A disabled endpoint receives nothing: its deliveries are cancelled. */
   disabled: boolean;
-  disabledReason?: (WebhookEndpointDisabledReason | (string & {})) | null | undefined;
+  /** Why it is disabled; absent while it is enabled. */
+  disabledReason?: DisabledReason | undefined;
   /**
-   * Subscribed event types. Empty means every event type of the endpoint's API version (API v1's on v1 payloads, every type on
-   * API v2's) except Beta ones, which are sent only to endpoints that list them.
+   * The event types it receives, as a payload's `type` names them (`invoice.paid`). Empty:
+   * every event type of its `api_version` but the beta ones, sent only to endpoints naming
+   * them; with no `api_version` (API v1's payloads), API v1's event types.
    */
-  eventTypes: string[];
-  /** Custom headers sent with every delivery. */
+  eventTypes: EventType[];
+  /** The headers sent with every delivery, beside the signature's. */
   headers: WebhookHeader[];
+  /** The endpoint's id, `whe_…`. */
   id: WebhookEndpointId;
-  lastFailureAt?: Date | null | undefined;
-  lastSuccessAt?: Date | null | undefined;
-  /**
-   * How many deliveries this endpoint may have in flight at once. Read-only; it is
-   * set from the tenant's environment when the endpoint is created.
-   */
+  /** When a delivery to it last failed. */
+  lastFailureAt?: Date | undefined;
+  /** When it last answered a delivery with a 2xx. */
+  lastSuccessAt?: Date | undefined;
+  /** Deliveries in flight at once, at most; set from the tenant's environment. */
   maxInFlight: number;
-  /**
-   * A sensitive header still waits for its value; the endpoint cannot be enabled
-   * until it is set.
-   */
+  /** A sensitive header waits for its value: the endpoint cannot be enabled before. */
   needsSetup: boolean;
   /**
-   * The endpoint was unreachable several times in a row: nothing is sent before
-   * this time, then it is retried one delivery at a time until it answers again.
+   * Unreachable several times in a row: nothing is sent before then, then one delivery at a
+   * time until it answers.
    */
-  pausedUntil?: Date | null | undefined;
+  pausedUntil?: Date | undefined;
   /** Deliveries started per second, at most. */
-  rateLimitPerSec?: number | null | undefined;
-  updatedAt?: Date | null | undefined;
+  rateLimitPerSec?: number | undefined;
+  /** When it last changed; absent if it never did. */
+  updatedAt?: Date | undefined;
+  /** The HTTPS URL deliveries are POSTed to. */
   url: string;
 }
 
@@ -63,6 +76,9 @@ export const WebhookEndpointSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
+        "api_version",
+        "archived",
+        "archived_at",
         "consecutive_failures",
         "created_at",
         "description",
@@ -80,6 +96,15 @@ export const WebhookEndpointSerializer = {
         "updated_at",
         "url",
       ]),
+      apiVersion:
+        json["api_version"] != null
+          ? decodeString(json["api_version"], path, "api_version")
+          : undefined,
+      archived: decodeBoolean(json["archived"], path, "archived"),
+      archivedAt:
+        json["archived_at"] != null
+          ? decodeDateTime(json["archived_at"], path, "archived_at")
+          : undefined,
       consecutiveFailures: decodeInteger(
         json["consecutive_failures"],
         path,
@@ -89,20 +114,21 @@ export const WebhookEndpointSerializer = {
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
-          : json["description"],
+          : undefined,
       disabled: decodeBoolean(json["disabled"], path, "disabled"),
       disabledReason:
         json["disabled_reason"] != null
-          ? WebhookEndpointDisabledReasonSerializer.parse(
+          ? DisabledReasonSerializer.parse(
               json["disabled_reason"],
               decodePath(path, "disabled_reason")
             )
-          : json["disabled_reason"],
+          : undefined,
       eventTypes: decodeList(
         json["event_types"],
         path,
         "event_types",
-        (item: any, p: string, i: number) => decodeString(item, p, i)
+        (item: any, p: string, i: number) =>
+          EventTypeSerializer.parse(item, decodePath(p, i))
       ),
       headers: decodeList(
         json["headers"],
@@ -115,25 +141,25 @@ export const WebhookEndpointSerializer = {
       lastFailureAt:
         json["last_failure_at"] != null
           ? decodeDateTime(json["last_failure_at"], path, "last_failure_at")
-          : json["last_failure_at"],
+          : undefined,
       lastSuccessAt:
         json["last_success_at"] != null
           ? decodeDateTime(json["last_success_at"], path, "last_success_at")
-          : json["last_success_at"],
+          : undefined,
       maxInFlight: decodeInteger(json["max_in_flight"], path, "max_in_flight"),
       needsSetup: decodeBoolean(json["needs_setup"], path, "needs_setup"),
       pausedUntil:
         json["paused_until"] != null
           ? decodeDateTime(json["paused_until"], path, "paused_until")
-          : json["paused_until"],
+          : undefined,
       rateLimitPerSec:
         json["rate_limit_per_sec"] != null
           ? decodeInteger(json["rate_limit_per_sec"], path, "rate_limit_per_sec")
-          : json["rate_limit_per_sec"],
+          : undefined,
       updatedAt:
         json["updated_at"] != null
           ? decodeDateTime(json["updated_at"], path, "updated_at")
-          : json["updated_at"],
+          : undefined,
       url: decodeString(json["url"], path, "url"),
     };
   },
@@ -141,6 +167,9 @@ export const WebhookEndpointSerializer = {
   serialize(value: WebhookEndpoint): any {
     return {
       ...extraProperties(value, [
+        "apiVersion",
+        "archived",
+        "archivedAt",
         "consecutiveFailures",
         "createdAt",
         "description",
@@ -158,15 +187,20 @@ export const WebhookEndpointSerializer = {
         "updatedAt",
         "url",
       ]),
+      api_version: value.apiVersion,
+      archived: value.archived,
+      archived_at: value.archivedAt,
       consecutive_failures: value.consecutiveFailures,
       created_at: value.createdAt,
       description: value.description,
       disabled: value.disabled,
       disabled_reason:
         value.disabledReason != null
-          ? WebhookEndpointDisabledReasonSerializer.serialize(value.disabledReason)
-          : value.disabledReason,
-      event_types: value.eventTypes,
+          ? DisabledReasonSerializer.serialize(value.disabledReason)
+          : undefined,
+      event_types: value.eventTypes.map((item: any) =>
+        EventTypeSerializer.serialize(item)
+      ),
       headers: value.headers.map((item: any) => WebhookHeaderSerializer.serialize(item)),
       id: WebhookEndpointIdSerializer.serialize(value.id),
       last_failure_at: value.lastFailureAt,

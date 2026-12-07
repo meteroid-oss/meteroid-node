@@ -1,20 +1,25 @@
 // this file is @generated
 import { decodeString } from "../decode.js";
-
+/**
+ * Where a credit note is: `draft`, not issued yet, its credit not applied; `finalized`, issued,
+ * its credit applied as its `type` says; `voided`, cancelled.
+ */
 export const CreditNoteStatus = {
-  Draft: "DRAFT",
-  Finalized: "FINALIZED",
-  Voided: "VOIDED",
+  Draft: "draft",
+  Finalized: "finalized",
+  Voided: "voided",
 } as const;
-export type CreditNoteStatus = (typeof CreditNoteStatus)[keyof typeof CreditNoteStatus];
+export type CreditNoteStatus =
+  | (typeof CreditNoteStatus)[keyof typeof CreditNoteStatus]
+  | (string & {});
 
 /** Converts `CreditNoteStatus` values from (`parse`) and to (`serialize`) their JSON form. */
 export const CreditNoteStatusSerializer = {
   parse(json: any, path = "$"): CreditNoteStatus {
-    return decodeString(json, path) as CreditNoteStatus;
+    return decodeString(json, path);
   },
 
-  serialize(value: CreditNoteStatus | (string & {})): any {
+  serialize(value: CreditNoteStatus): any {
     return value;
   },
 };

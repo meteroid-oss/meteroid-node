@@ -2,14 +2,21 @@
 import { extraProperties } from "../json.js";
 import { decodeBoolean, decodeObject, decodeString } from "../decode.js";
 /**
- * A custom header sent with every delivery. A sensitive header never returns its
- * value; `set` says whether it has one.
+ * A header sent with every delivery. A sensitive one never reads its value back: `set` says
+ * whether it has one.
  */
 export interface WebhookHeader {
+  /** The header's name, as sent. */
   name: string;
+  /** Write-only: its value is stored encrypted and never read back. */
   sensitive: boolean;
+  /**
+   * Whether it has a value. A sensitive header without one keeps the endpoint from being
+   * enabled (`needs_setup`).
+   */
   set: boolean;
-  value?: string | null | undefined;
+  /** Its value; absent on a sensitive header. */
+  value?: string | undefined;
 }
 
 /** Converts `WebhookHeader` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -22,9 +29,7 @@ export const WebhookHeaderSerializer = {
       sensitive: decodeBoolean(json["sensitive"], path, "sensitive"),
       set: decodeBoolean(json["set"], path, "set"),
       value:
-        json["value"] != null
-          ? decodeString(json["value"], path, "value")
-          : json["value"],
+        json["value"] != null ? decodeString(json["value"], path, "value") : undefined,
     };
   },
 

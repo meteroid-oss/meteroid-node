@@ -1,64 +1,66 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
+import {
+  decodeBoolean,
+  decodeDateTime,
+  decodeMap,
+  decodeObject,
+  decodePath,
+  decodeString,
+} from "../decode.js";
+import { type Acquisition, AcquisitionSerializer } from "./acquisition.js";
 import { type Address, AddressSerializer } from "./address.js";
-import { type Currency, CurrencySerializer } from "./currency.js";
-import { type CustomTaxRate, CustomTaxRateSerializer } from "./customTaxRate.js";
 import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-import { type CustomerType, CustomerTypeSerializer } from "./customerType.js";
 import {
-  type ElectronicAddress,
-  ElectronicAddressSerializer,
-} from "./electronicAddress.js";
-import {
-  type InvoicingEntityId,
-  InvoicingEntityIdSerializer,
-} from "./invoicingEntityId.js";
+  type CustomerInvoicing,
+  CustomerInvoicingSerializer,
+} from "./customerInvoicing.js";
+import { type CustomerKind, CustomerKindSerializer } from "./customerKind.js";
+import { type CustomerTax, CustomerTaxSerializer } from "./customerTax.js";
 import { type ShippingAddress, ShippingAddressSerializer } from "./shippingAddress.js";
-
+/** A customer: who is billed, in one currency, with its addresses, tax and invoicing settings. */
 export interface Customer {
-  alias?: string | null | undefined;
-  billingAddress?: Address | null | undefined;
-  billingEmail?: string | null | undefined;
+  /** Where the customer came from; absent when nothing was recorded. */
+  acquisition?: Acquisition | undefined;
+  /** Archived: kept, with what is linked to it, but left out of lists unless asked. */
+  archived: boolean;
+  /** When it was archived; absent on a live customer. */
+  archivedAt?: Date | undefined;
+  /** The address printed on its invoices, which its tax is computed from. */
+  billingAddress?: Address | undefined;
+  /** When it was created. */
+  createdAt: Date;
   /**
-   * BT-10 — the reference the buyer routes invoices by (a Leitweg-ID for German
-   * public bodies). Required by XRechnung.
+   * What the customer is billed in (ISO 4217); absent until its first subscription, invoice
+   * or wallet credit sets it.
    */
-  buyerReference?: string | null | undefined;
-  connectedAccountId?: string | null | undefined;
-  /**
-   * The customer's currency; the tenant's reporting currency until its first subscription,
-   * invoice or wallet credit sets one.
-   */
-  currency: Currency | (string & {});
-  /** User-defined custom property values, keyed by definition `key`. */
-  customProperties: unknown;
-  customTaxes: CustomTaxRate[];
-  customerType?: (CustomerType | (string & {})) | undefined;
-  /** BT-49 — where the buyer receives e-invoices. */
-  electronicAddress?: ElectronicAddress | null | undefined;
-  firstName?: string | null | undefined;
+  currency?: string | undefined;
+  /** Values of the tenant's customer properties, by key. */
+  customProperties: { [key: string]: unknown };
+  /** The billing email. */
+  email?: string | undefined;
+  /** The integrator's own id, unique per tenant; paths take it as the id does. */
+  externalId?: string | undefined;
+  /** The person's given name; with `last_name`, an individual's name. */
+  firstName?: string | undefined;
+  /** The customer's id; paths take it, or the external id. */
   id: CustomerId;
-  invoicingEmails: string[];
-  invoicingEntityId: InvoicingEntityId;
-  /**
-   * Deprecated: the first entry of `preferred_locales`.
-   *
-   * @deprecated
-   */
-  invoicingLanguage?: string | null | undefined;
-  lastName?: string | null | undefined;
-  /** BT-47 — the buyer's national register identifier (SIREN/SIRET, HRB). */
-  legalNumber?: string | null | undefined;
+  /** How the customer's invoices are issued and sent. */
+  invoicing: CustomerInvoicing;
+  /** The person's family name; with `first_name`, an individual's name. */
+  lastName?: string | undefined;
+  /** A company's name, or a person's full name. */
   name: string;
-  phone?: string | null | undefined;
-  /**
-   * Preferred document languages, most-preferred first (BCP-47 tags, e.g.
-   * `["fr-FR", "en"]`); overrides the invoicing entity default.
-   */
-  preferredLocales: string[];
-  shippingAddress?: ShippingAddress | null | undefined;
-  vatNumber?: string | null | undefined;
+  /** The customer's phone number, as written. */
+  phone?: string | undefined;
+  /** Where goods are shipped. */
+  shippingAddress?: ShippingAddress | undefined;
+  /** How the customer is taxed, and the identifiers its invoices carry. */
+  tax: CustomerTax;
+  /** A company or a person. */
+  type: CustomerKind;
+  /** When it last changed. */
+  updatedAt: Date;
 }
 
 /** Converts `Customer` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -67,189 +69,142 @@ export const CustomerSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "alias",
+        "acquisition",
+        "archived",
+        "archived_at",
         "billing_address",
-        "billing_email",
-        "buyer_reference",
-        "connected_account_id",
+        "created_at",
         "currency",
         "custom_properties",
-        "custom_taxes",
-        "customer_type",
-        "electronic_address",
+        "email",
+        "external_id",
         "first_name",
         "id",
-        "invoicing_emails",
-        "invoicing_entity_id",
-        "invoicing_language",
+        "invoicing",
         "last_name",
-        "legal_number",
         "name",
         "phone",
-        "preferred_locales",
         "shipping_address",
-        "vat_number",
+        "tax",
+        "type",
+        "updated_at",
       ]),
-      alias:
-        json["alias"] != null
-          ? decodeString(json["alias"], path, "alias")
-          : json["alias"],
+      acquisition:
+        json["acquisition"] != null
+          ? AcquisitionSerializer.parse(
+              json["acquisition"],
+              decodePath(path, "acquisition")
+            )
+          : undefined,
+      archived: decodeBoolean(json["archived"], path, "archived"),
+      archivedAt:
+        json["archived_at"] != null
+          ? decodeDateTime(json["archived_at"], path, "archived_at")
+          : undefined,
       billingAddress:
         json["billing_address"] != null
           ? AddressSerializer.parse(
               json["billing_address"],
               decodePath(path, "billing_address")
             )
-          : json["billing_address"],
-      billingEmail:
-        json["billing_email"] != null
-          ? decodeString(json["billing_email"], path, "billing_email")
-          : json["billing_email"],
-      buyerReference:
-        json["buyer_reference"] != null
-          ? decodeString(json["buyer_reference"], path, "buyer_reference")
-          : json["buyer_reference"],
-      connectedAccountId:
-        json["connected_account_id"] != null
-          ? decodeString(json["connected_account_id"], path, "connected_account_id")
-          : json["connected_account_id"],
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
-      customProperties: json["custom_properties"],
-      customTaxes: decodeList(
-        json["custom_taxes"],
-        path,
-        "custom_taxes",
-        (item: any, p: string, i: number) =>
-          CustomTaxRateSerializer.parse(item, decodePath(p, i))
-      ),
-      customerType:
-        json["customer_type"] != null
-          ? CustomerTypeSerializer.parse(
-              json["customer_type"],
-              decodePath(path, "customer_type")
-            )
           : undefined,
-      electronicAddress:
-        json["electronic_address"] != null
-          ? ElectronicAddressSerializer.parse(
-              json["electronic_address"],
-              decodePath(path, "electronic_address")
-            )
-          : json["electronic_address"],
+      createdAt: decodeDateTime(json["created_at"], path, "created_at"),
+      currency:
+        json["currency"] != null
+          ? decodeString(json["currency"], path, "currency")
+          : undefined,
+      customProperties: decodeMap(
+        json["custom_properties"],
+        path,
+        "custom_properties",
+        (entry: any) => entry
+      ),
+      email:
+        json["email"] != null ? decodeString(json["email"], path, "email") : undefined,
+      externalId:
+        json["external_id"] != null
+          ? decodeString(json["external_id"], path, "external_id")
+          : undefined,
       firstName:
         json["first_name"] != null
           ? decodeString(json["first_name"], path, "first_name")
-          : json["first_name"],
+          : undefined,
       id: CustomerIdSerializer.parse(json["id"], decodePath(path, "id")),
-      invoicingEmails: decodeList(
-        json["invoicing_emails"],
-        path,
-        "invoicing_emails",
-        (item: any, p: string, i: number) => decodeString(item, p, i)
+      invoicing: CustomerInvoicingSerializer.parse(
+        json["invoicing"],
+        decodePath(path, "invoicing")
       ),
-      invoicingEntityId: InvoicingEntityIdSerializer.parse(
-        json["invoicing_entity_id"],
-        decodePath(path, "invoicing_entity_id")
-      ),
-      invoicingLanguage:
-        json["invoicing_language"] != null
-          ? decodeString(json["invoicing_language"], path, "invoicing_language")
-          : json["invoicing_language"],
       lastName:
         json["last_name"] != null
           ? decodeString(json["last_name"], path, "last_name")
-          : json["last_name"],
-      legalNumber:
-        json["legal_number"] != null
-          ? decodeString(json["legal_number"], path, "legal_number")
-          : json["legal_number"],
+          : undefined,
       name: decodeString(json["name"], path, "name"),
       phone:
-        json["phone"] != null
-          ? decodeString(json["phone"], path, "phone")
-          : json["phone"],
-      preferredLocales: decodeList(
-        json["preferred_locales"],
-        path,
-        "preferred_locales",
-        (item: any, p: string, i: number) => decodeString(item, p, i)
-      ),
+        json["phone"] != null ? decodeString(json["phone"], path, "phone") : undefined,
       shippingAddress:
         json["shipping_address"] != null
           ? ShippingAddressSerializer.parse(
               json["shipping_address"],
               decodePath(path, "shipping_address")
             )
-          : json["shipping_address"],
-      vatNumber:
-        json["vat_number"] != null
-          ? decodeString(json["vat_number"], path, "vat_number")
-          : json["vat_number"],
+          : undefined,
+      tax: CustomerTaxSerializer.parse(json["tax"], decodePath(path, "tax")),
+      type: CustomerKindSerializer.parse(json["type"], decodePath(path, "type")),
+      updatedAt: decodeDateTime(json["updated_at"], path, "updated_at"),
     };
   },
 
   serialize(value: Customer): any {
     return {
       ...extraProperties(value, [
-        "alias",
+        "acquisition",
+        "archived",
+        "archivedAt",
         "billingAddress",
-        "billingEmail",
-        "buyerReference",
-        "connectedAccountId",
+        "createdAt",
         "currency",
         "customProperties",
-        "customTaxes",
-        "customerType",
-        "electronicAddress",
+        "email",
+        "externalId",
         "firstName",
         "id",
-        "invoicingEmails",
-        "invoicingEntityId",
-        "invoicingLanguage",
+        "invoicing",
         "lastName",
-        "legalNumber",
         "name",
         "phone",
-        "preferredLocales",
         "shippingAddress",
-        "vatNumber",
+        "tax",
+        "type",
+        "updatedAt",
       ]),
-      alias: value.alias,
+      acquisition:
+        value.acquisition != null
+          ? AcquisitionSerializer.serialize(value.acquisition)
+          : undefined,
+      archived: value.archived,
+      archived_at: value.archivedAt,
       billing_address:
         value.billingAddress != null
           ? AddressSerializer.serialize(value.billingAddress)
-          : value.billingAddress,
-      billing_email: value.billingEmail,
-      buyer_reference: value.buyerReference,
-      connected_account_id: value.connectedAccountId,
-      currency: CurrencySerializer.serialize(value.currency),
-      custom_properties: value.customProperties,
-      custom_taxes: value.customTaxes.map((item: any) =>
-        CustomTaxRateSerializer.serialize(item)
-      ),
-      customer_type:
-        value.customerType != null
-          ? CustomerTypeSerializer.serialize(value.customerType)
           : undefined,
-      electronic_address:
-        value.electronicAddress != null
-          ? ElectronicAddressSerializer.serialize(value.electronicAddress)
-          : value.electronicAddress,
+      created_at: value.createdAt,
+      currency: value.currency,
+      custom_properties: value.customProperties,
+      email: value.email,
+      external_id: value.externalId,
       first_name: value.firstName,
       id: CustomerIdSerializer.serialize(value.id),
-      invoicing_emails: value.invoicingEmails,
-      invoicing_entity_id: InvoicingEntityIdSerializer.serialize(value.invoicingEntityId),
-      invoicing_language: value.invoicingLanguage,
+      invoicing: CustomerInvoicingSerializer.serialize(value.invoicing),
       last_name: value.lastName,
-      legal_number: value.legalNumber,
       name: value.name,
       phone: value.phone,
-      preferred_locales: value.preferredLocales,
       shipping_address:
         value.shippingAddress != null
           ? ShippingAddressSerializer.serialize(value.shippingAddress)
-          : value.shippingAddress,
-      vat_number: value.vatNumber,
+          : undefined,
+      tax: CustomerTaxSerializer.serialize(value.tax),
+      type: CustomerKindSerializer.serialize(value.type),
+      updated_at: value.updatedAt,
     };
   },
 };

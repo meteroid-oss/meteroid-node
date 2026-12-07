@@ -2,37 +2,61 @@
 import { extraProperties } from "../json.js";
 import {
   decodeBoolean,
+  decodeDateTime,
   decodeInteger,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
 import {
+  type CustomPropertyConfig,
+  CustomPropertyConfigSerializer,
+} from "./customPropertyConfig.js";
+import {
   type CustomPropertyDefinitionId,
   CustomPropertyDefinitionIdSerializer,
 } from "./customPropertyDefinitionId.js";
 import {
-  type CustomPropertyEntityType,
-  CustomPropertyEntityTypeSerializer,
-} from "./customPropertyEntityType.js";
+  type CustomPropertyEntity,
+  CustomPropertyEntitySerializer,
+} from "./customPropertyEntity.js";
 import {
   type CustomPropertyType,
   CustomPropertyTypeSerializer,
 } from "./customPropertyType.js";
-import { type PropertyConfig, PropertyConfigSerializer } from "./propertyConfig.js";
-
+/**
+ * A custom property: the key a resource's `custom_properties` holds its value under, and what
+ * that value may be.
+ */
 export interface CustomPropertyDefinition {
+  /** Archived: no longer checked on writes; the values held are kept. */
   archived: boolean;
-  config: PropertyConfig;
+  /** When it was archived; absent on a live definition. */
+  archivedAt?: Date | undefined;
+  /** What a value is checked against, beside its type. */
+  config: CustomPropertyConfig;
+  /** When it was created. */
+  createdAt: Date;
+  /** The value a resource created without one gets. */
   defaultValue?: unknown | undefined;
-  description?: string | null | undefined;
+  /** What the property is for. */
+  description?: string | undefined;
+  /** Where the dashboard shows it, lowest first. */
   displayOrder: number;
-  entityType: CustomPropertyEntityType | (string & {});
+  /** The resource it applies to; immutable. */
+  entityType: CustomPropertyEntity;
+  /** The definition's id. */
   id: CustomPropertyDefinitionId;
+  /** Unique among the live definitions of its entity type, immutable. */
   key: string;
+  /** The property's name, as the dashboard shows it. */
   name: string;
-  propertyType: CustomPropertyType | (string & {});
+  /** A resource of its type is refused without a value. */
   required: boolean;
+  /** Immutable. */
+  type: CustomPropertyType;
+  /** When it last changed; absent when it never did. */
+  updatedAt?: Date | undefined;
 }
 
 /** Converts `CustomPropertyDefinition` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -42,7 +66,9 @@ export const CustomPropertyDefinitionSerializer = {
     return {
       ...extraProperties(json, [
         "archived",
+        "archived_at",
         "config",
+        "created_at",
         "default_value",
         "description",
         "display_order",
@@ -50,29 +76,39 @@ export const CustomPropertyDefinitionSerializer = {
         "id",
         "key",
         "name",
-        "property_type",
         "required",
+        "type",
+        "updated_at",
       ]),
       archived: decodeBoolean(json["archived"], path, "archived"),
-      config: PropertyConfigSerializer.parse(json["config"], decodePath(path, "config")),
+      archivedAt:
+        json["archived_at"] != null
+          ? decodeDateTime(json["archived_at"], path, "archived_at")
+          : undefined,
+      config: CustomPropertyConfigSerializer.parse(
+        json["config"],
+        decodePath(path, "config")
+      ),
+      createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       defaultValue: json["default_value"],
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
-          : json["description"],
+          : undefined,
       displayOrder: decodeInteger(json["display_order"], path, "display_order"),
-      entityType: CustomPropertyEntityTypeSerializer.parse(
+      entityType: CustomPropertyEntitySerializer.parse(
         json["entity_type"],
         decodePath(path, "entity_type")
       ),
       id: CustomPropertyDefinitionIdSerializer.parse(json["id"], decodePath(path, "id")),
       key: decodeString(json["key"], path, "key"),
       name: decodeString(json["name"], path, "name"),
-      propertyType: CustomPropertyTypeSerializer.parse(
-        json["property_type"],
-        decodePath(path, "property_type")
-      ),
       required: decodeBoolean(json["required"], path, "required"),
+      type: CustomPropertyTypeSerializer.parse(json["type"], decodePath(path, "type")),
+      updatedAt:
+        json["updated_at"] != null
+          ? decodeDateTime(json["updated_at"], path, "updated_at")
+          : undefined,
     };
   },
 
@@ -80,7 +116,9 @@ export const CustomPropertyDefinitionSerializer = {
     return {
       ...extraProperties(value, [
         "archived",
+        "archivedAt",
         "config",
+        "createdAt",
         "defaultValue",
         "description",
         "displayOrder",
@@ -88,20 +126,24 @@ export const CustomPropertyDefinitionSerializer = {
         "id",
         "key",
         "name",
-        "propertyType",
         "required",
+        "type",
+        "updatedAt",
       ]),
       archived: value.archived,
-      config: PropertyConfigSerializer.serialize(value.config),
+      archived_at: value.archivedAt,
+      config: CustomPropertyConfigSerializer.serialize(value.config),
+      created_at: value.createdAt,
       default_value: value.defaultValue,
       description: value.description,
       display_order: value.displayOrder,
-      entity_type: CustomPropertyEntityTypeSerializer.serialize(value.entityType),
+      entity_type: CustomPropertyEntitySerializer.serialize(value.entityType),
       id: CustomPropertyDefinitionIdSerializer.serialize(value.id),
       key: value.key,
       name: value.name,
-      property_type: CustomPropertyTypeSerializer.serialize(value.propertyType),
       required: value.required,
+      type: CustomPropertyTypeSerializer.serialize(value.type),
+      updated_at: value.updatedAt,
     };
   },
 };

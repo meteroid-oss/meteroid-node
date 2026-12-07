@@ -3,89 +3,74 @@ import { extraProperties } from "../json.js";
 import {
   decodeBoolean,
   decodeDateTime,
-  decodeInteger,
   decodeList,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type ConfigValue, ConfigValueSerializer } from "./configValue.js";
+import { type CheckHint, CheckHintSerializer } from "./checkHint.js";
+import { type CheckLevel, CheckLevelSerializer } from "./checkLevel.js";
+import { type CheckReason, CheckReasonSerializer } from "./checkReason.js";
+import { type CheckReasonType, CheckReasonTypeSerializer } from "./checkReasonType.js";
+import { type EntitlementValue, EntitlementValueSerializer } from "./entitlementValue.js";
+import { type FeatureRef, FeatureRefSerializer } from "./featureRef.js";
 import {
-  type EntitlementCheckFeature,
-  EntitlementCheckFeatureSerializer,
-} from "./entitlementCheckFeature.js";
-import {
-  type EntitlementCheckLimit,
-  EntitlementCheckLimitSerializer,
-} from "./entitlementCheckLimit.js";
-import {
-  type EntitlementCheckPeriod,
-  EntitlementCheckPeriodSerializer,
-} from "./entitlementCheckPeriod.js";
-import {
-  type EntitlementCheckReason,
-  EntitlementCheckReasonSerializer,
-} from "./entitlementCheckReason.js";
-import {
-  type EntitlementCheckReasonType,
-  EntitlementCheckReasonTypeSerializer,
-} from "./entitlementCheckReasonType.js";
-import {
-  type EntitlementLevelState,
-  EntitlementLevelStateSerializer,
-} from "./entitlementLevelState.js";
+  type SpendLimitReached,
+  SpendLimitReachedSerializer,
+} from "./spendLimitReached.js";
 import { type UsageSource, UsageSourceSerializer } from "./usageSource.js";
-/** Whether a customer may consume more of a feature now. Every level on the path must allow. */
+/** Whether the customer may use `requested` more of a feature now: every level must allow. */
 export interface EntitlementCheck {
   allowed: boolean;
   /**
-   * When the answer was given; while usage cannot be read, when the usage that answered was last
-   * counted.
+   * When the usage the answer uses was counted: now, or, while usage cannot be read, the
+   * last live count (`usage_source: live`).
    */
   asOf: Date;
-  attributesIgnored: string[];
-  /** True when the usage was read when checking. */
-  exact: boolean;
-  feature: EntitlementCheckFeature;
-  /** Same as `allowed`. */
-  hasAccess: boolean;
-  /** `resource_omitted`: customer subscriptions answered while resource ones include the feature. */
-  hint?: string | null | undefined;
-  /** A limit that allows overage is exceeded by the request: access is granted, and billed. */
-  inOverage: boolean;
-  /** Deprecated: always 0. */
-  lagMs: number;
-  levels: EntitlementLevelState[];
-  limit?: string | null | undefined;
   /**
-   * Deprecated: always empty. Customer-specific limits are entitlement overrides, reported in
-   * `used`, `limit` and `remaining`.
+   * Attributes the request asserted that the stored resource holds other values of: the
+   * stored ones were used.
    */
-  limits: EntitlementCheckLimit[];
+  attributesIgnored: string[];
+  feature: FeatureRef;
+  hint?: CheckHint | undefined;
+  /** The request goes past a limit that allows usage past it and bills it: allowed, and billed. */
+  inOverage: boolean;
+  /** The primary level first. */
+  levels: CheckLevel[];
+  limit?: string | undefined;
   /**
-   * True when a level is within 5% of its hard limit or past it (used against the limit). While
-   * true, check before every request and do not cache an answer that grants access.
+   * A level is within 5% of a limit that refuses, or past it: check before every use, and do
+   * not cache an answer that allows.
    */
   nearLimit: boolean;
-  /** The current period of the limit's usage; absent for a limit counted by your app. */
-  period?: EntitlementCheckPeriod | null | undefined;
-  reason: EntitlementCheckReason | (string & {});
-  reasonType?: (EntitlementCheckReasonType | (string & {})) | null | undefined;
+  /** Absent when allowed. */
+  reason?: CheckReason | undefined;
+  reasonType?: CheckReasonType | undefined;
   /**
-   * Units left before the limit, grace excluded; for a limit counted from a credit balance, the
-   * balance (`requested` is in credits).
+   * Left before the limit, not counting its grace; on a limit counted from credits, the
+   * balance `requested` (in credits) is weighed against.
    */
-  remaining?: string | null | undefined;
-  /** When to check again, in milliseconds. */
-  retryAfterMs?: number | null | undefined;
-  usageSource: UsageSource | (string & {});
+  remaining?: string | undefined;
   /**
-   * `used`, `limit`, `remaining` and `period` report the level that denies, else the feature's
-   * own. Absent without a limit.
+   * When a refusal may lift: the latest reset among the refusing levels when each is a limit
+   * that resets, or 30 seconds ahead when usage could not be read.
    */
-  used?: string | null | undefined;
-  /** The value of a `VALUE` feature. */
-  value?: ConfigValue | null | undefined;
+  retryAt?: Date | undefined;
+  /**
+   * The customer's spend limits whose usage charges reached their amount. They never make
+   * the check refuse: stopping usage at a limit whose `action` is `stop` is up to you.
+   */
+  spendLimitsReached?: SpendLimitReached[] | undefined;
+  usageSource: UsageSource;
+  /**
+   * `used`, `limit` and `remaining` are the refusing level's, else the primary level's; absent
+   * without a limit.
+   */
+  used?: string | undefined;
+  /** The primary level's value, capped by the other levels. */
+  value?: EntitlementValue | undefined;
+  /** `usage_unavailable`: a level's usage could not be read, its `used` is absent. */
   warnings: string[];
 }
 
@@ -98,21 +83,17 @@ export const EntitlementCheckSerializer = {
         "allowed",
         "as_of",
         "attributes_ignored",
-        "exact",
         "feature",
-        "has_access",
         "hint",
         "in_overage",
-        "lag_ms",
         "levels",
         "limit",
-        "limits",
         "near_limit",
-        "period",
         "reason",
         "reason_type",
         "remaining",
-        "retry_after_ms",
+        "retry_at",
+        "spend_limits_reached",
         "usage_source",
         "used",
         "value",
@@ -126,71 +107,60 @@ export const EntitlementCheckSerializer = {
         "attributes_ignored",
         (item: any, p: string, i: number) => decodeString(item, p, i)
       ),
-      exact: decodeBoolean(json["exact"], path, "exact"),
-      feature: EntitlementCheckFeatureSerializer.parse(
-        json["feature"],
-        decodePath(path, "feature")
-      ),
-      hasAccess: decodeBoolean(json["has_access"], path, "has_access"),
+      feature: FeatureRefSerializer.parse(json["feature"], decodePath(path, "feature")),
       hint:
-        json["hint"] != null ? decodeString(json["hint"], path, "hint") : json["hint"],
+        json["hint"] != null
+          ? CheckHintSerializer.parse(json["hint"], decodePath(path, "hint"))
+          : undefined,
       inOverage: decodeBoolean(json["in_overage"], path, "in_overage"),
-      lagMs: decodeInteger(json["lag_ms"], path, "lag_ms"),
       levels: decodeList(
         json["levels"],
         path,
         "levels",
         (item: any, p: string, i: number) =>
-          EntitlementLevelStateSerializer.parse(item, decodePath(p, i))
+          CheckLevelSerializer.parse(item, decodePath(p, i))
       ),
       limit:
-        json["limit"] != null
-          ? decodeString(json["limit"], path, "limit")
-          : json["limit"],
-      limits: decodeList(
-        json["limits"],
-        path,
-        "limits",
-        (item: any, p: string, i: number) =>
-          EntitlementCheckLimitSerializer.parse(item, decodePath(p, i))
-      ),
+        json["limit"] != null ? decodeString(json["limit"], path, "limit") : undefined,
       nearLimit: decodeBoolean(json["near_limit"], path, "near_limit"),
-      period:
-        json["period"] != null
-          ? EntitlementCheckPeriodSerializer.parse(
-              json["period"],
-              decodePath(path, "period")
-            )
-          : json["period"],
-      reason: EntitlementCheckReasonSerializer.parse(
-        json["reason"],
-        decodePath(path, "reason")
-      ),
+      reason:
+        json["reason"] != null
+          ? CheckReasonSerializer.parse(json["reason"], decodePath(path, "reason"))
+          : undefined,
       reasonType:
         json["reason_type"] != null
-          ? EntitlementCheckReasonTypeSerializer.parse(
+          ? CheckReasonTypeSerializer.parse(
               json["reason_type"],
               decodePath(path, "reason_type")
             )
-          : json["reason_type"],
+          : undefined,
       remaining:
         json["remaining"] != null
           ? decodeString(json["remaining"], path, "remaining")
-          : json["remaining"],
-      retryAfterMs:
-        json["retry_after_ms"] != null
-          ? decodeInteger(json["retry_after_ms"], path, "retry_after_ms")
-          : json["retry_after_ms"],
+          : undefined,
+      retryAt:
+        json["retry_at"] != null
+          ? decodeDateTime(json["retry_at"], path, "retry_at")
+          : undefined,
+      spendLimitsReached:
+        json["spend_limits_reached"] != null
+          ? decodeList(
+              json["spend_limits_reached"],
+              path,
+              "spend_limits_reached",
+              (item: any, p: string, i: number) =>
+                SpendLimitReachedSerializer.parse(item, decodePath(p, i))
+            )
+          : undefined,
       usageSource: UsageSourceSerializer.parse(
         json["usage_source"],
         decodePath(path, "usage_source")
       ),
-      used:
-        json["used"] != null ? decodeString(json["used"], path, "used") : json["used"],
+      used: json["used"] != null ? decodeString(json["used"], path, "used") : undefined,
       value:
         json["value"] != null
-          ? ConfigValueSerializer.parse(json["value"], decodePath(path, "value"))
-          : json["value"],
+          ? EntitlementValueSerializer.parse(json["value"], decodePath(path, "value"))
+          : undefined,
       warnings: decodeList(
         json["warnings"],
         path,
@@ -206,21 +176,17 @@ export const EntitlementCheckSerializer = {
         "allowed",
         "asOf",
         "attributesIgnored",
-        "exact",
         "feature",
-        "hasAccess",
         "hint",
         "inOverage",
-        "lagMs",
         "levels",
         "limit",
-        "limits",
         "nearLimit",
-        "period",
         "reason",
         "reasonType",
         "remaining",
-        "retryAfterMs",
+        "retryAt",
+        "spendLimitsReached",
         "usageSource",
         "used",
         "value",
@@ -229,35 +195,32 @@ export const EntitlementCheckSerializer = {
       allowed: value.allowed,
       as_of: value.asOf,
       attributes_ignored: value.attributesIgnored,
-      exact: value.exact,
-      feature: EntitlementCheckFeatureSerializer.serialize(value.feature),
-      has_access: value.hasAccess,
-      hint: value.hint,
+      feature: FeatureRefSerializer.serialize(value.feature),
+      hint: value.hint != null ? CheckHintSerializer.serialize(value.hint) : undefined,
       in_overage: value.inOverage,
-      lag_ms: value.lagMs,
-      levels: value.levels.map((item: any) =>
-        EntitlementLevelStateSerializer.serialize(item)
-      ),
+      levels: value.levels.map((item: any) => CheckLevelSerializer.serialize(item)),
       limit: value.limit,
-      limits: value.limits.map((item: any) =>
-        EntitlementCheckLimitSerializer.serialize(item)
-      ),
       near_limit: value.nearLimit,
-      period:
-        value.period != null
-          ? EntitlementCheckPeriodSerializer.serialize(value.period)
-          : value.period,
-      reason: EntitlementCheckReasonSerializer.serialize(value.reason),
+      reason:
+        value.reason != null ? CheckReasonSerializer.serialize(value.reason) : undefined,
       reason_type:
         value.reasonType != null
-          ? EntitlementCheckReasonTypeSerializer.serialize(value.reasonType)
-          : value.reasonType,
+          ? CheckReasonTypeSerializer.serialize(value.reasonType)
+          : undefined,
       remaining: value.remaining,
-      retry_after_ms: value.retryAfterMs,
+      retry_at: value.retryAt,
+      spend_limits_reached:
+        value.spendLimitsReached != null
+          ? value.spendLimitsReached.map((item: any) =>
+              SpendLimitReachedSerializer.serialize(item)
+            )
+          : undefined,
       usage_source: UsageSourceSerializer.serialize(value.usageSource),
       used: value.used,
       value:
-        value.value != null ? ConfigValueSerializer.serialize(value.value) : value.value,
+        value.value != null
+          ? EntitlementValueSerializer.serialize(value.value)
+          : undefined,
       warnings: value.warnings,
     };
   },

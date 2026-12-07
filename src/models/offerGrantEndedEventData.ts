@@ -1,25 +1,32 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeDateTime, decodeObject, decodePath } from "../decode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
 import {
   type OfferGrantEndReason,
   OfferGrantEndReasonSerializer,
 } from "./offerGrantEndReason.js";
-import { type OfferGrantId, OfferGrantIdSerializer } from "./offerGrantId.js";
-import { type OfferGrantType, OfferGrantTypeSerializer } from "./offerGrantType.js";
-import { type OfferId, OfferIdSerializer } from "./offerId.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-/** A grant of an offer applied to a subscription ended: its window over, or before it. */
+import { type OfferRef, OfferRefSerializer } from "./offerRef.js";
+import { type Subscription, SubscriptionSerializer } from "./subscription.js";
+import {
+  type SubscriptionGrant,
+  SubscriptionGrantSerializer,
+} from "./subscriptionGrant.js";
+/**
+ * A grant of an offer applied to a subscription ended: its window over, its subscription
+ * ended or never started, or ended early on request.
+ */
 export interface OfferGrantEndedEventData {
-  customerId: CustomerId;
+  customer: CustomerRef;
+  /** When it ended. */
   endedAt: Date;
-  grantId: OfferGrantId;
-  /** What it gave; absent for a kind this version does not know. */
-  kind?: (OfferGrantType | (string & {})) | null | undefined;
-  offerId: OfferId;
-  reason: OfferGrantEndReason | (string & {});
-  subscriptionId: SubscriptionId;
+  /** The grant, as the subscription's `grants` read it. */
+  grant: SubscriptionGrant;
+  /** The offer that gave it. */
+  offer: OfferRef;
+  reason: OfferGrantEndReason;
+  /** The subscription, as `GET /subscriptions/{id}` reads it. */
+  subscription: Subscription;
 }
 
 /** Converts `OfferGrantEndedEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -28,35 +35,27 @@ export const OfferGrantEndedEventDataSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "customer_id",
+        "customer",
         "ended_at",
-        "grant_id",
-        "kind",
-        "offer_id",
+        "grant",
+        "offer",
         "reason",
-        "subscription_id",
+        "subscription",
       ]),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
       endedAt: decodeDateTime(json["ended_at"], path, "ended_at"),
-      grantId: OfferGrantIdSerializer.parse(
-        json["grant_id"],
-        decodePath(path, "grant_id")
-      ),
-      kind:
-        json["kind"] != null
-          ? OfferGrantTypeSerializer.parse(json["kind"], decodePath(path, "kind"))
-          : json["kind"],
-      offerId: OfferIdSerializer.parse(json["offer_id"], decodePath(path, "offer_id")),
+      grant: SubscriptionGrantSerializer.parse(json["grant"], decodePath(path, "grant")),
+      offer: OfferRefSerializer.parse(json["offer"], decodePath(path, "offer")),
       reason: OfferGrantEndReasonSerializer.parse(
         json["reason"],
         decodePath(path, "reason")
       ),
-      subscriptionId: SubscriptionIdSerializer.parse(
-        json["subscription_id"],
-        decodePath(path, "subscription_id")
+      subscription: SubscriptionSerializer.parse(
+        json["subscription"],
+        decodePath(path, "subscription")
       ),
     };
   },
@@ -64,22 +63,19 @@ export const OfferGrantEndedEventDataSerializer = {
   serialize(value: OfferGrantEndedEventData): any {
     return {
       ...extraProperties(value, [
-        "customerId",
+        "customer",
         "endedAt",
-        "grantId",
-        "kind",
-        "offerId",
+        "grant",
+        "offer",
         "reason",
-        "subscriptionId",
+        "subscription",
       ]),
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
       ended_at: value.endedAt,
-      grant_id: OfferGrantIdSerializer.serialize(value.grantId),
-      kind:
-        value.kind != null ? OfferGrantTypeSerializer.serialize(value.kind) : value.kind,
-      offer_id: OfferIdSerializer.serialize(value.offerId),
+      grant: SubscriptionGrantSerializer.serialize(value.grant),
+      offer: OfferRefSerializer.serialize(value.offer),
       reason: OfferGrantEndReasonSerializer.serialize(value.reason),
-      subscription_id: SubscriptionIdSerializer.serialize(value.subscriptionId),
+      subscription: SubscriptionSerializer.serialize(value.subscription),
     };
   },
 };

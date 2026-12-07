@@ -9,19 +9,26 @@ import {
   decodeString,
 } from "../decode.js";
 import { type OAuthAppId, OAuthAppIdSerializer } from "./oAuthAppId.js";
-import { type OrganizationId, OrganizationIdSerializer } from "./organizationId.js";
-/** An OAuth application registered by a platform */
+/**
+ * An OAuth application of the platform: what an organization authorizes on the consent screen,
+ * and the client that exchanges its codes for tokens at `/api/v2/oauth/token`.
+ */
 export interface OAuthApp {
+  /** An inactive app cannot be authorized. */
+  active: boolean;
+  /** The OAuth `client_id` the app's client authenticates with. */
   clientId: string;
+  /** The secret's last characters, to tell which one a client holds. */
   clientSecretHint: string;
   createdAt: Date;
   id: OAuthAppId;
-  isActive: boolean;
   name: string;
-  organizationId: OrganizationId;
+  /** Where the authorization endpoint may send the code back, matched exactly. */
   redirectUris: string[];
+  /** The scopes the app may be granted (`connect:full`, `billing:read`…), OAuth's own names. */
   scopes: string[];
-  updatedAt?: Date | null | undefined;
+  /** Null: never changed since its creation. */
+  updatedAt: Date | null;
 }
 
 /** Converts `OAuthApp` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -30,17 +37,17 @@ export const OAuthAppSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
+        "active",
         "client_id",
         "client_secret_hint",
         "created_at",
         "id",
-        "is_active",
         "name",
-        "organization_id",
         "redirect_uris",
         "scopes",
         "updated_at",
       ]),
+      active: decodeBoolean(json["active"], path, "active"),
       clientId: decodeString(json["client_id"], path, "client_id"),
       clientSecretHint: decodeString(
         json["client_secret_hint"],
@@ -49,12 +56,7 @@ export const OAuthAppSerializer = {
       ),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       id: OAuthAppIdSerializer.parse(json["id"], decodePath(path, "id")),
-      isActive: decodeBoolean(json["is_active"], path, "is_active"),
       name: decodeString(json["name"], path, "name"),
-      organizationId: OrganizationIdSerializer.parse(
-        json["organization_id"],
-        decodePath(path, "organization_id")
-      ),
       redirectUris: decodeList(
         json["redirect_uris"],
         path,
@@ -77,24 +79,22 @@ export const OAuthAppSerializer = {
   serialize(value: OAuthApp): any {
     return {
       ...extraProperties(value, [
+        "active",
         "clientId",
         "clientSecretHint",
         "createdAt",
         "id",
-        "isActive",
         "name",
-        "organizationId",
         "redirectUris",
         "scopes",
         "updatedAt",
       ]),
+      active: value.active,
       client_id: value.clientId,
       client_secret_hint: value.clientSecretHint,
       created_at: value.createdAt,
       id: OAuthAppIdSerializer.serialize(value.id),
-      is_active: value.isActive,
       name: value.name,
-      organization_id: OrganizationIdSerializer.serialize(value.organizationId),
       redirect_uris: value.redirectUris,
       scopes: value.scopes,
       updated_at: value.updatedAt,

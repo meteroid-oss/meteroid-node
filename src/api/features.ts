@@ -1,20 +1,12 @@
 // this file is @generated
 
-import {
-  type CreateFeatureRequest,
-  CreateFeatureRequestSerializer,
-} from "../models/createFeatureRequest.js";
+import { type CreateFeature, CreateFeatureSerializer } from "../models/createFeature.js";
 import { type Feature, FeatureSerializer } from "../models/feature.js";
-import {
-  type FeatureListResponse,
-  FeatureListResponseSerializer,
-} from "../models/featureListResponse.js";
+import { type FeatureList, FeatureListSerializer } from "../models/featureList.js";
 import type { FeatureStatus } from "../models/featureStatus.js";
-import type { ProductId } from "../models/productId.js";
-import {
-  type UpdateFeatureRequest,
-  UpdateFeatureRequestSerializer,
-} from "../models/updateFeatureRequest.js";
+import type { LimitCountedBy } from "../models/limitCountedBy.js";
+import type { Order } from "../models/order.js";
+import { type UpdateFeature, UpdateFeatureSerializer } from "../models/updateFeature.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
 import {
@@ -25,16 +17,85 @@ import {
 
 /** The query and header parameters of `list`. */
 export interface FeaturesListOptions {
-  /** Filter by feature status. Repeat the param to select multiple, omit to return all. */
-  statuses?: FeatureStatus[] | undefined;
-  /** Filter by product. Omit to return features across all products. */
-  productId?: ProductId | undefined;
-  /** Search by feature name. */
-  search?: string | undefined;
-  /** Page number (0-indexed) */
-  page?: number | undefined;
-  /** Number of items per page */
-  perPage?: number | undefined;
+  /** Only the features of this product, by code or id. */
+  product?: string | undefined;
+  /**
+   * Only the features of these statuses (repeatable); archived ones are left out unless
+   * asked.
+   */
+  status?: FeatureStatus[] | undefined;
+  /** The archived features too; refused with `status`, which lists `archived` itself. */
+  includeArchived?: boolean | undefined;
+  /** Only the features applying per this resource type (by code or id), or `customer`. */
+  appliesPer?: string | undefined;
+  /** Only the limits counted this way: `events`, `app` or `credits`. */
+  countedBy?: LimitCountedBy | undefined;
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
+  /** `desc`, newest first (the default), or `asc`, oldest first. */
+  order?: Order | undefined;
+}
+
+/** The query and header parameters of `create`. */
+export interface FeaturesCreateOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `archive`. */
+export interface FeaturesArchiveOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `disable`. */
+export interface FeaturesDisableOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `enable`. */
+export interface FeaturesEnableOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `unarchive`. */
+export interface FeaturesUnarchiveOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
 }
 
 /** The features operations, reached through the client's `features`. */
@@ -45,6 +106,10 @@ export class Features {
   /**
    * List features
    *
+   * The tenant's features, newest first unless `order=asc`, paged by cursor: the active and
+   * disabled ones, or
+   * those of `status` (`archived` to list the archived ones).
+   *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
    * over every item of every page, fetched on demand.
@@ -52,54 +117,68 @@ export class Features {
   public list(
     options?: FeaturesListOptions,
     requestOptions?: RequestOptions
-  ): PagePromise<FeatureListResponse, Feature> {
-    return new PagePromise<FeatureListResponse, Feature>(
+  ): PagePromise<FeatureList, Feature> {
+    return new PagePromise<FeatureList, Feature>(
       {
-        style: "page",
+        style: "cursor",
         items: (page) => page.data,
-        totalPages: (page) => page.paginationMeta?.totalPages,
-        firstPage: 0,
-        fetch: (page) => this.#list({ ...options, page: page }, requestOptions),
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#list(
+            cursor === undefined ? options : { ...options, after: cursor },
+            requestOptions
+          ),
       },
-      options?.page
+      options?.after
     );
   }
 
   #list(
     options?: FeaturesListOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<FeatureListResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/features");
+  ): APIPromise<FeatureList> {
+    const request = new MeteroidRequest("GET", "/api/v2/features");
 
-    request.setExplodedQueryParam("statuses", options?.statuses);
-    request.setQueryParam("product_id", options?.productId);
-    request.setQueryParam("search", options?.search);
-    request.setQueryParam("page", options?.page);
-    request.setQueryParam("per_page", options?.perPage);
-    return request.send(
-      this.requestCtx,
-      FeatureListResponseSerializer.parse,
-      requestOptions
-    );
+    request.setQueryParam("product", options?.product);
+    request.setExplodedQueryParam("status", options?.status);
+    request.setQueryParam("include_archived", options?.includeArchived);
+    request.setQueryParam("applies_per", options?.appliesPer);
+    request.setQueryParam("counted_by", options?.countedBy);
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
+    request.setQueryParam("order", options?.order);
+    return request.send(this.requestCtx, FeatureListSerializer.parse, requestOptions);
   }
 
-  /** Create a feature */
+  /**
+   * Create a feature
+   *
+   * The feature, the managed quantity its limit counts per unit of and its default rows, in one
+   * transaction.
+   */
   public create(
-    createFeatureRequest: CreateFeatureRequest,
+    createFeature: CreateFeature,
+    options?: FeaturesCreateOptions,
     requestOptions?: RequestOptions
   ): APIPromise<Feature> {
-    const request = new MeteroidRequest("POST", "/api/v1/features");
+    const request = new MeteroidRequest("POST", "/api/v2/features");
 
-    request.setBody(CreateFeatureRequestSerializer.serialize(createFeatureRequest));
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(CreateFeatureSerializer.serialize(createFeature));
     return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
   }
 
-  /** Get feature details */
+  /**
+   * Get a feature
+   *
+   * By id, or by code: the live feature holding it, else the archived one that had it.
+   */
   public retrieve(
     idOrCode: string,
     requestOptions?: RequestOptions
   ): APIPromise<Feature> {
-    const request = new MeteroidRequest("GET", "/api/v1/features/{id_or_code}");
+    const request = new MeteroidRequest("GET", "/api/v2/features/{id_or_code}");
 
     request.setPathParam("id_or_code", idOrCode);
     return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
@@ -108,47 +187,93 @@ export class Features {
   /**
    * Update a feature
    *
-   * Partially update feature fields. Code, kind and product are immutable. Changing the level moves
-   * the rows on the feature's level with it.
+   * A JSON merge patch of the feature as written, its fields, its quantity and its defaults in
+   * one transaction. Its type, value type, counting and metric are fixed (`422 invalid` when sent
+   * otherwise); an option a row still holds cannot be removed; `applies_per` changes only while
+   * the feature has no rows.
    */
   public update(
     idOrCode: string,
-    updateFeatureRequest: UpdateFeatureRequest,
+    updateFeature: UpdateFeature,
     requestOptions?: RequestOptions
   ): APIPromise<Feature> {
-    const request = new MeteroidRequest("PATCH", "/api/v1/features/{id_or_code}");
+    const request = new MeteroidRequest("PATCH", "/api/v2/features/{id_or_code}");
 
     request.setPathParam("id_or_code", idOrCode);
-    request.setBody(UpdateFeatureRequestSerializer.serialize(updateFeatureRequest));
+    request.setBody(UpdateFeatureSerializer.serialize(updateFeature));
     return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
   }
 
   /**
    * Archive a feature
    *
-   * Turns the feature off and hides it and its entitlements until it is unarchived, and frees its
-   * code for a new feature.
+   * It entitles no one, its code is free for a new feature, and it and its rows are hidden until
+   * it is unarchived. Archiving an archived feature changes nothing.
    */
-  public archive(idOrCode: string, requestOptions?: RequestOptions): APIPromise<void> {
-    const request = new MeteroidRequest("POST", "/api/v1/features/{id_or_code}/archive");
+  public archive(
+    idOrCode: string,
+    options?: FeaturesArchiveOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Feature> {
+    const request = new MeteroidRequest("POST", "/api/v2/features/{id_or_code}/archive");
 
     request.setPathParam("id_or_code", idOrCode);
-    return request.sendNoResponseBody(this.requestCtx, requestOptions);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Disable a feature
+   *
+   * It entitles no one; its rows and code stay. Disabling a disabled feature changes nothing.
+   */
+  public disable(
+    idOrCode: string,
+    options?: FeaturesDisableOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Feature> {
+    const request = new MeteroidRequest("POST", "/api/v2/features/{id_or_code}/disable");
+
+    request.setPathParam("id_or_code", idOrCode);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Enable a feature
+   *
+   * A disabled feature entitles again. Enabling an active feature changes nothing.
+   */
+  public enable(
+    idOrCode: string,
+    options?: FeaturesEnableOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Feature> {
+    const request = new MeteroidRequest("POST", "/api/v2/features/{id_or_code}/enable");
+
+    request.setPathParam("id_or_code", idOrCode);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
   }
 
   /**
    * Unarchive a feature
    *
-   * Makes the feature active again with all its entitlements. Fails while another feature uses its
-   * code.
+   * Active again with its rows. By id, or by the code it had; `409 code_taken` while a live
+   * feature holds that code. Unarchiving a feature not archived changes nothing.
    */
-  public unarchive(idOrCode: string, requestOptions?: RequestOptions): APIPromise<void> {
+  public unarchive(
+    idOrCode: string,
+    options?: FeaturesUnarchiveOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Feature> {
     const request = new MeteroidRequest(
       "POST",
-      "/api/v1/features/{id_or_code}/unarchive"
+      "/api/v2/features/{id_or_code}/unarchive"
     );
 
     request.setPathParam("id_or_code", idOrCode);
-    return request.sendNoResponseBody(this.requestCtx, requestOptions);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, FeatureSerializer.parse, requestOptions);
   }
 }

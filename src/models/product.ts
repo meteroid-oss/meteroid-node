@@ -3,39 +3,36 @@ import { extraProperties } from "../json.js";
 import {
   decodeBoolean,
   decodeDateTime,
+  decodeList,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type ProductFamilyId, ProductFamilyIdSerializer } from "./productFamilyId.js";
-import {
-  type ProductFeeStructure,
-  ProductFeeStructureSerializer,
-} from "./productFeeStructure.js";
-import {
-  type ProductFeeTypeEnum,
-  ProductFeeTypeEnumSerializer,
-} from "./productFeeTypeEnum.js";
+import { type Entitlement, EntitlementSerializer } from "./entitlement.js";
+import { type ProductFamilyRef, ProductFamilyRefSerializer } from "./productFamilyRef.js";
 import { type ProductId, ProductIdSerializer } from "./productId.js";
-
+/** What is sold. A product has no price of its own: each charge naming it says how it bills. */
 export interface Product {
-  archivedAt?: Date | null | undefined;
-  catalog: boolean;
-  /** The color token of its icon. */
-  color?: string | null | undefined;
+  /** Off the catalog for new charges; the charges billing it keep billing it. */
+  archived: boolean;
+  /** Unique per tenant, immutable; paths and charges take it in place of the id. */
+  code: string;
+  /** A color token the dashboard shows it in. */
+  color?: string | undefined;
+  /** When the product was created. */
   createdAt: Date;
-  description?: string | null | undefined;
-  feeStructure?: ProductFeeStructure | undefined;
-  /**
-   * How the product's charges bill it, when they all bill it one way; else the structure it
-   * was created with (or had before charges owned theirs); absent otherwise.
-   */
-  feeType?: (ProductFeeTypeEnum | (string & {})) | undefined;
-  /** The icon the dashboard draws the product with, a lucide name. */
-  icon?: string | null | undefined;
+  /** What the product is, in the tenant's words. */
+  description?: string | undefined;
+  /** The default rows of its features, canonical. */
+  entitlements: Entitlement[];
+  /** The product family it is in. */
+  family: ProductFamilyRef;
+  /** A lucide icon name the dashboard shows it with. */
+  icon?: string | undefined;
+  /** The product's id, `prd_…`. */
   id: ProductId;
+  /** What it is called: a charge billing it takes this name unless it has its own. */
   name: string;
-  productFamilyId: ProductFamilyId;
 }
 
 /** Converts `Product` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -44,89 +41,69 @@ export const ProductSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "archived_at",
-        "catalog",
+        "archived",
+        "code",
         "color",
         "created_at",
         "description",
-        "fee_structure",
-        "fee_type",
+        "entitlements",
+        "family",
         "icon",
         "id",
         "name",
-        "product_family_id",
       ]),
-      archivedAt:
-        json["archived_at"] != null
-          ? decodeDateTime(json["archived_at"], path, "archived_at")
-          : json["archived_at"],
-      catalog: decodeBoolean(json["catalog"], path, "catalog"),
+      archived: decodeBoolean(json["archived"], path, "archived"),
+      code: decodeString(json["code"], path, "code"),
       color:
-        json["color"] != null
-          ? decodeString(json["color"], path, "color")
-          : json["color"],
+        json["color"] != null ? decodeString(json["color"], path, "color") : undefined,
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
-          : json["description"],
-      feeStructure:
-        json["fee_structure"] != null
-          ? ProductFeeStructureSerializer.parse(
-              json["fee_structure"],
-              decodePath(path, "fee_structure")
-            )
           : undefined,
-      feeType:
-        json["fee_type"] != null
-          ? ProductFeeTypeEnumSerializer.parse(
-              json["fee_type"],
-              decodePath(path, "fee_type")
-            )
-          : undefined,
-      icon:
-        json["icon"] != null ? decodeString(json["icon"], path, "icon") : json["icon"],
+      entitlements: decodeList(
+        json["entitlements"],
+        path,
+        "entitlements",
+        (item: any, p: string, i: number) =>
+          EntitlementSerializer.parse(item, decodePath(p, i))
+      ),
+      family: ProductFamilyRefSerializer.parse(
+        json["family"],
+        decodePath(path, "family")
+      ),
+      icon: json["icon"] != null ? decodeString(json["icon"], path, "icon") : undefined,
       id: ProductIdSerializer.parse(json["id"], decodePath(path, "id")),
       name: decodeString(json["name"], path, "name"),
-      productFamilyId: ProductFamilyIdSerializer.parse(
-        json["product_family_id"],
-        decodePath(path, "product_family_id")
-      ),
     };
   },
 
   serialize(value: Product): any {
     return {
       ...extraProperties(value, [
-        "archivedAt",
-        "catalog",
+        "archived",
+        "code",
         "color",
         "createdAt",
         "description",
-        "feeStructure",
-        "feeType",
+        "entitlements",
+        "family",
         "icon",
         "id",
         "name",
-        "productFamilyId",
       ]),
-      archived_at: value.archivedAt,
-      catalog: value.catalog,
+      archived: value.archived,
+      code: value.code,
       color: value.color,
       created_at: value.createdAt,
       description: value.description,
-      fee_structure:
-        value.feeStructure != null
-          ? ProductFeeStructureSerializer.serialize(value.feeStructure)
-          : undefined,
-      fee_type:
-        value.feeType != null
-          ? ProductFeeTypeEnumSerializer.serialize(value.feeType)
-          : undefined,
+      entitlements: value.entitlements.map((item: any) =>
+        EntitlementSerializer.serialize(item)
+      ),
+      family: ProductFamilyRefSerializer.serialize(value.family),
       icon: value.icon,
       id: ProductIdSerializer.serialize(value.id),
       name: value.name,
-      product_family_id: ProductFamilyIdSerializer.serialize(value.productFamilyId),
     };
   },
 };

@@ -1,11 +1,13 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeObject, decodeString } from "../decode.js";
-
+/** A tax rate applied to this customer's invoices in place of the computed ones. */
 export interface CustomTaxRate {
+  /** The tax's name, printed on the invoice (`VAT`, `GST`). */
   name: string;
-  /** A decimal string; a JSON number is read too. */
+  /** A percentage as a decimal string: `"20"` is 20%. */
   rate: string;
+  /** The tax's accounting code, kept on the invoice's tax breakdown. */
   taxCode: string;
 }
 

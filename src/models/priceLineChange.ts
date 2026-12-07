@@ -2,20 +2,22 @@
 import { decodeString } from "../decode.js";
 /** What a rollout does to one of a subscription's prices. */
 export const PriceLineChange = {
-  Repriced: "REPRICED",
-  Kept: "KEPT",
-  Added: "ADDED",
-  Removed: "REMOVED",
+  Repriced: "repriced",
+  Kept: "kept",
+  Added: "added",
+  Removed: "removed",
 } as const;
-export type PriceLineChange = (typeof PriceLineChange)[keyof typeof PriceLineChange];
+export type PriceLineChange =
+  | (typeof PriceLineChange)[keyof typeof PriceLineChange]
+  | (string & {});
 
 /** Converts `PriceLineChange` values from (`parse`) and to (`serialize`) their JSON form. */
 export const PriceLineChangeSerializer = {
   parse(json: any, path = "$"): PriceLineChange {
-    return decodeString(json, path) as PriceLineChange;
+    return decodeString(json, path);
   },
 
-  serialize(value: PriceLineChange | (string & {})): any {
+  serialize(value: PriceLineChange): any {
     return value;
   },
 };

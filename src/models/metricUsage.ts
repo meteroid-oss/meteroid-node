@@ -1,22 +1,36 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
-import { type BillableMetricId, BillableMetricIdSerializer } from "./billableMetricId.js";
-import { type GroupedUsage, GroupedUsageSerializer } from "./groupedUsage.js";
-import { type UsageCost, UsageCostSerializer } from "./usageCost.js";
-
+import { type MetricRef, MetricRefSerializer } from "./metricRef.js";
+import { type UsageAmount, UsageAmountSerializer } from "./usageAmount.js";
+import { type UsageGroup, UsageGroupSerializer } from "./usageGroup.js";
+/** One metric's usage over the report's range. */
 export interface MetricUsage {
   /**
-   * Beta: what the metric's usage adds so far to the subscription's next invoice, before
-   * discounts and credits, per currency or credit unit; empty while it bills nothing, as during
-   * a free trial or once cancelled.
+   * Beta, on a subscription's current period only: what the usage adds so far to its next
+   * invoice, before discounts and credits; empty while it bills nothing (a free trial).
    */
-  costs?: UsageCost[] | null | undefined;
-  groupedUsage: GroupedUsage[];
-  metricCode: string;
-  metricId: BillableMetricId;
-  metricName: string;
-  totalValue: string;
+  costs?: UsageAmount[] | undefined;
+  /** The usage by the values of the metric's dimensions. */
+  groups: UsageGroup[];
+  /** The metric. */
+  metric: MetricRef;
+  /** The metric's name. */
+  name: string;
+  /**
+   * Beta: what `costs` would reach at that pace, each usage window priced whole as its invoice
+   * prices it (tiers and volumes included). Usage priced in credit counts its credits: the
+   * money billed once the wallet runs out is not projected.
+   */
+  projectedCosts?: UsageAmount[] | undefined;
+  /**
+   * Beta, on a subscription's current period only: `quantity` at its pace so far, at the
+   * period's end. Sums and counts grow linearly; max, latest, mean and unique counts stay as
+   * they are. Absent until an hour and 5% of every usage window have elapsed.
+   */
+  projectedQuantity?: string | undefined;
+  /** The usage, aggregated as the metric aggregates. */
+  quantity: string;
 }
 
 /** Converts `MetricUsage` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -26,32 +40,43 @@ export const MetricUsageSerializer = {
     return {
       ...extraProperties(json, [
         "costs",
-        "grouped_usage",
-        "metric_code",
-        "metric_id",
-        "metric_name",
-        "total_value",
+        "groups",
+        "metric",
+        "name",
+        "projected_costs",
+        "projected_quantity",
+        "quantity",
       ]),
       costs:
         json["costs"] != null
           ? decodeList(json["costs"], path, "costs", (item: any, p: string, i: number) =>
-              UsageCostSerializer.parse(item, decodePath(p, i))
+              UsageAmountSerializer.parse(item, decodePath(p, i))
             )
-          : json["costs"],
-      groupedUsage: decodeList(
-        json["grouped_usage"],
+          : undefined,
+      groups: decodeList(
+        json["groups"],
         path,
-        "grouped_usage",
+        "groups",
         (item: any, p: string, i: number) =>
-          GroupedUsageSerializer.parse(item, decodePath(p, i))
+          UsageGroupSerializer.parse(item, decodePath(p, i))
       ),
-      metricCode: decodeString(json["metric_code"], path, "metric_code"),
-      metricId: BillableMetricIdSerializer.parse(
-        json["metric_id"],
-        decodePath(path, "metric_id")
-      ),
-      metricName: decodeString(json["metric_name"], path, "metric_name"),
-      totalValue: decodeString(json["total_value"], path, "total_value"),
+      metric: MetricRefSerializer.parse(json["metric"], decodePath(path, "metric")),
+      name: decodeString(json["name"], path, "name"),
+      projectedCosts:
+        json["projected_costs"] != null
+          ? decodeList(
+              json["projected_costs"],
+              path,
+              "projected_costs",
+              (item: any, p: string, i: number) =>
+                UsageAmountSerializer.parse(item, decodePath(p, i))
+            )
+          : undefined,
+      projectedQuantity:
+        json["projected_quantity"] != null
+          ? decodeString(json["projected_quantity"], path, "projected_quantity")
+          : undefined,
+      quantity: decodeString(json["quantity"], path, "quantity"),
     };
   },
 
@@ -59,23 +84,26 @@ export const MetricUsageSerializer = {
     return {
       ...extraProperties(value, [
         "costs",
-        "groupedUsage",
-        "metricCode",
-        "metricId",
-        "metricName",
-        "totalValue",
+        "groups",
+        "metric",
+        "name",
+        "projectedCosts",
+        "projectedQuantity",
+        "quantity",
       ]),
       costs:
         value.costs != null
-          ? value.costs.map((item: any) => UsageCostSerializer.serialize(item))
-          : value.costs,
-      grouped_usage: value.groupedUsage.map((item: any) =>
-        GroupedUsageSerializer.serialize(item)
-      ),
-      metric_code: value.metricCode,
-      metric_id: BillableMetricIdSerializer.serialize(value.metricId),
-      metric_name: value.metricName,
-      total_value: value.totalValue,
+          ? value.costs.map((item: any) => UsageAmountSerializer.serialize(item))
+          : undefined,
+      groups: value.groups.map((item: any) => UsageGroupSerializer.serialize(item)),
+      metric: MetricRefSerializer.serialize(value.metric),
+      name: value.name,
+      projected_costs:
+        value.projectedCosts != null
+          ? value.projectedCosts.map((item: any) => UsageAmountSerializer.serialize(item))
+          : undefined,
+      projected_quantity: value.projectedQuantity,
+      quantity: value.quantity,
     };
   },
 };

@@ -1,42 +1,42 @@
 // this file is @generated
 import { decodeObject } from "../decode.js";
 import {
-  type AttributedToCustomerVariant,
-  AttributedToCustomerVariantSerializer,
-} from "./attributedToCustomerVariant.js";
+  type CustomerAttribution,
+  CustomerAttributionSerializer,
+} from "./customerAttribution.js";
 import {
-  type AttributedToTypeVariant,
-  AttributedToTypeVariantSerializer,
-} from "./attributedToTypeVariant.js";
+  type ResourceTypeAttribution,
+  ResourceTypeAttributionSerializer,
+} from "./resourceTypeAttribution.js";
 
-export interface AttributedToCustomer extends AttributedToCustomerVariant {
-  kind: "customer";
+export interface AttributedToCustomer extends CustomerAttribution {
+  type: "customer";
 }
-export interface AttributedToType extends AttributedToTypeVariant {
-  kind: "type";
+export interface AttributedToResourceType extends ResourceTypeAttribution {
+  type: "resource_type";
 }
 
 /**
- * `customer`: the customer's own subscriptions bill every event. `type`: the subscriptions of the
- * resource whose key the event carries (`property`, else the type's keys, canonical first) bill
- * it; events naming no subscribed resource go to the customer's own subscriptions.
+ * Whose subscriptions bill the metric's events. `customer`: the customer's own. `resource_type`:
+ * the subscriptions of the resource whose key the event carries (`property`, else the type's
+ * keys, canonical first); an event naming no subscribed resource goes to the customer's own.
  */
-export type AttributedTo = AttributedToCustomer | AttributedToType;
+export type AttributedTo = AttributedToCustomer | AttributedToResourceType;
 
 /** Converts `AttributedTo` values from (`parse`) and to (`serialize`) their JSON form. */
 export const AttributedToSerializer = {
   parse(json: any, path = "$"): AttributedTo {
     decodeObject(json, path);
-    switch (json["kind"]) {
+    switch (json["type"]) {
       case "customer":
         return {
-          ...AttributedToCustomerVariantSerializer.parse(json, path),
-          kind: "customer",
+          ...CustomerAttributionSerializer.parse(json, path),
+          type: "customer",
         };
-      case "type":
+      case "resource_type":
         return {
-          ...AttributedToTypeVariantSerializer.parse(json, path),
-          kind: "type",
+          ...ResourceTypeAttributionSerializer.parse(json, path),
+          type: "resource_type",
         };
       default:
         // A variant added to the API after this SDK was generated, kept as received.
@@ -45,16 +45,16 @@ export const AttributedToSerializer = {
   },
 
   serialize(value: AttributedTo): any {
-    switch (value.kind) {
+    switch (value.type) {
       case "customer":
         return {
-          ...AttributedToCustomerVariantSerializer.serialize(value),
-          kind: "customer",
+          ...CustomerAttributionSerializer.serialize(value),
+          type: "customer",
         };
-      case "type":
+      case "resource_type":
         return {
-          ...AttributedToTypeVariantSerializer.serialize(value),
-          kind: "type",
+          ...ResourceTypeAttributionSerializer.serialize(value),
+          type: "resource_type",
         };
       default:
         return value;

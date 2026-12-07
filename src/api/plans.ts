@@ -1,38 +1,18 @@
 // this file is @generated
 
-import {
-  type CreateEntitlementsRequest,
-  CreateEntitlementsRequestSerializer,
-} from "../models/createEntitlementsRequest.js";
-import {
-  type CreatePlanRequest,
-  CreatePlanRequestSerializer,
-} from "../models/createPlanRequest.js";
-import {
-  type EntitlementListResponse,
-  EntitlementListResponseSerializer,
-} from "../models/entitlementListResponse.js";
-import {
-  type PatchPlanRequest,
-  PatchPlanRequestSerializer,
-} from "../models/patchPlanRequest.js";
+import { type CreatePlan, CreatePlanSerializer } from "../models/createPlan.js";
+import type { GetPlanVersion } from "../models/getPlanVersion.js";
+import type { Order } from "../models/order.js";
 import { type Plan, PlanSerializer } from "../models/plan.js";
+import { type PlanList, PlanListSerializer } from "../models/planList.js";
+import type { PlanStatus } from "../models/planStatus.js";
 import {
-  type PlanListResponse,
-  PlanListResponseSerializer,
-} from "../models/planListResponse.js";
-import type { PlanStatusEnum } from "../models/planStatusEnum.js";
-import type { PlanTypeEnum } from "../models/planTypeEnum.js";
-import type { ProductFamilyId } from "../models/productFamilyId.js";
-import {
-  type ReplacePlanRequest,
-  ReplacePlanRequestSerializer,
-} from "../models/replacePlanRequest.js";
-import {
-  type ResolvedEntitlementListResponse,
-  ResolvedEntitlementListResponseSerializer,
-} from "../models/resolvedEntitlementListResponse.js";
-import { PlansVersions } from "./plansVersions.js";
+  type PlanVersionList,
+  PlanVersionListSerializer,
+} from "../models/planVersionList.js";
+import type { PlanVersionSummary } from "../models/planVersionSummary.js";
+import { type UpdatePlan, UpdatePlanSerializer } from "../models/updatePlan.js";
+import { PlansDraft } from "./plansDraft.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
 import {
@@ -43,85 +23,94 @@ import {
 
 /** The query and header parameters of `list`. */
 export interface PlansListOptions {
-  productFamilyId?: ProductFamilyId | undefined;
-  /** Search by plan name */
-  search?: string | undefined;
-  /** Filter by plan status (can be repeated) */
-  status?: PlanStatusEnum[] | undefined;
-  /** Filter by plan type (can be repeated) */
-  planType?: PlanTypeEnum[] | undefined;
-  /** Sort order. Format: `column.direction`. Allowed columns: `name`, `status`, `plan_type`, `created_at`. Direction: `asc` or `desc`. Default: `created_at.desc`. */
-  orderBy?: string | undefined;
-  /** Page number (0-indexed) */
-  page?: number | undefined;
-  /** Number of items per page */
-  perPage?: number | undefined;
+  /** Only the plans of this family, by code or id. */
+  family?: string | undefined;
+  /**
+   * Only the plans in one of these statuses (repeat the parameter for several); left out,
+   * every plan but the archived ones.
+   */
+  status?: PlanStatus[] | undefined;
+  /** The archived plans too; refused with `status`, which lists `archived` itself. */
+  includeArchived?: boolean | undefined;
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
+  /** `desc`, newest first (the default), or `asc`, oldest first. */
+  order?: Order | undefined;
+}
+
+/** The query and header parameters of `create`. */
+export interface PlansCreateOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
 }
 
 /** The query and header parameters of `retrieve`. */
 export interface PlansRetrieveOptions {
-  /** Filter by version: "draft", a version number, or omitted for active */
-  version?: string | undefined;
+  version?: GetPlanVersion | undefined;
+}
+
+/** The query and header parameters of `archive`. */
+export interface PlansArchiveOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `unarchive`. */
+export interface PlansUnarchiveOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `listVersions`. */
+export interface PlansListVersionsOptions {
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
+  /**
+   * `desc`, newest first (the default), or `asc`, oldest first. Send the same one with each
+   * page's cursor.
+   */
+  order?: Order | undefined;
 }
 
 /** The plans operations, reached through the client's `plans`. */
 export class Plans {
-  private _versions?: PlansVersions;
+  private _draft?: PlansDraft;
   /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
-  /** The versions operations. */
-  public get versions(): PlansVersions {
-    this._versions ??= new PlansVersions(this.requestCtx);
-    return this._versions;
-  }
-
-  /** List plan version entitlements */
-  public listPlanVersionEntitlements(
-    planVersionId: string,
-    requestOptions?: RequestOptions
-  ): APIPromise<ResolvedEntitlementListResponse> {
-    const request = new MeteroidRequest(
-      "GET",
-      "/api/v1/plan-versions/{plan_version_id}/entitlements"
-    );
-
-    request.setPathParam("plan_version_id", planVersionId);
-    return request.send(
-      this.requestCtx,
-      ResolvedEntitlementListResponseSerializer.parse,
-      requestOptions
-    );
-  }
-
-  /**
-   * Create plan version entitlements
-   *
-   * Entitlements already present on this plan version are skipped.
-   */
-  public createPlanVersionEntitlement(
-    planVersionId: string,
-    createEntitlementsRequest: CreateEntitlementsRequest,
-    requestOptions?: RequestOptions
-  ): APIPromise<EntitlementListResponse> {
-    const request = new MeteroidRequest(
-      "POST",
-      "/api/v1/plan-versions/{plan_version_id}/entitlements"
-    );
-
-    request.setPathParam("plan_version_id", planVersionId);
-    request.setBody(
-      CreateEntitlementsRequestSerializer.serialize(createEntitlementsRequest)
-    );
-    return request.send(
-      this.requestCtx,
-      EntitlementListResponseSerializer.parse,
-      requestOptions
-    );
+  /** The draft operations. */
+  public get draft(): PlansDraft {
+    this._draft ??= new PlansDraft(this.requestCtx);
+    return this._draft;
   }
 
   /**
    * List plans
+   *
+   * The tenant's plans newest first unless `order=asc`, paged by cursor, each without its versions
+   * (read one with `GET /plans/{id_or_code}`). Archived plans are left out unless `status=archived`.
    *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
@@ -130,137 +119,169 @@ export class Plans {
   public list(
     options?: PlansListOptions,
     requestOptions?: RequestOptions
-  ): PagePromise<PlanListResponse, Plan> {
-    return new PagePromise<PlanListResponse, Plan>(
+  ): PagePromise<PlanList, Plan> {
+    return new PagePromise<PlanList, Plan>(
       {
-        style: "page",
+        style: "cursor",
         items: (page) => page.data,
-        totalPages: (page) => page.paginationMeta?.totalPages,
-        firstPage: 0,
-        fetch: (page) => this.#list({ ...options, page: page }, requestOptions),
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#list(
+            cursor === undefined ? options : { ...options, after: cursor },
+            requestOptions
+          ),
       },
-      options?.page
+      options?.after
     );
   }
 
   #list(
     options?: PlansListOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<PlanListResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/plans");
+  ): APIPromise<PlanList> {
+    const request = new MeteroidRequest("GET", "/api/v2/plans");
 
-    request.setQueryParam("product_family_id", options?.productFamilyId);
-    request.setQueryParam("search", options?.search);
+    request.setQueryParam("family", options?.family);
     request.setExplodedQueryParam("status", options?.status);
-    request.setExplodedQueryParam("plan_type", options?.planType);
-    request.setQueryParam("order_by", options?.orderBy);
-    request.setQueryParam("page", options?.page);
-    request.setQueryParam("per_page", options?.perPage);
-    return request.send(
-      this.requestCtx,
-      PlanListResponseSerializer.parse,
-      requestOptions
-    );
+    request.setQueryParam("include_archived", options?.includeArchived);
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
+    request.setQueryParam("order", options?.order);
+    return request.send(this.requestCtx, PlanListSerializer.parse, requestOptions);
   }
 
   /**
    * Create a plan
    *
-   * Create a new plan with components and pricing. Set `status` to `ACTIVE` to
-   * publish immediately, or `DRAFT` to stage for review.
+   * The plan with its first version, a draft, in one transaction. Publish it with
+   * `POST /api/v2/plans/{id_or_code}/draft/publish`.
    */
   public create(
-    createPlanRequest: CreatePlanRequest,
+    createPlan: CreatePlan,
+    options?: PlansCreateOptions,
     requestOptions?: RequestOptions
   ): APIPromise<Plan> {
-    const request = new MeteroidRequest("POST", "/api/v1/plans");
+    const request = new MeteroidRequest("POST", "/api/v2/plans");
 
-    request.setBody(CreatePlanRequestSerializer.serialize(createPlanRequest));
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(CreatePlanSerializer.serialize(createPlan));
     return request.send(this.requestCtx, PlanSerializer.parse, requestOptions);
   }
 
   /**
-   * Get plan details
+   * Get a plan
    *
-   * Retrieve a specific plan. Use `?version=draft` for the draft version,
-   * `?version=2` for a specific version number, or omit for the active version.
+   * The plan's live fields with one of its versions: the active one by default (the draft of a
+   * plan never published), `?version=draft`, or `?version=<number>`.
    */
   public retrieve(
-    planId: string,
+    idOrCode: string,
     options?: PlansRetrieveOptions,
     requestOptions?: RequestOptions
   ): APIPromise<Plan> {
-    const request = new MeteroidRequest("GET", "/api/v1/plans/{plan_id}");
+    const request = new MeteroidRequest("GET", "/api/v2/plans/{id_or_code}");
 
-    request.setPathParam("plan_id", planId);
+    request.setPathParam("id_or_code", idOrCode);
     request.setQueryParam("version", options?.version);
     return request.send(this.requestCtx, PlanSerializer.parse, requestOptions);
   }
 
   /**
-   * Replace a plan
+   * Update a plan
    *
-   * Full replacement of a plan's version. On a draft plan, updates in-place.
-   * On a published plan, creates a new version. Set `status` to `DRAFT` to
-   * stage as a new draft without publishing. A usage or capacity component priced in a credit
-   * unit must be sent with its `credit_unit`, or the request is refused: omitting it would bill
-   * its credits as money.
-   */
-  public replace(
-    planId: string,
-    replacePlanRequest: ReplacePlanRequest,
-    requestOptions?: RequestOptions
-  ): APIPromise<Plan> {
-    const request = new MeteroidRequest("PUT", "/api/v1/plans/{plan_id}");
-
-    request.setPathParam("plan_id", planId);
-    request.setBody(ReplacePlanRequestSerializer.serialize(replacePlanRequest));
-    return request.send(this.requestCtx, PlanSerializer.parse, requestOptions);
-  }
-
-  /**
-   * Update plan metadata
-   *
-   * Partially update plan-level fields (name, description, self_service_rank, sold for).
-   * Does not modify version-level configuration or components.
+   * A JSON merge patch of its live fields: name, description, what it is sold for, listing and
+   * start offer, written together or not at all. Versions are written through the draft, the status by `…/archive` and `…/unarchive`.
    */
   public update(
-    planId: string,
-    patchPlanRequest: PatchPlanRequest,
+    idOrCode: string,
+    updatePlan: UpdatePlan,
     requestOptions?: RequestOptions
   ): APIPromise<Plan> {
-    const request = new MeteroidRequest("PATCH", "/api/v1/plans/{plan_id}");
+    const request = new MeteroidRequest("PATCH", "/api/v2/plans/{id_or_code}");
 
-    request.setPathParam("plan_id", planId);
-    request.setBody(PatchPlanRequestSerializer.serialize(patchPlanRequest));
+    request.setPathParam("id_or_code", idOrCode);
+    request.setBody(UpdatePlanSerializer.serialize(updatePlan));
     return request.send(this.requestCtx, PlanSerializer.parse, requestOptions);
-  }
-
-  /** Archive a plan */
-  public archive(planId: string, requestOptions?: RequestOptions): APIPromise<void> {
-    const request = new MeteroidRequest("POST", "/api/v1/plans/{plan_id}/archive");
-
-    request.setPathParam("plan_id", planId);
-    return request.sendNoResponseBody(this.requestCtx, requestOptions);
   }
 
   /**
-   * Publish a draft plan version
+   * Archive a plan
    *
-   * Publishes the current draft version, making it the active version.
+   * No longer sold, and off the self-serve ladder; its subscriptions keep it.
    */
-  public publish(planId: string, requestOptions?: RequestOptions): APIPromise<Plan> {
-    const request = new MeteroidRequest("POST", "/api/v1/plans/{plan_id}/publish");
+  public archive(
+    idOrCode: string,
+    options?: PlansArchiveOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Plan> {
+    const request = new MeteroidRequest("POST", "/api/v2/plans/{id_or_code}/archive");
 
-    request.setPathParam("plan_id", planId);
+    request.setPathParam("id_or_code", idOrCode);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
     return request.send(this.requestCtx, PlanSerializer.parse, requestOptions);
   }
 
-  /** Unarchive a plan */
-  public unarchive(planId: string, requestOptions?: RequestOptions): APIPromise<void> {
-    const request = new MeteroidRequest("POST", "/api/v1/plans/{plan_id}/unarchive");
+  /**
+   * Unarchive a plan
+   *
+   * Sold again; it does not return to the self-serve ladder by itself.
+   */
+  public unarchive(
+    idOrCode: string,
+    options?: PlansUnarchiveOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Plan> {
+    const request = new MeteroidRequest("POST", "/api/v2/plans/{id_or_code}/unarchive");
 
-    request.setPathParam("plan_id", planId);
-    return request.sendNoResponseBody(this.requestCtx, requestOptions);
+    request.setPathParam("id_or_code", idOrCode);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, PlanSerializer.parse, requestOptions);
+  }
+
+  /**
+   * List a plan's versions
+   *
+   * Every version of the plan, newest first unless `order=asc`, paged by cursor: the published
+   * ones and the draft, each without its charges.
+   *
+   * Await it for the first page: the response body, its properties read on the page, with
+   * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
+   * over every item of every page, fetched on demand.
+   */
+  public listVersions(
+    idOrCode: string,
+    options?: PlansListVersionsOptions,
+    requestOptions?: RequestOptions
+  ): PagePromise<PlanVersionList, PlanVersionSummary> {
+    return new PagePromise<PlanVersionList, PlanVersionSummary>(
+      {
+        style: "cursor",
+        items: (page) => page.data,
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#listVersions(
+            idOrCode,
+            cursor === undefined ? options : { ...options, after: cursor },
+            requestOptions
+          ),
+      },
+      options?.after
+    );
+  }
+
+  #listVersions(
+    idOrCode: string,
+    options?: PlansListVersionsOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<PlanVersionList> {
+    const request = new MeteroidRequest("GET", "/api/v2/plans/{id_or_code}/versions");
+
+    request.setPathParam("id_or_code", idOrCode);
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
+    request.setQueryParam("order", options?.order);
+    return request.send(this.requestCtx, PlanVersionListSerializer.parse, requestOptions);
   }
 }

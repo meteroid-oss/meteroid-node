@@ -7,33 +7,26 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type Actor, ActorSerializer } from "./actor.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-/** The authorization of a wallet's automatic top-up was given, changed or withdrawn. */
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type EventActor, EventActorSerializer } from "./eventActor.js";
+import { type Wallet, WalletSerializer } from "./wallet.js";
+/** An automatic top-up was turned on or off, or its terms changed. */
 export interface AutoTopUpConsentChangedEventData {
-  /** Who gave, changed or withdrew the authorization. */
-  actor: Actor;
-  /** When the authorization changed. */
+  actor: EventActor;
   changedAt: Date;
-  /**
-   * Identifies the terms authorized now, without disclosing payment details; absent when
-   * withdrawn.
-   */
-  configurationRevision?: string | null | undefined;
-  /** When that attestation was made. */
-  consentAttestedAt?: Date | null | undefined;
-  /**
-   * Terms set by you rather than confirmed by the customer: who attested that the customer
-   * agreed to automatic charges on them.
-   */
-  consentAttestedBy?: Actor | null | undefined;
-  /** The wallet's currency (ISO 4217) or credit unit code. */
+  configurationRevision?: string | undefined;
+  consentAttestedAt?: Date | undefined;
+  consentAttestedBy?: EventActor | undefined;
+  /** The wallet's currency, or its credit unit's code. */
   currency: string;
-  customerId: CustomerId;
-  /** Whether automatic top-up is authorized after this change. */
+  customer: CustomerRef;
   enabled: boolean;
-  /** Identifies the terms authorized before the change; absent when none were. */
-  previousConfigurationRevision?: string | null | undefined;
+  previousConfigurationRevision?: string | undefined;
+  /**
+   * The wallet, with its automatic top-up as changed, as `GET
+   * /customers/{id}/wallets/{wallet}` reads it.
+   */
+  wallet: Wallet;
 }
 
 /** Converts `AutoTopUpConsentChangedEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -48,31 +41,32 @@ export const AutoTopUpConsentChangedEventDataSerializer = {
         "consent_attested_at",
         "consent_attested_by",
         "currency",
-        "customer_id",
+        "customer",
         "enabled",
         "previous_configuration_revision",
+        "wallet",
       ]),
-      actor: ActorSerializer.parse(json["actor"], decodePath(path, "actor")),
+      actor: EventActorSerializer.parse(json["actor"], decodePath(path, "actor")),
       changedAt: decodeDateTime(json["changed_at"], path, "changed_at"),
       configurationRevision:
         json["configuration_revision"] != null
           ? decodeString(json["configuration_revision"], path, "configuration_revision")
-          : json["configuration_revision"],
+          : undefined,
       consentAttestedAt:
         json["consent_attested_at"] != null
           ? decodeDateTime(json["consent_attested_at"], path, "consent_attested_at")
-          : json["consent_attested_at"],
+          : undefined,
       consentAttestedBy:
         json["consent_attested_by"] != null
-          ? ActorSerializer.parse(
+          ? EventActorSerializer.parse(
               json["consent_attested_by"],
               decodePath(path, "consent_attested_by")
             )
-          : json["consent_attested_by"],
+          : undefined,
       currency: decodeString(json["currency"], path, "currency"),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
       enabled: decodeBoolean(json["enabled"], path, "enabled"),
       previousConfigurationRevision:
@@ -82,7 +76,8 @@ export const AutoTopUpConsentChangedEventDataSerializer = {
               path,
               "previous_configuration_revision"
             )
-          : json["previous_configuration_revision"],
+          : undefined,
+      wallet: WalletSerializer.parse(json["wallet"], decodePath(path, "wallet")),
     };
   },
 
@@ -95,22 +90,24 @@ export const AutoTopUpConsentChangedEventDataSerializer = {
         "consentAttestedAt",
         "consentAttestedBy",
         "currency",
-        "customerId",
+        "customer",
         "enabled",
         "previousConfigurationRevision",
+        "wallet",
       ]),
-      actor: ActorSerializer.serialize(value.actor),
+      actor: EventActorSerializer.serialize(value.actor),
       changed_at: value.changedAt,
       configuration_revision: value.configurationRevision,
       consent_attested_at: value.consentAttestedAt,
       consent_attested_by:
         value.consentAttestedBy != null
-          ? ActorSerializer.serialize(value.consentAttestedBy)
-          : value.consentAttestedBy,
+          ? EventActorSerializer.serialize(value.consentAttestedBy)
+          : undefined,
       currency: value.currency,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
       enabled: value.enabled,
       previous_configuration_revision: value.previousConfigurationRevision,
+      wallet: WalletSerializer.serialize(value.wallet),
     };
   },
 };

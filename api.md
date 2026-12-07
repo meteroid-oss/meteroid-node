@@ -15,7 +15,7 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 `blob()` or `text()` read it whole, `for await` and `body` stream its chunks. In Node.js,
 `await writeFile(path, response)` streams it to disk.
 
-[Add ons](#add-ons) · [Add ons entitlements](#add-ons-entitlements) · [Batch jobs](#batch-jobs) · [Checkout sessions](#checkout-sessions) · [Checks](#checks) · [Connect](#connect) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credit units prices](#credit-units-prices) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom properties](#custom-properties) · [Customers](#customers) · [Entitlements](#entitlements) · [Events](#events) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Licenses](#licenses) · [Metrics](#metrics) · [Oauth](#oauth) · [Oauth apps](#oauth-apps) · [Plans](#plans) · [Plans versions](#plans-versions) · [Product families](#product-families) · [Products](#products) · [Products entitlements](#products-entitlements) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Usage customer](#usage-customer) · [Usage costs](#usage-costs) · [Usage costs customer](#usage-costs-customer) · [Usage costs subscription](#usage-costs-subscription) · [Webhook endpoints](#webhook-endpoints) · [Webhook endpoints endpoints](#webhook-endpoints-endpoints)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -23,31 +23,61 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.addOns.list(options?: AddOnsListOptions): PagePromise<AddOnListResponse, AddOn>` | `GET /api/v1/addons` | [`AddOnListResponse`](src/models/addOnListResponse.ts) pages of [`AddOn`](src/models/addOn.ts) |
-| `client.addOns.create(createAddOnRequest: CreateAddOnRequest): APIPromise<AddOn>` | `POST /api/v1/addons` | [`AddOn`](src/models/addOn.ts) |
-| `client.addOns.retrieve(addonId: string): APIPromise<AddOn>` | `GET /api/v1/addons/{addon_id}` | [`AddOn`](src/models/addOn.ts) |
-| `client.addOns.update(addonId: string, updateAddOnRequest: UpdateAddOnRequest): APIPromise<AddOn>` | `PATCH /api/v1/addons/{addon_id}` | [`AddOn`](src/models/addOn.ts) |
-| `client.addOns.archive(addonId: string): APIPromise<void>` | `POST /api/v1/addons/{addon_id}/archive` | nothing |
-| `client.addOns.unarchive(addonId: string): APIPromise<void>` | `POST /api/v1/addons/{addon_id}/unarchive` | nothing |
+| `client.addOns.list(options?: AddOnsListOptions): PagePromise<AddOnList, AddOn>` | `GET /api/v2/add-ons` | [`AddOnList`](src/models/addOnList.ts) pages of [`AddOn`](src/models/addOn.ts) |
+| `client.addOns.create(createAddOn: CreateAddOn, options?: AddOnsCreateOptions): APIPromise<AddOn>` | `POST /api/v2/add-ons` | [`AddOn`](src/models/addOn.ts) |
+| `client.addOns.retrieve(idOrCode: string): APIPromise<AddOn>` | `GET /api/v2/add-ons/{id_or_code}` | [`AddOn`](src/models/addOn.ts) |
+| `client.addOns.update(idOrCode: string, updateAddOn: UpdateAddOn): APIPromise<AddOn>` | `PATCH /api/v2/add-ons/{id_or_code}` | [`AddOn`](src/models/addOn.ts) |
+| `client.addOns.archive(idOrCode: string, options?: AddOnsArchiveOptions): APIPromise<AddOn>` | `POST /api/v2/add-ons/{id_or_code}/archive` | [`AddOn`](src/models/addOn.ts) |
+| `client.addOns.unarchive(idOrCode: string, options?: AddOnsUnarchiveOptions): APIPromise<AddOn>` | `POST /api/v2/add-ons/{id_or_code}/unarchive` | [`AddOn`](src/models/addOn.ts) |
 
-### Add ons entitlements
+## Adoption
 
-[`client.addOns.entitlements`](src/api/addOnsEntitlements.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.addOns.entitlements.list(addonId: string): APIPromise<ResolvedEntitlementListResponse>` | `GET /api/v1/addons/{addon_id}/entitlements` | [`ResolvedEntitlementListResponse`](src/models/resolvedEntitlementListResponse.ts) |
-| `client.addOns.entitlements.create(addonId: string, createEntitlementsRequest: CreateEntitlementsRequest): APIPromise<EntitlementListResponse>` | `POST /api/v1/addons/{addon_id}/entitlements` | [`EntitlementListResponse`](src/models/entitlementListResponse.ts) |
-
-## Batch jobs
-
-[`client.batchJobs`](src/api/batchJobs.ts)
+[`client.adoption`](src/api/adoption.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.batchJobs.list(options?: BatchJobsListOptions): PagePromise<BatchJobListResponse, BatchJobResponse>` | `GET /api/v1/batch-jobs` | [`BatchJobListResponse`](src/models/batchJobListResponse.ts) pages of [`BatchJobResponse`](src/models/batchJobResponse.ts) |
-| `client.batchJobs.retrieve(batchJobId: string): APIPromise<BatchJobDetailResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}` | [`BatchJobDetailResponse`](src/models/batchJobDetailResponse.ts) |
-| `client.batchJobs.listFailures(batchJobId: string, options?: BatchJobsListFailuresOptions): PagePromise<BatchJobFailuresResponse, BatchJobItemFailureResponse>` | `GET /api/v1/batch-jobs/{batch_job_id}/failures` | [`BatchJobFailuresResponse`](src/models/batchJobFailuresResponse.ts) pages of [`BatchJobItemFailureResponse`](src/models/batchJobItemFailureResponse.ts) |
+| `client.adoption.listAccounts(options?: AdoptionListAccountsOptions): PagePromise<AdoptionAccountList, AdoptionAccount>` | `GET /api/v2/adoption/accounts` | [`AdoptionAccountList`](src/models/adoptionAccountList.ts) pages of [`AdoptionAccount`](src/models/adoptionAccount.ts) |
+| `client.adoption.retrieve(idOrExternalId: string): APIPromise<CustomerAdoption>` | `GET /api/v2/customers/{id_or_external_id}/adoption` | [`CustomerAdoption`](src/models/customerAdoption.ts) |
+| `client.adoption.reportMilestone(idOrExternalId: string, reportMilestone: ReportMilestone, options?: AdoptionReportMilestoneOptions): APIPromise<ReportedMilestone>` | `POST /api/v2/customers/{id_or_external_id}/milestones` | [`ReportedMilestone`](src/models/reportedMilestone.ts) |
+| `client.adoption.deleteMilestone(idOrExternalId: string, code: string): APIPromise<void>` | `DELETE /api/v2/customers/{id_or_external_id}/milestones/{code}` | nothing |
+
+## Cancellation flow
+
+[`client.cancellationFlow`](src/api/cancellationFlow.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellationFlow.acceptOffer(id: string, options?: CancellationFlowAcceptOfferOptions): APIPromise<RetentionOfferAccepted>` | `POST /api/v2/cancellation-sessions/{id}/accept` | [`RetentionOfferAccepted`](src/models/retentionOfferAccepted.ts) |
+| `client.cancellationFlow.confirm(id: string, options?: CancellationFlowConfirmOptions): APIPromise<CancellationConfirmed>` | `POST /api/v2/cancellation-sessions/{id}/confirm` | [`CancellationConfirmed`](src/models/cancellationConfirmed.ts) |
+| `client.cancellationFlow.submitReason(id: string, cancellationReasonInput: CancellationReasonInput, options?: CancellationFlowSubmitReasonOptions): APIPromise<CancellationReasonRecorded>` | `POST /api/v2/cancellation-sessions/{id}/reason` | [`CancellationReasonRecorded`](src/models/cancellationReasonRecorded.ts) |
+| `client.cancellationFlow.retrieveSettings(): APIPromise<RetentionSettings>` | `GET /api/v2/retention-settings` | [`RetentionSettings`](src/models/retentionSettings.ts) |
+| `client.cancellationFlow.updateSettings(updateRetentionSettings: UpdateRetentionSettings): APIPromise<RetentionSettings>` | `PATCH /api/v2/retention-settings` | [`RetentionSettings`](src/models/retentionSettings.ts) |
+| `client.cancellationFlow.start(idOrExternalId: string, options?: CancellationFlowStartOptions): APIPromise<CancellationSession>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancellation-flow` | [`CancellationSession`](src/models/cancellationSession.ts) |
+
+### Cancellation flow retention offers
+
+[`client.cancellationFlow.retentionOffers`](src/api/cancellationFlowRetentionOffers.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellationFlow.retentionOffers.list(options?: CancellationFlowRetentionOffersListOptions): APIPromise<RetentionOfferList>` | `GET /api/v2/retention-offers` | [`RetentionOfferList`](src/models/retentionOfferList.ts) |
+| `client.cancellationFlow.retentionOffers.create(createRetentionOffer: CreateRetentionOffer, options?: CancellationFlowRetentionOffersCreateOptions): APIPromise<RetentionOfferDefinition>` | `POST /api/v2/retention-offers` | [`RetentionOfferDefinition`](src/models/retentionOfferDefinition.ts) |
+| `client.cancellationFlow.retentionOffers.retrieve(id: string): APIPromise<RetentionOfferDefinition>` | `GET /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](src/models/retentionOfferDefinition.ts) |
+| `client.cancellationFlow.retentionOffers.update(id: string, updateRetentionOffer: UpdateRetentionOffer): APIPromise<RetentionOfferDefinition>` | `PATCH /api/v2/retention-offers/{id}` | [`RetentionOfferDefinition`](src/models/retentionOfferDefinition.ts) |
+| `client.cancellationFlow.retentionOffers.archive(id: string, options?: CancellationFlowRetentionOffersArchiveOptions): APIPromise<RetentionOfferDefinition>` | `POST /api/v2/retention-offers/{id}/archive` | [`RetentionOfferDefinition`](src/models/retentionOfferDefinition.ts) |
+
+### Cancellation flow retention reasons
+
+[`client.cancellationFlow.retentionReasons`](src/api/cancellationFlowRetentionReasons.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.cancellationFlow.retentionReasons.list(options?: CancellationFlowRetentionReasonsListOptions): APIPromise<RetentionReasonList>` | `GET /api/v2/retention-reasons` | [`RetentionReasonList`](src/models/retentionReasonList.ts) |
+| `client.cancellationFlow.retentionReasons.create(createRetentionReason: CreateRetentionReason, options?: CancellationFlowRetentionReasonsCreateOptions): APIPromise<RetentionReason>` | `POST /api/v2/retention-reasons` | [`RetentionReason`](src/models/retentionReason.ts) |
+| `client.cancellationFlow.retentionReasons.reorder(reorderRetentionReasons: ReorderRetentionReasons, options?: CancellationFlowRetentionReasonsReorderOptions): APIPromise<RetentionReasonList>` | `POST /api/v2/retention-reasons/reorder` | [`RetentionReasonList`](src/models/retentionReasonList.ts) |
+| `client.cancellationFlow.retentionReasons.retrieve(id: string): APIPromise<RetentionReason>` | `GET /api/v2/retention-reasons/{id}` | [`RetentionReason`](src/models/retentionReason.ts) |
+| `client.cancellationFlow.retentionReasons.update(id: string, updateRetentionReason: UpdateRetentionReason): APIPromise<RetentionReason>` | `PATCH /api/v2/retention-reasons/{id}` | [`RetentionReason`](src/models/retentionReason.ts) |
+| `client.cancellationFlow.retentionReasons.archive(id: string, options?: CancellationFlowRetentionReasonsArchiveOptions): APIPromise<RetentionReason>` | `POST /api/v2/retention-reasons/{id}/archive` | [`RetentionReason`](src/models/retentionReason.ts) |
 
 ## Checkout sessions
 
@@ -55,30 +85,23 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.checkoutSessions.list(options?: CheckoutSessionsListOptions): APIPromise<ListCheckoutSessionsResponse>` | `GET /api/v1/checkout-sessions` | [`ListCheckoutSessionsResponse`](src/models/listCheckoutSessionsResponse.ts) |
-| `client.checkoutSessions.create(createCheckoutSessionRequest: CreateCheckoutSessionRequest): APIPromise<CreateCheckoutSessionResponse>` | `POST /api/v1/checkout-sessions` | [`CreateCheckoutSessionResponse`](src/models/createCheckoutSessionResponse.ts) |
-| `client.checkoutSessions.retrieve(id: string): APIPromise<GetCheckoutSessionResponse>` | `GET /api/v1/checkout-sessions/{id}` | [`GetCheckoutSessionResponse`](src/models/getCheckoutSessionResponse.ts) |
-| `client.checkoutSessions.cancel(id: string): APIPromise<CancelCheckoutSessionResponse>` | `POST /api/v1/checkout-sessions/{id}/cancel` | [`CancelCheckoutSessionResponse`](src/models/cancelCheckoutSessionResponse.ts) |
+| `client.checkoutSessions.list(options?: CheckoutSessionsListOptions): PagePromise<CheckoutSessionList, CheckoutSession>` | `GET /api/v2/checkout-sessions` | [`CheckoutSessionList`](src/models/checkoutSessionList.ts) pages of [`CheckoutSession`](src/models/checkoutSession.ts) |
+| `client.checkoutSessions.create(createCheckoutSession: CreateCheckoutSession, options?: CheckoutSessionsCreateOptions): APIPromise<CheckoutSession>` | `POST /api/v2/checkout-sessions` | [`CheckoutSession`](src/models/checkoutSession.ts) |
+| `client.checkoutSessions.retrieve(id: string): APIPromise<CheckoutSession>` | `GET /api/v2/checkout-sessions/{id}` | [`CheckoutSession`](src/models/checkoutSession.ts) |
+| `client.checkoutSessions.cancel(id: string, options?: CheckoutSessionsCancelOptions): APIPromise<CheckoutSession>` | `POST /api/v2/checkout-sessions/{id}/cancel` | [`CheckoutSession`](src/models/checkoutSession.ts) |
+| `client.checkoutSessions.complete(id: string, options?: CheckoutSessionsCompleteOptions): APIPromise<CheckoutSession>` | `POST /api/v2/checkout-sessions/{id}/complete` | [`CheckoutSession`](src/models/checkoutSession.ts) |
 
-## Checks
+## Connected accounts
 
-[`client.checks`](src/api/checks.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.checks.checkEntitlement(idOrAlias: string, featureIdOrCode: string, options?: ChecksCheckEntitlementOptions): APIPromise<EntitlementCheck>` (beta) | `GET /api/v1/customers/{id_or_alias}/entitlements/{feature_id_or_code}/check` | [`EntitlementCheck`](src/models/entitlementCheck.ts) |
-
-## Connect
-
-[`client.connect`](src/api/connect.ts)
+[`client.connectedAccounts`](src/api/connectedAccounts.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.connect.listConnectedAccounts(): APIPromise<ConnectedAccountsResponse>` | `GET /api/v1/connected-accounts` | [`ConnectedAccountsResponse`](src/models/connectedAccountsResponse.ts) |
-| `client.connect.createConnectedAccount(createConnectedAccountRequest: CreateConnectedAccountRequest): APIPromise<CreateConnectedAccountResponse>` | `POST /api/v1/connected-accounts` | [`CreateConnectedAccountResponse`](src/models/createConnectedAccountResponse.ts) |
-| `client.connect.retrieveConnectedAccount(id: string): APIPromise<ConnectedAccount>` | `GET /api/v1/connected-accounts/{id}` | [`ConnectedAccount`](src/models/connectedAccount.ts) |
-| `client.connect.disconnectAccount(id: string): APIPromise<void>` | `DELETE /api/v1/connected-accounts/{id}` | nothing |
-| `client.connect.createOnboardingLink(id: string, createOnboardingLinkRequest: CreateOnboardingLinkRequest): APIPromise<OnboardingLinkResponse>` | `POST /api/v1/connected-accounts/{id}/onboarding` | [`OnboardingLinkResponse`](src/models/onboardingLinkResponse.ts) |
+| `client.connectedAccounts.list(options?: ConnectedAccountsListOptions): PagePromise<ConnectedAccountList, ConnectedAccount>` | `GET /api/v2/connected-accounts` | [`ConnectedAccountList`](src/models/connectedAccountList.ts) pages of [`ConnectedAccount`](src/models/connectedAccount.ts) |
+| `client.connectedAccounts.create(createConnectedAccount: CreateConnectedAccount, options?: ConnectedAccountsCreateOptions): APIPromise<CreatedConnectedAccount>` | `POST /api/v2/connected-accounts` | [`CreatedConnectedAccount`](src/models/createdConnectedAccount.ts) |
+| `client.connectedAccounts.retrieve(id: string): APIPromise<ConnectedAccount>` | `GET /api/v2/connected-accounts/{id}` | [`ConnectedAccount`](src/models/connectedAccount.ts) |
+| `client.connectedAccounts.disconnect(id: string): APIPromise<void>` | `DELETE /api/v2/connected-accounts/{id}` | nothing |
+| `client.connectedAccounts.createOnboardingLink(id: string, createOnboardingLink: CreateOnboardingLink, options?: ConnectedAccountsCreateOnboardingLinkOptions): APIPromise<OnboardingLink>` | `POST /api/v2/connected-accounts/{id}/onboarding-links` | [`OnboardingLink`](src/models/onboardingLink.ts) |
 
 ## Coupons
 
@@ -86,14 +109,15 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.coupons.list(options?: CouponsListOptions): PagePromise<CouponListResponse, Coupon>` | `GET /api/v1/coupons` | [`CouponListResponse`](src/models/couponListResponse.ts) pages of [`Coupon`](src/models/coupon.ts) |
-| `client.coupons.create(createCouponRequest: CreateCouponRequest): APIPromise<Coupon>` | `POST /api/v1/coupons` | [`Coupon`](src/models/coupon.ts) |
-| `client.coupons.retrieve(couponId: string): APIPromise<Coupon>` | `GET /api/v1/coupons/{coupon_id}` | [`Coupon`](src/models/coupon.ts) |
-| `client.coupons.update(couponId: string, updateCouponRequest: UpdateCouponRequest): APIPromise<Coupon>` | `PATCH /api/v1/coupons/{coupon_id}` | [`Coupon`](src/models/coupon.ts) |
-| `client.coupons.archive(couponId: string): APIPromise<void>` | `POST /api/v1/coupons/{coupon_id}/archive` | nothing |
-| `client.coupons.disable(couponId: string): APIPromise<void>` | `POST /api/v1/coupons/{coupon_id}/disable` | nothing |
-| `client.coupons.enable(couponId: string): APIPromise<void>` | `POST /api/v1/coupons/{coupon_id}/enable` | nothing |
-| `client.coupons.unarchive(couponId: string): APIPromise<void>` | `POST /api/v1/coupons/{coupon_id}/unarchive` | nothing |
+| `client.coupons.list(options?: CouponsListOptions): PagePromise<CouponList, Coupon>` | `GET /api/v2/coupons` | [`CouponList`](src/models/couponList.ts) pages of [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.create(createCoupon: CreateCoupon, options?: CouponsCreateOptions): APIPromise<Coupon>` | `POST /api/v2/coupons` | [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.retrieve(idOrCode: string): APIPromise<Coupon>` | `GET /api/v2/coupons/{id_or_code}` | [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.update(idOrCode: string, updateCoupon: UpdateCoupon): APIPromise<Coupon>` | `PATCH /api/v2/coupons/{id_or_code}` | [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.archive(idOrCode: string, options?: CouponsArchiveOptions): APIPromise<Coupon>` | `POST /api/v2/coupons/{id_or_code}/archive` | [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.check(idOrCode: string, checkCoupon: CheckCoupon): APIPromise<CouponCheck>` | `POST /api/v2/coupons/{id_or_code}/check` | [`CouponCheck`](src/models/couponCheck.ts) |
+| `client.coupons.disable(idOrCode: string, options?: CouponsDisableOptions): APIPromise<Coupon>` | `POST /api/v2/coupons/{id_or_code}/disable` | [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.enable(idOrCode: string, options?: CouponsEnableOptions): APIPromise<Coupon>` | `POST /api/v2/coupons/{id_or_code}/enable` | [`Coupon`](src/models/coupon.ts) |
+| `client.coupons.unarchive(idOrCode: string, options?: CouponsUnarchiveOptions): APIPromise<Coupon>` | `POST /api/v2/coupons/{id_or_code}/unarchive` | [`Coupon`](src/models/coupon.ts) |
 
 ## Credit notes
 
@@ -101,11 +125,12 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.creditNotes.list(options?: CreditNotesListOptions): PagePromise<CreditNoteListResponse, CreditNote>` | `GET /api/v1/credit-notes` | [`CreditNoteListResponse`](src/models/creditNoteListResponse.ts) pages of [`CreditNote`](src/models/creditNote.ts) |
-| `client.creditNotes.retrieve(creditNoteId: string): APIPromise<CreditNote>` | `GET /api/v1/credit-notes/{credit_note_id}` | [`CreditNote`](src/models/creditNote.ts) |
-| `client.creditNotes.updateCustomProperties(creditNoteId: string, creditNoteCustomPropertiesRequest: CreditNoteCustomPropertiesRequest): APIPromise<CreditNote>` | `PATCH /api/v1/credit-notes/{credit_note_id}/custom-properties` | [`CreditNote`](src/models/creditNote.ts) |
-| `client.creditNotes.download(creditNoteId: string): APIPromise<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/download` | bytes, streamed |
-| `client.creditNotes.downloadXml(creditNoteId: string): APIPromise<BinaryResponse>` | `GET /api/v1/credit-notes/{credit_note_id}/xml` | bytes, streamed |
+| `client.creditNotes.list(options?: CreditNotesListOptions): PagePromise<CreditNoteList, CreditNote>` | `GET /api/v2/credit-notes` | [`CreditNoteList`](src/models/creditNoteList.ts) pages of [`CreditNote`](src/models/creditNote.ts) |
+| `client.creditNotes.create(issueCreditNote: IssueCreditNote, options: CreditNotesCreateOptions): APIPromise<CreditNote>` | `POST /api/v2/credit-notes` | [`CreditNote`](src/models/creditNote.ts) |
+| `client.creditNotes.retrieve(id: string): APIPromise<CreditNote>` | `GET /api/v2/credit-notes/{id}` | [`CreditNote`](src/models/creditNote.ts) |
+| `client.creditNotes.update(id: string, updateCreditNote: UpdateCreditNote): APIPromise<CreditNote>` | `PATCH /api/v2/credit-notes/{id}` | [`CreditNote`](src/models/creditNote.ts) |
+| `client.creditNotes.downloadPdf(id: string): APIPromise<BinaryResponse>` | `GET /api/v2/credit-notes/{id}/pdf` | bytes, streamed |
+| `client.creditNotes.downloadXml(id: string): APIPromise<BinaryResponse>` | `GET /api/v2/credit-notes/{id}/xml` | bytes, streamed |
 
 ## Credit units
 
@@ -113,20 +138,12 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.creditUnits.list(options?: CreditUnitsListOptions): APIPromise<CreditUnitListResponse>` | `GET /api/v1/credit-units` | [`CreditUnitListResponse`](src/models/creditUnitListResponse.ts) |
-| `client.creditUnits.create(creditUnitCreateRequest: CreditUnitCreateRequest): APIPromise<CreditUnit>` | `POST /api/v1/credit-units` | [`CreditUnit`](src/models/creditUnit.ts) |
-| `client.creditUnits.retrieve(id: string): APIPromise<CreditUnit>` | `GET /api/v1/credit-units/{id}` | [`CreditUnit`](src/models/creditUnit.ts) |
-| `client.creditUnits.update(id: string, creditUnitUpdateRequest: CreditUnitUpdateRequest): APIPromise<CreditUnit>` | `PATCH /api/v1/credit-units/{id}` | [`CreditUnit`](src/models/creditUnit.ts) |
-
-### Credit units prices
-
-[`client.creditUnits.prices`](src/api/creditUnitsPrices.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.creditUnits.prices.list(id: string, options?: CreditUnitsPricesListOptions): APIPromise<CreditUnitPriceListResponse>` | `GET /api/v1/credit-units/{id}/prices` | [`CreditUnitPriceListResponse`](src/models/creditUnitPriceListResponse.ts) |
-| `client.creditUnits.prices.update(id: string, currency: string, creditUnitPriceSetRequest: CreditUnitPriceSetRequest): APIPromise<CreditUnitPrice>` | `PUT /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](src/models/creditUnitPrice.ts) |
-| `client.creditUnits.prices.archive(id: string, currency: string): APIPromise<CreditUnitPrice>` | `DELETE /api/v1/credit-units/{id}/prices/{currency}` | [`CreditUnitPrice`](src/models/creditUnitPrice.ts) |
+| `client.creditUnits.list(options?: CreditUnitsListOptions): PagePromise<CreditUnitList, CreditUnit>` | `GET /api/v2/credit-units` | [`CreditUnitList`](src/models/creditUnitList.ts) pages of [`CreditUnit`](src/models/creditUnit.ts) |
+| `client.creditUnits.create(createCreditUnit: CreateCreditUnit, options?: CreditUnitsCreateOptions): APIPromise<CreditUnit>` | `POST /api/v2/credit-units` | [`CreditUnit`](src/models/creditUnit.ts) |
+| `client.creditUnits.retrieve(idOrCode: string): APIPromise<CreditUnit>` | `GET /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](src/models/creditUnit.ts) |
+| `client.creditUnits.update(idOrCode: string, updateCreditUnit: UpdateCreditUnit): APIPromise<CreditUnit>` | `PATCH /api/v2/credit-units/{id_or_code}` | [`CreditUnit`](src/models/creditUnit.ts) |
+| `client.creditUnits.archive(idOrCode: string, options?: CreditUnitsArchiveOptions): APIPromise<CreditUnit>` | `POST /api/v2/credit-units/{id_or_code}/archive` | [`CreditUnit`](src/models/creditUnit.ts) |
+| `client.creditUnits.unarchive(idOrCode: string, options?: CreditUnitsUnarchiveOptions): APIPromise<CreditUnit>` | `POST /api/v2/credit-units/{id_or_code}/unarchive` | [`CreditUnit`](src/models/creditUnit.ts) |
 
 ## Credits
 
@@ -134,8 +151,8 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits.listCustomerCreditLedger(idOrAlias: string, options?: CreditsListCustomerCreditLedgerOptions): PagePromise<LedgerListResponse, LedgerEntry>` | `GET /api/v1/customers/{id_or_alias}/credit-ledger` | [`LedgerListResponse`](src/models/ledgerListResponse.ts) pages of [`LedgerEntry`](src/models/ledgerEntry.ts) |
-| `client.credits.createCustomerTopUp(idOrAlias: string, createTopUpRequest: CreateTopUpRequest, options: CreditsCreateCustomerTopUpOptions): APIPromise<TopUpResponse>` | `POST /api/v1/customers/{id_or_alias}/top-ups` | [`TopUpResponse`](src/models/topUpResponse.ts) |
+| `client.credits.listLedger(idOrExternalId: string, options?: CreditsListLedgerOptions): PagePromise<LedgerEntryList, LedgerEntry>` | `GET /api/v2/customers/{id_or_external_id}/credit-ledger` | [`LedgerEntryList`](src/models/ledgerEntryList.ts) pages of [`LedgerEntry`](src/models/ledgerEntry.ts) |
+| `client.credits.createTopUp(idOrExternalId: string, createTopUp: CreateTopUp, options: CreditsCreateTopUpOptions): APIPromise<TopUp>` | `POST /api/v2/customers/{id_or_external_id}/top-ups` | [`TopUp`](src/models/topUp.ts) |
 
 ### Credits grants
 
@@ -143,8 +160,9 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits.grants.list(idOrAlias: string, options?: CreditsGrantsListOptions): PagePromise<CreditGrantListResponse, CreditGrant>` | `GET /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrantListResponse`](src/models/creditGrantListResponse.ts) pages of [`CreditGrant`](src/models/creditGrant.ts) |
-| `client.credits.grants.create(idOrAlias: string, createCreditGrantRequest: CreateCreditGrantRequest, options: CreditsGrantsCreateOptions): APIPromise<CreditGrant>` | `POST /api/v1/customers/{id_or_alias}/credit-grants` | [`CreditGrant`](src/models/creditGrant.ts) |
+| `client.credits.grants.list(idOrExternalId: string, options?: CreditsGrantsListOptions): PagePromise<CustomerCreditGrantList, CustomerCreditGrant>` | `GET /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrantList`](src/models/customerCreditGrantList.ts) pages of [`CustomerCreditGrant`](src/models/customerCreditGrant.ts) |
+| `client.credits.grants.create(idOrExternalId: string, createCreditGrant: CreateCreditGrant, options: CreditsGrantsCreateOptions): APIPromise<CustomerCreditGrant>` | `POST /api/v2/customers/{id_or_external_id}/credit-grants` | [`CustomerCreditGrant`](src/models/customerCreditGrant.ts) |
+| `client.credits.grants.retrieve(idOrExternalId: string, id: string): APIPromise<CustomerCreditGrant>` | `GET /api/v2/customers/{id_or_external_id}/credit-grants/{id}` | [`CustomerCreditGrant`](src/models/customerCreditGrant.ts) |
 
 ### Credits wallets
 
@@ -152,21 +170,23 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.credits.wallets.list(idOrAlias: string, options?: CreditsWalletsListOptions): APIPromise<WalletListResponse>` | `GET /api/v1/customers/{id_or_alias}/wallets` | [`WalletListResponse`](src/models/walletListResponse.ts) |
-| `client.credits.wallets.check(idOrAlias: string, options?: CreditsWalletsCheckOptions): APIPromise<WalletCheck>` | `GET /api/v1/customers/{id_or_alias}/wallets/check` | [`WalletCheck`](src/models/walletCheck.ts) |
-| `client.credits.wallets.update(idOrAlias: string, currency: string, patchWalletRequest: PatchWalletRequest, options: CreditsWalletsUpdateOptions): APIPromise<Wallet>` | `PATCH /api/v1/customers/{id_or_alias}/wallets/{currency}` | [`Wallet`](src/models/wallet.ts) |
+| `client.credits.wallets.list(idOrExternalId: string): APIPromise<WalletList>` | `GET /api/v2/customers/{id_or_external_id}/wallets` | [`WalletList`](src/models/walletList.ts) |
+| `client.credits.wallets.check(idOrExternalId: string, options?: CreditsWalletsCheckOptions): APIPromise<WalletCheck>` | `GET /api/v2/customers/{id_or_external_id}/wallets/check` | [`WalletCheck`](src/models/walletCheck.ts) |
+| `client.credits.wallets.retrieve(idOrExternalId: string, wallet: string): APIPromise<Wallet>` | `GET /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](src/models/wallet.ts) |
+| `client.credits.wallets.update(idOrExternalId: string, wallet: string, updateWallet: UpdateWallet): APIPromise<Wallet>` | `PATCH /api/v2/customers/{id_or_external_id}/wallets/{wallet}` | [`Wallet`](src/models/wallet.ts) |
 
-## Custom properties
+## Custom property definitions
 
-[`client.customProperties`](src/api/customProperties.ts)
+[`client.customPropertyDefinitions`](src/api/customPropertyDefinitions.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.customProperties.listCustomPropertyDefinitions(options?: CustomPropertiesListCustomPropertyDefinitionsOptions): PagePromise<CustomPropertyDefinitionListResponse, CustomPropertyDefinition>` | `GET /api/v1/custom-property-definitions` | [`CustomPropertyDefinitionListResponse`](src/models/customPropertyDefinitionListResponse.ts) pages of [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
-| `client.customProperties.createCustomPropertyDefinition(customPropertyDefinitionCreateRequest: CustomPropertyDefinitionCreateRequest): APIPromise<CustomPropertyDefinition>` | `POST /api/v1/custom-property-definitions` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
-| `client.customProperties.retrieveCustomPropertyDefinition(id: string): APIPromise<CustomPropertyDefinition>` | `GET /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
-| `client.customProperties.updateCustomPropertyDefinition(id: string, customPropertyDefinitionUpdateRequest: CustomPropertyDefinitionUpdateRequest): APIPromise<CustomPropertyDefinition>` | `PUT /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
-| `client.customProperties.archiveDefinition(id: string): APIPromise<CustomPropertyDefinition>` | `DELETE /api/v1/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
+| `client.customPropertyDefinitions.list(options?: CustomPropertyDefinitionsListOptions): PagePromise<CustomPropertyDefinitionList, CustomPropertyDefinition>` | `GET /api/v2/custom-property-definitions` | [`CustomPropertyDefinitionList`](src/models/customPropertyDefinitionList.ts) pages of [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
+| `client.customPropertyDefinitions.create(createCustomPropertyDefinition: CreateCustomPropertyDefinition, options?: CustomPropertyDefinitionsCreateOptions): APIPromise<CustomPropertyDefinition>` | `POST /api/v2/custom-property-definitions` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
+| `client.customPropertyDefinitions.retrieve(id: string): APIPromise<CustomPropertyDefinition>` | `GET /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
+| `client.customPropertyDefinitions.update(id: string, updateCustomPropertyDefinition: UpdateCustomPropertyDefinition): APIPromise<CustomPropertyDefinition>` | `PATCH /api/v2/custom-property-definitions/{id}` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
+| `client.customPropertyDefinitions.archive(id: string, options?: CustomPropertyDefinitionsArchiveOptions): APIPromise<CustomPropertyDefinition>` | `POST /api/v2/custom-property-definitions/{id}/archive` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
+| `client.customPropertyDefinitions.unarchive(id: string, options?: CustomPropertyDefinitionsUnarchiveOptions): APIPromise<CustomPropertyDefinition>` | `POST /api/v2/custom-property-definitions/{id}/unarchive` | [`CustomPropertyDefinition`](src/models/customPropertyDefinition.ts) |
 
 ## Customers
 
@@ -174,15 +194,22 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.customers.list(options?: CustomersListOptions): PagePromise<CustomerListResponse, Customer>` | `GET /api/v1/customers` | [`CustomerListResponse`](src/models/customerListResponse.ts) pages of [`Customer`](src/models/customer.ts) |
-| `client.customers.create(customerCreateRequest: CustomerCreateRequest): APIPromise<Customer>` | `POST /api/v1/customers` | [`Customer`](src/models/customer.ts) |
-| `client.customers.retrieve(idOrAlias: string): APIPromise<Customer>` | `GET /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.ts) |
-| `client.customers.replace(idOrAlias: string, customerUpdateRequest: CustomerUpdateRequest): APIPromise<Customer>` | `PUT /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.ts) |
-| `client.customers.archive(idOrAlias: string): APIPromise<void>` | `DELETE /api/v1/customers/{id_or_alias}` | nothing |
-| `client.customers.update(idOrAlias: string, customerPatchRequest: CustomerPatchRequest): APIPromise<Customer>` | `PATCH /api/v1/customers/{id_or_alias}` | [`Customer`](src/models/customer.ts) |
-| `client.customers.listEntitlements(idOrAlias: string, options?: CustomersListEntitlementsOptions): APIPromise<EntitlementSnapshot>` | `GET /api/v1/customers/{id_or_alias}/entitlements` | [`EntitlementSnapshot`](src/models/entitlementSnapshot.ts) |
-| `client.customers.createPortalToken(idOrAlias: string, customerPortalTokenRequest: CustomerPortalTokenRequest): APIPromise<CustomerPortalTokenResponse>` | `POST /api/v1/customers/{id_or_alias}/portal-token` | [`CustomerPortalTokenResponse`](src/models/customerPortalTokenResponse.ts) |
-| `client.customers.unarchive(idOrAlias: string): APIPromise<void>` | `POST /api/v1/customers/{id_or_alias}/unarchive` | nothing |
+| `client.customers.list(options?: CustomersListOptions): PagePromise<CustomerList, Customer>` | `GET /api/v2/customers` | [`CustomerList`](src/models/customerList.ts) pages of [`Customer`](src/models/customer.ts) |
+| `client.customers.create(createCustomer: CreateCustomer, options?: CustomersCreateOptions): APIPromise<Customer>` | `POST /api/v2/customers` | [`Customer`](src/models/customer.ts) |
+| `client.customers.retrieve(idOrExternalId: string): APIPromise<Customer>` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](src/models/customer.ts) |
+| `client.customers.update(idOrExternalId: string, updateCustomer: UpdateCustomer): APIPromise<Customer>` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](src/models/customer.ts) |
+| `client.customers.archive(idOrExternalId: string, options?: CustomersArchiveOptions): APIPromise<Customer>` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](src/models/customer.ts) |
+| `client.customers.createPortalToken(idOrExternalId: string, createPortalToken: CreatePortalToken, options?: CustomersCreatePortalTokenOptions): APIPromise<PortalToken>` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](src/models/portalToken.ts) |
+| `client.customers.unarchive(idOrExternalId: string, options?: CustomersUnarchiveOptions): APIPromise<Customer>` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](src/models/customer.ts) |
+
+### Customers payment methods
+
+[`client.customers.paymentMethods`](src/api/customersPaymentMethods.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.customers.paymentMethods.list(idOrExternalId: string, options?: CustomersPaymentMethodsListOptions): PagePromise<PaymentMethodList, PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](src/models/paymentMethodList.ts) pages of [`PaymentMethod`](src/models/paymentMethod.ts) |
+| `client.customers.paymentMethods.retrieve(idOrExternalId: string, id: string): APIPromise<PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](src/models/paymentMethod.ts) |
 
 ## Entitlements
 
@@ -190,9 +217,27 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.entitlements.retrieve(entitlementId: string): APIPromise<Entitlement>` | `GET /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](src/models/entitlement.ts) |
-| `client.entitlements.delete(entitlementId: string): APIPromise<void>` | `DELETE /api/v1/entitlements/{entitlement_id}` | nothing |
-| `client.entitlements.update(entitlementId: string, updateEntitlementRequest: UpdateEntitlementRequest): APIPromise<Entitlement>` | `PATCH /api/v1/entitlements/{entitlement_id}` | [`Entitlement`](src/models/entitlement.ts) |
+| `client.entitlements.listForCustomer(idOrExternalId: string, options?: EntitlementsListForCustomerOptions): APIPromise<EntitlementSnapshot>` | `GET /api/v2/customers/{id_or_external_id}/entitlements` | [`EntitlementSnapshot`](src/models/entitlementSnapshot.ts) |
+| `client.entitlements.check(idOrExternalId: string, checkEntitlement: CheckEntitlement): APIPromise<EntitlementCheck>` | `POST /api/v2/customers/{id_or_external_id}/entitlements/check` | [`EntitlementCheck`](src/models/entitlementCheck.ts) |
+| `client.entitlements.retrieveForCustomer(idOrExternalId: string, feature: string, options?: EntitlementsRetrieveForCustomerOptions): APIPromise<CustomerEntitlementRead>` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}` | [`CustomerEntitlementRead`](src/models/customerEntitlementRead.ts) |
+| `client.entitlements.checkByQuery(idOrExternalId: string, feature: string, options?: EntitlementsCheckByQueryOptions): APIPromise<EntitlementCheck>` | `GET /api/v2/customers/{id_or_external_id}/entitlements/{feature}/check` | [`EntitlementCheck`](src/models/entitlementCheck.ts) |
+| `client.entitlements.reportUsage(idOrExternalId: string, feature: string, reportUsage: ReportUsage, options: EntitlementsReportUsageOptions): APIPromise<AppCount>` | `POST /api/v2/customers/{id_or_external_id}/entitlements/{feature}/usage` | [`AppCount`](src/models/appCount.ts) |
+| `client.entitlements.retrieve(id: string): APIPromise<Entitlement>` | `GET /api/v2/entitlements/{id}` | [`Entitlement`](src/models/entitlement.ts) |
+| `client.entitlements.listHistory(id: string, options?: EntitlementsListHistoryOptions): PagePromise<EntitlementHistory, Entitlement>` | `GET /api/v2/entitlements/{id}/history` | [`EntitlementHistory`](src/models/entitlementHistory.ts) pages of [`Entitlement`](src/models/entitlement.ts) |
+| `client.entitlements.listForSubscription(idOrExternalId: string): APIPromise<SubscriptionEntitlementList>` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements` | [`SubscriptionEntitlementList`](src/models/subscriptionEntitlementList.ts) |
+| `client.entitlements.retrieveForSubscription(idOrExternalId: string, feature: string): APIPromise<SubscriptionEntitlementList>` | `GET /api/v2/subscriptions/{id_or_external_id}/entitlements/{feature}` | [`SubscriptionEntitlementList`](src/models/subscriptionEntitlementList.ts) |
+
+### Entitlements overrides
+
+[`client.entitlements.overrides`](src/api/entitlementsOverrides.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.entitlements.overrides.list(idOrExternalId: string, options?: EntitlementsOverridesListOptions): PagePromise<EntitlementOverrideList, Entitlement>` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`EntitlementOverrideList`](src/models/entitlementOverrideList.ts) pages of [`Entitlement`](src/models/entitlement.ts) |
+| `client.entitlements.overrides.create(idOrExternalId: string, createEntitlementOverride: CreateEntitlementOverride, options?: EntitlementsOverridesCreateOptions): APIPromise<Entitlement>` | `POST /api/v2/customers/{id_or_external_id}/entitlement-overrides` | [`Entitlement`](src/models/entitlement.ts) |
+| `client.entitlements.overrides.retrieve(idOrExternalId: string, id: string): APIPromise<Entitlement>` | `GET /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](src/models/entitlement.ts) |
+| `client.entitlements.overrides.delete(idOrExternalId: string, id: string): APIPromise<void>` | `DELETE /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | nothing |
+| `client.entitlements.overrides.update(idOrExternalId: string, id: string, updateEntitlementOverride: UpdateEntitlementOverride): APIPromise<Entitlement>` | `PATCH /api/v2/customers/{id_or_external_id}/entitlement-overrides/{id}` | [`Entitlement`](src/models/entitlement.ts) |
 
 ## Events
 
@@ -200,9 +245,22 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.events.ingest(ingestEventsRequest: IngestEventsRequest): APIPromise<IngestEventsResponse>` | `POST /api/v1/events/ingest` | [`IngestEventsResponse`](src/models/ingestEventsResponse.ts) |
-| `client.events.amend(eventId: string, amendEventRequest: AmendEventRequest): APIPromise<EventChangeResponse>` | `POST /api/v1/events/{event_id}/amend` | [`EventChangeResponse`](src/models/eventChangeResponse.ts) |
-| `client.events.void(eventId: string, voidEventRequest: VoidEventRequest): APIPromise<EventChangeResponse>` | `POST /api/v1/events/{event_id}/void` | [`EventChangeResponse`](src/models/eventChangeResponse.ts) |
+| `client.events.ingest(ingestEvents: IngestEvents, options?: EventsIngestOptions): APIPromise<IngestEventsResult>` | `POST /api/v2/events/ingest` | [`IngestEventsResult`](src/models/ingestEventsResult.ts) |
+| `client.events.ingestSegment(segmentTrackEvent: SegmentTrackEvent[], options?: EventsIngestSegmentOptions): APIPromise<IngestEventsResult>` | `POST /api/v2/events/segment` | [`IngestEventsResult`](src/models/ingestEventsResult.ts) |
+| `client.events.amend(id: string, amendEvent: AmendEvent, options?: EventsAmendOptions): APIPromise<EventChange>` | `POST /api/v2/events/{id}/amend` | [`EventChange`](src/models/eventChange.ts) |
+| `client.events.void(id: string, voidEvent: VoidEvent, options?: EventsVoidOptions): APIPromise<EventChange>` | `POST /api/v2/events/{id}/void` | [`EventChange`](src/models/eventChange.ts) |
+
+## Feature requests
+
+[`client.featureRequests`](src/api/featureRequests.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.featureRequests.list(options?: FeatureRequestsListOptions): PagePromise<FeatureRequestList, FeatureRequest>` | `GET /api/v2/feature-requests` | [`FeatureRequestList`](src/models/featureRequestList.ts) pages of [`FeatureRequest`](src/models/featureRequest.ts) |
+| `client.featureRequests.create(createFeatureRequest: CreateFeatureRequest, options?: FeatureRequestsCreateOptions): APIPromise<FeatureRequest>` | `POST /api/v2/feature-requests` | [`FeatureRequest`](src/models/featureRequest.ts) |
+| `client.featureRequests.retrieve(id: string): APIPromise<FeatureRequest>` | `GET /api/v2/feature-requests/{id}` | [`FeatureRequest`](src/models/featureRequest.ts) |
+| `client.featureRequests.accept(id: string, acceptFeatureRequest: AcceptFeatureRequest, options?: FeatureRequestsAcceptOptions): APIPromise<FeatureRequest>` | `POST /api/v2/feature-requests/{id}/accept` | [`FeatureRequest`](src/models/featureRequest.ts) |
+| `client.featureRequests.decline(id: string, declineFeatureRequest: DeclineFeatureRequest, options?: FeatureRequestsDeclineOptions): APIPromise<FeatureRequest>` | `POST /api/v2/feature-requests/{id}/decline` | [`FeatureRequest`](src/models/featureRequest.ts) |
 
 ## Features
 
@@ -210,12 +268,14 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.features.list(options?: FeaturesListOptions): PagePromise<FeatureListResponse, Feature>` | `GET /api/v1/features` | [`FeatureListResponse`](src/models/featureListResponse.ts) pages of [`Feature`](src/models/feature.ts) |
-| `client.features.create(createFeatureRequest: CreateFeatureRequest): APIPromise<Feature>` | `POST /api/v1/features` | [`Feature`](src/models/feature.ts) |
-| `client.features.retrieve(idOrCode: string): APIPromise<Feature>` | `GET /api/v1/features/{id_or_code}` | [`Feature`](src/models/feature.ts) |
-| `client.features.update(idOrCode: string, updateFeatureRequest: UpdateFeatureRequest): APIPromise<Feature>` | `PATCH /api/v1/features/{id_or_code}` | [`Feature`](src/models/feature.ts) |
-| `client.features.archive(idOrCode: string): APIPromise<void>` | `POST /api/v1/features/{id_or_code}/archive` | nothing |
-| `client.features.unarchive(idOrCode: string): APIPromise<void>` | `POST /api/v1/features/{id_or_code}/unarchive` | nothing |
+| `client.features.list(options?: FeaturesListOptions): PagePromise<FeatureList, Feature>` | `GET /api/v2/features` | [`FeatureList`](src/models/featureList.ts) pages of [`Feature`](src/models/feature.ts) |
+| `client.features.create(createFeature: CreateFeature, options?: FeaturesCreateOptions): APIPromise<Feature>` | `POST /api/v2/features` | [`Feature`](src/models/feature.ts) |
+| `client.features.retrieve(idOrCode: string): APIPromise<Feature>` | `GET /api/v2/features/{id_or_code}` | [`Feature`](src/models/feature.ts) |
+| `client.features.update(idOrCode: string, updateFeature: UpdateFeature): APIPromise<Feature>` | `PATCH /api/v2/features/{id_or_code}` | [`Feature`](src/models/feature.ts) |
+| `client.features.archive(idOrCode: string, options?: FeaturesArchiveOptions): APIPromise<Feature>` | `POST /api/v2/features/{id_or_code}/archive` | [`Feature`](src/models/feature.ts) |
+| `client.features.disable(idOrCode: string, options?: FeaturesDisableOptions): APIPromise<Feature>` | `POST /api/v2/features/{id_or_code}/disable` | [`Feature`](src/models/feature.ts) |
+| `client.features.enable(idOrCode: string, options?: FeaturesEnableOptions): APIPromise<Feature>` | `POST /api/v2/features/{id_or_code}/enable` | [`Feature`](src/models/feature.ts) |
+| `client.features.unarchive(idOrCode: string, options?: FeaturesUnarchiveOptions): APIPromise<Feature>` | `POST /api/v2/features/{id_or_code}/unarchive` | [`Feature`](src/models/feature.ts) |
 
 ## Invoices
 
@@ -223,14 +283,18 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.invoices.list(options?: InvoicesListOptions): PagePromise<InvoiceListResponse, Invoice>` | `GET /api/v1/invoices` | [`InvoiceListResponse`](src/models/invoiceListResponse.ts) pages of [`Invoice`](src/models/invoice.ts) |
-| `client.invoices.retrieve(invoiceId: string): APIPromise<Invoice>` | `GET /api/v1/invoices/{invoice_id}` | [`Invoice`](src/models/invoice.ts) |
-| `client.invoices.updateCustomProperties(invoiceId: string, invoiceCustomPropertiesRequest: InvoiceCustomPropertiesRequest): APIPromise<Invoice>` | `PATCH /api/v1/invoices/{invoice_id}/custom-properties` | [`Invoice`](src/models/invoice.ts) |
-| `client.invoices.download(invoiceId: string): APIPromise<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/download` | bytes, streamed |
-| `client.invoices.markPaid(invoiceId: string, recordInvoicePaymentRequest: RecordInvoicePaymentRequest, options: InvoicesMarkPaidOptions): APIPromise<Transaction>` | `POST /api/v1/invoices/{invoice_id}/mark-paid` | [`Transaction`](src/models/transaction.ts) |
-| `client.invoices.markUncollectible(invoiceId: string, options: InvoicesMarkUncollectibleOptions): APIPromise<void>` | `POST /api/v1/invoices/{invoice_id}/mark-uncollectible` | nothing |
-| `client.invoices.refresh(invoiceId: string): APIPromise<Invoice>` | `POST /api/v1/invoices/{invoice_id}/refresh` | [`Invoice`](src/models/invoice.ts) |
-| `client.invoices.downloadXml(invoiceId: string): APIPromise<BinaryResponse>` | `GET /api/v1/invoices/{invoice_id}/xml` | bytes, streamed |
+| `client.invoices.list(options?: InvoicesListOptions): PagePromise<InvoiceList, Invoice>` | `GET /api/v2/invoices` | [`InvoiceList`](src/models/invoiceList.ts) pages of [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.create(createInvoice: CreateInvoice, options: InvoicesCreateOptions): APIPromise<Invoice>` | `POST /api/v2/invoices` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.retrieve(id: string): APIPromise<Invoice>` | `GET /api/v2/invoices/{id}` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.update(id: string, updateInvoice: UpdateInvoice): APIPromise<Invoice>` | `PATCH /api/v2/invoices/{id}` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.finalize(id: string, options?: InvoicesFinalizeOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/finalize` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.markPaid(id: string, markPaid: MarkPaid, options?: InvoicesMarkPaidOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/mark-paid` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.markUncollectible(id: string, options?: InvoicesMarkUncollectibleOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/mark-uncollectible` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.createPaymentLink(id: string): APIPromise<InvoicePaymentLink>` | `POST /api/v2/invoices/{id}/payment-link` | [`InvoicePaymentLink`](src/models/invoicePaymentLink.ts) |
+| `client.invoices.downloadPdf(id: string): APIPromise<BinaryResponse>` | `GET /api/v2/invoices/{id}/pdf` | bytes, streamed |
+| `client.invoices.refresh(id: string, options?: InvoicesRefreshOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/refresh` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.void(id: string, options?: InvoicesVoidOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/void` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.downloadXml(id: string): APIPromise<BinaryResponse>` | `GET /api/v2/invoices/{id}/xml` | bytes, streamed |
 
 ### Invoices payments
 
@@ -238,8 +302,17 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.invoices.payments.create(invoiceId: string, recordInvoicePaymentRequest: RecordInvoicePaymentRequest, options: InvoicesPaymentsCreateOptions): APIPromise<Transaction>` | `POST /api/v1/invoices/{invoice_id}/payments` | [`Transaction`](src/models/transaction.ts) |
-| `client.invoices.payments.reverse(invoiceId: string, transactionId: string, reverseInvoicePaymentRequest: ReverseInvoicePaymentRequest, options: InvoicesPaymentsReverseOptions): APIPromise<Transaction>` | `POST /api/v1/invoices/{invoice_id}/payments/{transaction_id}/reverse` | [`Transaction`](src/models/transaction.ts) |
+| `client.invoices.payments.create(id: string, recordPayment: RecordPayment, options: InvoicesPaymentsCreateOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/payments` | [`Invoice`](src/models/invoice.ts) |
+| `client.invoices.payments.reverse(id: string, paymentId: string, reversePayment: ReversePayment, options: InvoicesPaymentsReverseOptions): APIPromise<Invoice>` | `POST /api/v2/invoices/{id}/payments/{payment_id}/reverse` | [`Invoice`](src/models/invoice.ts) |
+
+## Invoicing entities
+
+[`client.invoicingEntities`](src/api/invoicingEntities.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.invoicingEntities.list(options?: InvoicingEntitiesListOptions): PagePromise<InvoicingEntityList, InvoicingEntity>` | `GET /api/v2/invoicing-entities` | [`InvoicingEntityList`](src/models/invoicingEntityList.ts) pages of [`InvoicingEntity`](src/models/invoicingEntity.ts) |
+| `client.invoicingEntities.retrieve(id: string): APIPromise<InvoicingEntity>` | `GET /api/v2/invoicing-entities/{id}` | [`InvoicingEntity`](src/models/invoicingEntity.ts) |
 
 ## Licenses
 
@@ -247,13 +320,34 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.licenses.list(options?: LicensesListOptions): APIPromise<LicenseListResponse>` | `GET /api/v1/licenses` | [`LicenseListResponse`](src/models/licenseListResponse.ts) |
-| `client.licenses.create(issueLicenseRequest: IssueLicenseRequest): APIPromise<IssueLicenseResponse>` | `POST /api/v1/licenses` | [`IssueLicenseResponse`](src/models/issueLicenseResponse.ts) |
-| `client.licenses.retrieve(licenseId: string): APIPromise<License>` | `GET /api/v1/licenses/{license_id}` | [`License`](src/models/license.ts) |
-| `client.licenses.retrieveActivationCode(licenseId: string): APIPromise<LicenseActivationCode>` | `GET /api/v1/licenses/{license_id}/activation-code` | [`LicenseActivationCode`](src/models/licenseActivationCode.ts) |
-| `client.licenses.offline(licenseId: string, issueOfflineLicenseRequest: IssueOfflineLicenseRequest): APIPromise<OfflineLicense>` | `POST /api/v1/licenses/{license_id}/offline` | [`OfflineLicense`](src/models/offlineLicense.ts) |
-| `client.licenses.revoke(licenseId: string, revokeLicenseRequest: RevokeLicenseRequest): APIPromise<License>` | `POST /api/v1/licenses/{license_id}/revoke` | [`License`](src/models/license.ts) |
-| `client.licenses.listLicensingSigningKeys(): APIPromise<LicenseSigningKeysResponse>` | `GET /api/v1/licensing/signing-keys` | [`LicenseSigningKeysResponse`](src/models/licenseSigningKeysResponse.ts) |
+| `client.licenses.list(options?: LicensesListOptions): PagePromise<LicenseList, License>` | `GET /api/v2/licenses` | [`LicenseList`](src/models/licenseList.ts) pages of [`License`](src/models/license.ts) |
+| `client.licenses.create(createLicense: CreateLicense, options?: LicensesCreateOptions): APIPromise<IssuedLicenseResponse>` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](src/models/issuedLicenseResponse.ts) |
+| `client.licenses.retrieve(id: string): APIPromise<License>` | `GET /api/v2/licenses/{id}` | [`License`](src/models/license.ts) |
+| `client.licenses.retrieveActivationCode(id: string): APIPromise<ActivationCode>` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](src/models/activationCode.ts) |
+| `client.licenses.signOffline(id: string, signOfflineLicense: SignOfflineLicense, options?: LicensesSignOfflineOptions): APIPromise<OfflineLicense>` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](src/models/offlineLicense.ts) |
+| `client.licenses.revoke(id: string, revokeLicense: RevokeLicense, options?: LicensesRevokeOptions): APIPromise<License>` | `POST /api/v2/licenses/{id}/revoke` | [`License`](src/models/license.ts) |
+| `client.licenses.listSigningKeys(): APIPromise<SigningKeys>` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](src/models/signingKeys.ts) |
+
+## Managed quantities
+
+[`client.managedQuantities`](src/api/managedQuantities.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.managedQuantities.list(options?: ManagedQuantitiesListOptions): PagePromise<ManagedQuantityList, ManagedQuantity>` | `GET /api/v2/managed-quantities` | [`ManagedQuantityList`](src/models/managedQuantityList.ts) pages of [`ManagedQuantity`](src/models/managedQuantity.ts) |
+| `client.managedQuantities.create(createManagedQuantity: CreateManagedQuantity, options?: ManagedQuantitiesCreateOptions): APIPromise<ManagedQuantity>` | `POST /api/v2/managed-quantities` | [`ManagedQuantity`](src/models/managedQuantity.ts) |
+| `client.managedQuantities.retrieve(idOrCode: string): APIPromise<ManagedQuantity>` | `GET /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](src/models/managedQuantity.ts) |
+| `client.managedQuantities.update(idOrCode: string, updateManagedQuantity: UpdateManagedQuantity): APIPromise<ManagedQuantity>` | `PATCH /api/v2/managed-quantities/{id_or_code}` | [`ManagedQuantity`](src/models/managedQuantity.ts) |
+| `client.managedQuantities.archive(idOrCode: string, options?: ManagedQuantitiesArchiveOptions): APIPromise<ManagedQuantity>` | `POST /api/v2/managed-quantities/{id_or_code}/archive` | [`ManagedQuantity`](src/models/managedQuantity.ts) |
+| `client.managedQuantities.unarchive(idOrCode: string, options?: ManagedQuantitiesUnarchiveOptions): APIPromise<ManagedQuantity>` | `POST /api/v2/managed-quantities/{id_or_code}/unarchive` | [`ManagedQuantity`](src/models/managedQuantity.ts) |
+
+## Me
+
+[`client.me`](src/api/me.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.me.retrieve(): APIPromise<Caller>` | `GET /api/v2/me` | [`Caller`](src/models/caller.ts) |
 
 ## Metrics
 
@@ -261,22 +355,13 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.metrics.list(options?: MetricsListOptions): PagePromise<MetricListResponse, MetricSummary>` | `GET /api/v1/metrics` | [`MetricListResponse`](src/models/metricListResponse.ts) pages of [`MetricSummary`](src/models/metricSummary.ts) |
-| `client.metrics.create(createMetricRequest: CreateMetricRequest): APIPromise<Metric>` | `POST /api/v1/metrics` | [`Metric`](src/models/metric.ts) |
-| `client.metrics.retrieve(metricId: string): APIPromise<Metric>` | `GET /api/v1/metrics/{metric_id}` | [`Metric`](src/models/metric.ts) |
-| `client.metrics.update(metricId: string, updateMetricRequest: UpdateMetricRequest): APIPromise<Metric>` | `PATCH /api/v1/metrics/{metric_id}` | [`Metric`](src/models/metric.ts) |
-| `client.metrics.archive(metricId: string): APIPromise<void>` | `POST /api/v1/metrics/{metric_id}/archive` | nothing |
-| `client.metrics.unarchive(metricId: string): APIPromise<void>` | `POST /api/v1/metrics/{metric_id}/unarchive` | nothing |
-
-## Oauth
-
-[`client.oauth`](src/api/oauth.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.oauth.introspect(introspectionRequest: IntrospectionRequest): APIPromise<TokenIntrospectionResponse>` | `POST /api/v1/oauth/introspect` | [`TokenIntrospectionResponse`](src/models/tokenIntrospectionResponse.ts) |
-| `client.oauth.revoke(revocationRequest: RevocationRequest): APIPromise<void>` | `POST /api/v1/oauth/revoke` | nothing |
-| `client.oauth.token(tokenRequest: TokenRequest): APIPromise<TokenResponse>` | `POST /api/v1/oauth/token` | [`TokenResponse`](src/models/tokenResponse.ts) |
+| `client.metrics.list(options?: MetricsListOptions): PagePromise<MetricList, Metric>` | `GET /api/v2/metrics` | [`MetricList`](src/models/metricList.ts) pages of [`Metric`](src/models/metric.ts) |
+| `client.metrics.create(createMetric: CreateMetric, options?: MetricsCreateOptions): APIPromise<Metric>` | `POST /api/v2/metrics` | [`Metric`](src/models/metric.ts) |
+| `client.metrics.retrieve(idOrCode: string): APIPromise<Metric>` | `GET /api/v2/metrics/{id_or_code}` | [`Metric`](src/models/metric.ts) |
+| `client.metrics.update(idOrCode: string, updateMetric: UpdateMetric): APIPromise<Metric>` | `PATCH /api/v2/metrics/{id_or_code}` | [`Metric`](src/models/metric.ts) |
+| `client.metrics.archive(idOrCode: string, options?: MetricsArchiveOptions): APIPromise<Metric>` | `POST /api/v2/metrics/{id_or_code}/archive` | [`Metric`](src/models/metric.ts) |
+| `client.metrics.previewAttribution(idOrCode: string, previewAttribution: PreviewAttribution): APIPromise<AttributionPreview>` | `POST /api/v2/metrics/{id_or_code}/attribution/preview` | [`AttributionPreview`](src/models/attributionPreview.ts) |
+| `client.metrics.unarchive(idOrCode: string, options?: MetricsUnarchiveOptions): APIPromise<Metric>` | `POST /api/v2/metrics/{id_or_code}/unarchive` | [`Metric`](src/models/metric.ts) |
 
 ## Oauth apps
 
@@ -284,11 +369,24 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.oauthApps.list(): APIPromise<OAuthAppsResponse>` | `GET /api/v1/oauth-apps` | [`OAuthAppsResponse`](src/models/oAuthAppsResponse.ts) |
-| `client.oauthApps.create(createOAuthAppRequest: CreateOAuthAppRequest): APIPromise<OAuthAppWithSecret>` | `POST /api/v1/oauth-apps` | [`OAuthAppWithSecret`](src/models/oAuthAppWithSecret.ts) |
-| `client.oauthApps.retrieve(id: string): APIPromise<OAuthApp>` | `GET /api/v1/oauth-apps/{id}` | [`OAuthApp`](src/models/oAuthApp.ts) |
-| `client.oauthApps.delete(id: string): APIPromise<void>` | `DELETE /api/v1/oauth-apps/{id}` | nothing |
-| `client.oauthApps.rotate(id: string): APIPromise<RotatedSecret>` | `POST /api/v1/oauth-apps/{id}/rotate` | [`RotatedSecret`](src/models/rotatedSecret.ts) |
+| `client.oauthApps.list(options?: OauthAppsListOptions): PagePromise<OAuthAppList, OAuthApp>` | `GET /api/v2/oauth-apps` | [`OAuthAppList`](src/models/oAuthAppList.ts) pages of [`OAuthApp`](src/models/oAuthApp.ts) |
+| `client.oauthApps.create(createOAuthApp: CreateOAuthApp, options?: OauthAppsCreateOptions): APIPromise<CreatedOAuthApp>` | `POST /api/v2/oauth-apps` | [`CreatedOAuthApp`](src/models/createdOAuthApp.ts) |
+| `client.oauthApps.retrieve(id: string): APIPromise<OAuthApp>` | `GET /api/v2/oauth-apps/{id}` | [`OAuthApp`](src/models/oAuthApp.ts) |
+| `client.oauthApps.delete(id: string): APIPromise<void>` | `DELETE /api/v2/oauth-apps/{id}` | nothing |
+| `client.oauthApps.rotateSecret(id: string, options?: OauthAppsRotateSecretOptions): APIPromise<OAuthAppSecret>` | `POST /api/v2/oauth-apps/{id}/rotate-secret` | [`OAuthAppSecret`](src/models/oAuthAppSecret.ts) |
+
+## Offers
+
+[`client.offers`](src/api/offers.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.offers.list(options?: OffersListOptions): PagePromise<OfferList, Offer>` | `GET /api/v2/offers` | [`OfferList`](src/models/offerList.ts) pages of [`Offer`](src/models/offer.ts) |
+| `client.offers.create(createOffer: CreateOffer, options?: OffersCreateOptions): APIPromise<Offer>` | `POST /api/v2/offers` | [`Offer`](src/models/offer.ts) |
+| `client.offers.retrieve(idOrCode: string): APIPromise<Offer>` | `GET /api/v2/offers/{id_or_code}` | [`Offer`](src/models/offer.ts) |
+| `client.offers.update(idOrCode: string, updateOffer: UpdateOffer): APIPromise<Offer>` | `PATCH /api/v2/offers/{id_or_code}` | [`Offer`](src/models/offer.ts) |
+| `client.offers.archive(idOrCode: string, options?: OffersArchiveOptions): APIPromise<Offer>` | `POST /api/v2/offers/{id_or_code}/archive` | [`Offer`](src/models/offer.ts) |
+| `client.offers.unarchive(idOrCode: string, options?: OffersUnarchiveOptions): APIPromise<Offer>` | `POST /api/v2/offers/{id_or_code}/unarchive` | [`Offer`](src/models/offer.ts) |
 
 ## Plans
 
@@ -296,26 +394,34 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.plans.listPlanVersionEntitlements(planVersionId: string): APIPromise<ResolvedEntitlementListResponse>` | `GET /api/v1/plan-versions/{plan_version_id}/entitlements` | [`ResolvedEntitlementListResponse`](src/models/resolvedEntitlementListResponse.ts) |
-| `client.plans.createPlanVersionEntitlement(planVersionId: string, createEntitlementsRequest: CreateEntitlementsRequest): APIPromise<EntitlementListResponse>` | `POST /api/v1/plan-versions/{plan_version_id}/entitlements` | [`EntitlementListResponse`](src/models/entitlementListResponse.ts) |
-| `client.plans.list(options?: PlansListOptions): PagePromise<PlanListResponse, Plan>` | `GET /api/v1/plans` | [`PlanListResponse`](src/models/planListResponse.ts) pages of [`Plan`](src/models/plan.ts) |
-| `client.plans.create(createPlanRequest: CreatePlanRequest): APIPromise<Plan>` | `POST /api/v1/plans` | [`Plan`](src/models/plan.ts) |
-| `client.plans.retrieve(planId: string, options?: PlansRetrieveOptions): APIPromise<Plan>` | `GET /api/v1/plans/{plan_id}` | [`Plan`](src/models/plan.ts) |
-| `client.plans.replace(planId: string, replacePlanRequest: ReplacePlanRequest): APIPromise<Plan>` | `PUT /api/v1/plans/{plan_id}` | [`Plan`](src/models/plan.ts) |
-| `client.plans.update(planId: string, patchPlanRequest: PatchPlanRequest): APIPromise<Plan>` | `PATCH /api/v1/plans/{plan_id}` | [`Plan`](src/models/plan.ts) |
-| `client.plans.archive(planId: string): APIPromise<void>` | `POST /api/v1/plans/{plan_id}/archive` | nothing |
-| `client.plans.publish(planId: string): APIPromise<Plan>` | `POST /api/v1/plans/{plan_id}/publish` | [`Plan`](src/models/plan.ts) |
-| `client.plans.unarchive(planId: string): APIPromise<void>` | `POST /api/v1/plans/{plan_id}/unarchive` | nothing |
+| `client.plans.list(options?: PlansListOptions): PagePromise<PlanList, Plan>` | `GET /api/v2/plans` | [`PlanList`](src/models/planList.ts) pages of [`Plan`](src/models/plan.ts) |
+| `client.plans.create(createPlan: CreatePlan, options?: PlansCreateOptions): APIPromise<Plan>` | `POST /api/v2/plans` | [`Plan`](src/models/plan.ts) |
+| `client.plans.retrieve(idOrCode: string, options?: PlansRetrieveOptions): APIPromise<Plan>` | `GET /api/v2/plans/{id_or_code}` | [`Plan`](src/models/plan.ts) |
+| `client.plans.update(idOrCode: string, updatePlan: UpdatePlan): APIPromise<Plan>` | `PATCH /api/v2/plans/{id_or_code}` | [`Plan`](src/models/plan.ts) |
+| `client.plans.archive(idOrCode: string, options?: PlansArchiveOptions): APIPromise<Plan>` | `POST /api/v2/plans/{id_or_code}/archive` | [`Plan`](src/models/plan.ts) |
+| `client.plans.unarchive(idOrCode: string, options?: PlansUnarchiveOptions): APIPromise<Plan>` | `POST /api/v2/plans/{id_or_code}/unarchive` | [`Plan`](src/models/plan.ts) |
+| `client.plans.listVersions(idOrCode: string, options?: PlansListVersionsOptions): PagePromise<PlanVersionList, PlanVersionSummary>` | `GET /api/v2/plans/{id_or_code}/versions` | [`PlanVersionList`](src/models/planVersionList.ts) pages of [`PlanVersionSummary`](src/models/planVersionSummary.ts) |
 
-### Plans versions
+### Plans draft
 
-[`client.plans.versions`](src/api/plansVersions.ts)
+[`client.plans.draft`](src/api/plansDraft.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.plans.versions.updateMinimum(planVersionId: string, minimumCommitment: MinimumCommitment): APIPromise<MinimumCommitment>` | `PUT /api/v1/plans/versions/{plan_version_id}/minimum` | [`MinimumCommitment`](src/models/minimumCommitment.ts) |
-| `client.plans.versions.deleteMinimum(planVersionId: string): APIPromise<void>` | `DELETE /api/v1/plans/versions/{plan_version_id}/minimum` | nothing |
-| `client.plans.versions.list(planId: string, options?: PlansVersionsListOptions): PagePromise<PlanVersionListResponse, PlanVersionSummary>` | `GET /api/v1/plans/{plan_id}/versions` | [`PlanVersionListResponse`](src/models/planVersionListResponse.ts) pages of [`PlanVersionSummary`](src/models/planVersionSummary.ts) |
+| `client.plans.draft.update(idOrCode: string, planDraft: PlanDraft): APIPromise<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft` | [`Plan`](src/models/plan.ts) |
+| `client.plans.draft.delete(idOrCode: string): APIPromise<void>` | `DELETE /api/v2/plans/{id_or_code}/draft` | nothing |
+| `client.plans.draft.updatePhases(idOrCode: string, planPhasesInput: PlanPhasesInput): APIPromise<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft/phases` | [`Plan`](src/models/plan.ts) |
+| `client.plans.draft.publish(idOrCode: string, options?: PlansDraftPublishOptions): APIPromise<Plan>` | `POST /api/v2/plans/{id_or_code}/draft/publish` | [`Plan`](src/models/plan.ts) |
+| `client.plans.draft.updateTerm(idOrCode: string, quoteTerm: QuoteTerm): APIPromise<Plan>` | `PUT /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](src/models/plan.ts) |
+| `client.plans.draft.deleteTerm(idOrCode: string): APIPromise<Plan>` | `DELETE /api/v2/plans/{id_or_code}/draft/term` | [`Plan`](src/models/plan.ts) |
+
+## Pricing pages
+
+[`client.pricingPages`](src/api/pricingPages.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.pricingPages.retrieve(family: string, options?: PricingPagesRetrieveOptions): APIPromise<PricingPage>` | `GET /api/v2/pricing-pages/{family}` | [`PricingPage`](src/models/pricingPage.ts) |
 
 ## Product families
 
@@ -323,9 +429,12 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.productFamilies.list(options?: ProductFamiliesListOptions): PagePromise<ProductFamilyListResponse, ProductFamily>` | `GET /api/v1/product_families` | [`ProductFamilyListResponse`](src/models/productFamilyListResponse.ts) pages of [`ProductFamily`](src/models/productFamily.ts) |
-| `client.productFamilies.create(productFamilyCreateRequest: ProductFamilyCreateRequest): APIPromise<ProductFamily>` | `POST /api/v1/product_families` | [`ProductFamily`](src/models/productFamily.ts) |
-| `client.productFamilies.retrieve(idOrAlias: string): APIPromise<ProductFamily>` | `GET /api/v1/product_families/{id_or_alias}` | [`ProductFamily`](src/models/productFamily.ts) |
+| `client.productFamilies.list(options?: ProductFamiliesListOptions): PagePromise<ProductFamilyList, ProductFamily>` | `GET /api/v2/product-families` | [`ProductFamilyList`](src/models/productFamilyList.ts) pages of [`ProductFamily`](src/models/productFamily.ts) |
+| `client.productFamilies.create(createProductFamily: CreateProductFamily, options?: ProductFamiliesCreateOptions): APIPromise<ProductFamily>` | `POST /api/v2/product-families` | [`ProductFamily`](src/models/productFamily.ts) |
+| `client.productFamilies.retrieve(idOrCode: string): APIPromise<ProductFamily>` | `GET /api/v2/product-families/{id_or_code}` | [`ProductFamily`](src/models/productFamily.ts) |
+| `client.productFamilies.update(idOrCode: string, updateProductFamily: UpdateProductFamily): APIPromise<ProductFamily>` | `PATCH /api/v2/product-families/{id_or_code}` | [`ProductFamily`](src/models/productFamily.ts) |
+| `client.productFamilies.archive(idOrCode: string, options?: ProductFamiliesArchiveOptions): APIPromise<ProductFamily>` | `POST /api/v2/product-families/{id_or_code}/archive` | [`ProductFamily`](src/models/productFamily.ts) |
+| `client.productFamilies.unarchive(idOrCode: string, options?: ProductFamiliesUnarchiveOptions): APIPromise<ProductFamily>` | `POST /api/v2/product-families/{id_or_code}/unarchive` | [`ProductFamily`](src/models/productFamily.ts) |
 
 ## Products
 
@@ -333,21 +442,96 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.products.list(options?: ProductsListOptions): PagePromise<ProductListResponse, Product>` | `GET /api/v1/products` | [`ProductListResponse`](src/models/productListResponse.ts) pages of [`Product`](src/models/product.ts) |
-| `client.products.create(createProductRequest: CreateProductRequest): APIPromise<Product>` | `POST /api/v1/products` | [`Product`](src/models/product.ts) |
-| `client.products.retrieve(productId: string): APIPromise<Product>` | `GET /api/v1/products/{product_id}` | [`Product`](src/models/product.ts) |
-| `client.products.update(productId: string, updateProductRequest: UpdateProductRequest): APIPromise<Product>` | `PATCH /api/v1/products/{product_id}` | [`Product`](src/models/product.ts) |
-| `client.products.archive(productId: string): APIPromise<void>` | `POST /api/v1/products/{product_id}/archive` | nothing |
-| `client.products.unarchive(productId: string): APIPromise<void>` | `POST /api/v1/products/{product_id}/unarchive` | nothing |
+| `client.products.list(options?: ProductsListOptions): PagePromise<ProductList, Product>` | `GET /api/v2/products` | [`ProductList`](src/models/productList.ts) pages of [`Product`](src/models/product.ts) |
+| `client.products.create(createProduct: CreateProduct, options?: ProductsCreateOptions): APIPromise<Product>` | `POST /api/v2/products` | [`Product`](src/models/product.ts) |
+| `client.products.retrieve(idOrCode: string): APIPromise<Product>` | `GET /api/v2/products/{id_or_code}` | [`Product`](src/models/product.ts) |
+| `client.products.update(idOrCode: string, updateProduct: UpdateProduct): APIPromise<Product>` | `PATCH /api/v2/products/{id_or_code}` | [`Product`](src/models/product.ts) |
+| `client.products.archive(idOrCode: string, options?: ProductsArchiveOptions): APIPromise<Product>` | `POST /api/v2/products/{id_or_code}/archive` | [`Product`](src/models/product.ts) |
+| `client.products.unarchive(idOrCode: string, options?: ProductsUnarchiveOptions): APIPromise<Product>` | `POST /api/v2/products/{id_or_code}/unarchive` | [`Product`](src/models/product.ts) |
 
-### Products entitlements
+## Quotes
 
-[`client.products.entitlements`](src/api/productsEntitlements.ts)
+[`client.quotes`](src/api/quotes.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.products.entitlements.list(productId: string): APIPromise<ResolvedEntitlementListResponse>` | `GET /api/v1/products/{product_id}/entitlements` | [`ResolvedEntitlementListResponse`](src/models/resolvedEntitlementListResponse.ts) |
-| `client.products.entitlements.create(productId: string, createEntitlementsRequest: CreateEntitlementsRequest): APIPromise<EntitlementListResponse>` | `POST /api/v1/products/{product_id}/entitlements` | [`EntitlementListResponse`](src/models/entitlementListResponse.ts) |
+| `client.quotes.list(options?: QuotesListOptions): PagePromise<QuoteList, Quote>` | `GET /api/v2/quotes` | [`QuoteList`](src/models/quoteList.ts) pages of [`Quote`](src/models/quote.ts) |
+| `client.quotes.create(createQuote: CreateQuote, options?: QuotesCreateOptions): APIPromise<Quote>` | `POST /api/v2/quotes` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.retrieve(id: string): APIPromise<Quote>` | `GET /api/v2/quotes/{id}` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.update(id: string, createQuote: CreateQuote): APIPromise<Quote>` | `PUT /api/v2/quotes/{id}` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.accept(id: string, acceptQuote: AcceptQuote, options?: QuotesAcceptOptions): APIPromise<Quote>` | `POST /api/v2/quotes/{id}/accept` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.cancel(id: string, cancelQuote: CancelQuote, options?: QuotesCancelOptions): APIPromise<Quote>` | `POST /api/v2/quotes/{id}/cancel` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.convert(id: string, options?: QuotesConvertOptions): APIPromise<Quote>` | `POST /api/v2/quotes/{id}/convert` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.duplicate(id: string, duplicateQuote: DuplicateQuote, options?: QuotesDuplicateOptions): APIPromise<Quote>` | `POST /api/v2/quotes/{id}/duplicate` | [`Quote`](src/models/quote.ts) |
+| `client.quotes.send(id: string, sendQuote: SendQuote, options?: QuotesSendOptions): APIPromise<SentQuote>` | `POST /api/v2/quotes/{id}/send` | [`SentQuote`](src/models/sentQuote.ts) |
+
+## Rate cards
+
+[`client.rateCards`](src/api/rateCards.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.rateCards.list(options?: RateCardsListOptions): PagePromise<RateCardList, RateCardSummary>` (beta) | `GET /api/v2/rate-cards` | [`RateCardList`](src/models/rateCardList.ts) pages of [`RateCardSummary`](src/models/rateCardSummary.ts) |
+| `client.rateCards.create(createRateCard: CreateRateCard, options?: RateCardsCreateOptions): APIPromise<RateCard>` (beta) | `POST /api/v2/rate-cards` | [`RateCard`](src/models/rateCard.ts) |
+| `client.rateCards.retrieve(idOrCode: string, options?: RateCardsRetrieveOptions): APIPromise<RateCard>` (beta) | `GET /api/v2/rate-cards/{id_or_code}` | [`RateCard`](src/models/rateCard.ts) |
+| `client.rateCards.update(idOrCode: string, updateRateCard: UpdateRateCard): APIPromise<RateCard>` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}` | [`RateCard`](src/models/rateCard.ts) |
+| `client.rateCards.archive(idOrCode: string, options?: RateCardsArchiveOptions): APIPromise<RateCard>` (beta) | `POST /api/v2/rate-cards/{id_or_code}/archive` | [`RateCard`](src/models/rateCard.ts) |
+| `client.rateCards.listChanges(idOrCode: string, options?: RateCardsListChangesOptions): PagePromise<RateCardChangeList, RateCardChange>` (beta) | `GET /api/v2/rate-cards/{id_or_code}/changes` | [`RateCardChangeList`](src/models/rateCardChangeList.ts) pages of [`RateCardChange`](src/models/rateCardChange.ts) |
+| `client.rateCards.updateRates(idOrCode: string, setRates: SetRates, options?: RateCardsUpdateRatesOptions): APIPromise<RatesSet>` (beta) | `PATCH /api/v2/rate-cards/{id_or_code}/rates` | [`RatesSet`](src/models/ratesSet.ts) |
+| `client.rateCards.unarchive(idOrCode: string, options?: RateCardsUnarchiveOptions): APIPromise<RateCard>` (beta) | `POST /api/v2/rate-cards/{id_or_code}/unarchive` | [`RateCard`](src/models/rateCard.ts) |
+
+## Resource types
+
+[`client.resourceTypes`](src/api/resourceTypes.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.resourceTypes.list(options?: ResourceTypesListOptions): APIPromise<ResourceTypeList>` | `GET /api/v2/resource-types` | [`ResourceTypeList`](src/models/resourceTypeList.ts) |
+| `client.resourceTypes.create(createResourceType: CreateResourceType, options?: ResourceTypesCreateOptions): APIPromise<ResourceType>` | `POST /api/v2/resource-types` | [`ResourceType`](src/models/resourceType.ts) |
+| `client.resourceTypes.retrieve(idOrCode: string): APIPromise<ResourceType>` | `GET /api/v2/resource-types/{id_or_code}` | [`ResourceType`](src/models/resourceType.ts) |
+| `client.resourceTypes.update(idOrCode: string, updateResourceType: UpdateResourceType): APIPromise<ResourceType>` | `PATCH /api/v2/resource-types/{id_or_code}` | [`ResourceType`](src/models/resourceType.ts) |
+| `client.resourceTypes.archive(idOrCode: string, options?: ResourceTypesArchiveOptions): APIPromise<ResourceType>` | `POST /api/v2/resource-types/{id_or_code}/archive` | [`ResourceType`](src/models/resourceType.ts) |
+| `client.resourceTypes.unarchive(idOrCode: string, options?: ResourceTypesUnarchiveOptions): APIPromise<ResourceType>` | `POST /api/v2/resource-types/{id_or_code}/unarchive` | [`ResourceType`](src/models/resourceType.ts) |
+
+## Resources
+
+[`client.resources`](src/api/resources.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.resources.list(idOrExternalId: string, options?: ResourcesListOptions): PagePromise<ResourceList, Resource>` | `GET /api/v2/customers/{id_or_external_id}/resources` | [`ResourceList`](src/models/resourceList.ts) pages of [`Resource`](src/models/resource.ts) |
+| `client.resources.retrieve(idOrExternalId: string, type: string, key: string): APIPromise<Resource>` | `GET /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](src/models/resource.ts) |
+| `client.resources.update(idOrExternalId: string, type: string, key: string, putResource: PutResource): APIPromise<Resource>` | `PUT /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | [`Resource`](src/models/resource.ts) |
+| `client.resources.delete(idOrExternalId: string, type: string, key: string): APIPromise<void>` | `DELETE /api/v2/customers/{id_or_external_id}/resources/{type}/{key}` | nothing |
+| `client.resources.archive(idOrExternalId: string, type: string, key: string, options?: ResourcesArchiveOptions): APIPromise<Resource>` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/archive` | [`Resource`](src/models/resource.ts) |
+| `client.resources.unarchive(idOrExternalId: string, type: string, key: string, options?: ResourcesUnarchiveOptions): APIPromise<Resource>` | `POST /api/v2/customers/{id_or_external_id}/resources/{type}/{key}/unarchive` | [`Resource`](src/models/resource.ts) |
+
+## Rollouts
+
+[`client.rollouts`](src/api/rollouts.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.rollouts.list(options?: RolloutsListOptions): PagePromise<RolloutList, Rollout>` | `GET /api/v2/rollouts` | [`RolloutList`](src/models/rolloutList.ts) pages of [`Rollout`](src/models/rollout.ts) |
+| `client.rollouts.create(createRollout: CreateRollout, options?: RolloutsCreateOptions): APIPromise<Rollout>` | `POST /api/v2/rollouts` | [`Rollout`](src/models/rollout.ts) |
+| `client.rollouts.retrieve(id: string): APIPromise<Rollout>` | `GET /api/v2/rollouts/{id}` | [`Rollout`](src/models/rollout.ts) |
+| `client.rollouts.cancel(id: string, cancelRollout: CancelRollout, options?: RolloutsCancelOptions): APIPromise<Rollout>` | `POST /api/v2/rollouts/{id}/cancel` | [`Rollout`](src/models/rollout.ts) |
+| `client.rollouts.schedule(id: string, scheduleRollout: ScheduleRollout, options?: RolloutsScheduleOptions): APIPromise<Rollout>` | `POST /api/v2/rollouts/{id}/schedule` | [`Rollout`](src/models/rollout.ts) |
+| `client.rollouts.listSubscriptions(id: string, options?: RolloutsListSubscriptionsOptions): PagePromise<RolloutSubscriptionList, RolloutSubscription>` | `GET /api/v2/rollouts/{id}/subscriptions` | [`RolloutSubscriptionList`](src/models/rolloutSubscriptionList.ts) pages of [`RolloutSubscription`](src/models/rolloutSubscription.ts) |
+| `client.rollouts.listSubscriptionPriceChanges(idOrExternalId: string): APIPromise<PriceChangeList>` | `GET /api/v2/subscriptions/{id_or_external_id}/price-changes` | [`PriceChangeList`](src/models/priceChangeList.ts) |
+
+## Spend limits
+
+[`client.spendLimits`](src/api/spendLimits.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.spendLimits.list(idOrExternalId: string, options?: SpendLimitsListOptions): PagePromise<SpendLimitList, SpendLimit>` | `GET /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimitList`](src/models/spendLimitList.ts) pages of [`SpendLimit`](src/models/spendLimit.ts) |
+| `client.spendLimits.create(idOrExternalId: string, createSpendLimit: CreateSpendLimit, options?: SpendLimitsCreateOptions): APIPromise<SpendLimit>` | `POST /api/v2/customers/{id_or_external_id}/spend-limits` | [`SpendLimit`](src/models/spendLimit.ts) |
+| `client.spendLimits.retrieve(idOrExternalId: string, id: string): APIPromise<SpendLimit>` | `GET /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](src/models/spendLimit.ts) |
+| `client.spendLimits.update(idOrExternalId: string, id: string, updateSpendLimit: UpdateSpendLimit): APIPromise<SpendLimit>` | `PATCH /api/v2/customers/{id_or_external_id}/spend-limits/{id}` | [`SpendLimit`](src/models/spendLimit.ts) |
+| `client.spendLimits.archive(idOrExternalId: string, id: string, options?: SpendLimitsArchiveOptions): APIPromise<SpendLimit>` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/archive` | [`SpendLimit`](src/models/spendLimit.ts) |
+| `client.spendLimits.unarchive(idOrExternalId: string, id: string, options?: SpendLimitsUnarchiveOptions): APIPromise<SpendLimit>` | `POST /api/v2/customers/{id_or_external_id}/spend-limits/{id}/unarchive` | [`SpendLimit`](src/models/spendLimit.ts) |
 
 ## Subscriptions
 
@@ -355,13 +539,91 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.subscriptions.list(options?: SubscriptionsListOptions): PagePromise<SubscriptionListResponse, Subscription>` | `GET /api/v1/subscriptions` | [`SubscriptionListResponse`](src/models/subscriptionListResponse.ts) pages of [`Subscription`](src/models/subscription.ts) |
-| `client.subscriptions.create(subscriptionCreateRequest: SubscriptionCreateRequest): APIPromise<SubscriptionDetails>` | `POST /api/v1/subscriptions` | [`SubscriptionDetails`](src/models/subscriptionDetails.ts) |
-| `client.subscriptions.retrieve(subscriptionId: string): APIPromise<SubscriptionDetails>` | `GET /api/v1/subscriptions/{subscription_id}` | [`SubscriptionDetails`](src/models/subscriptionDetails.ts) |
-| `client.subscriptions.update(subscriptionId: string, subscriptionUpdateRequest: SubscriptionUpdateRequest): APIPromise<SubscriptionUpdateResponse>` | `PATCH /api/v1/subscriptions/{subscription_id}` | [`SubscriptionUpdateResponse`](src/models/subscriptionUpdateResponse.ts) |
-| `client.subscriptions.cancel(subscriptionId: string, cancelSubscriptionRequest: CancelSubscriptionRequest): APIPromise<CancelSubscriptionResponse>` | `POST /api/v1/subscriptions/{subscription_id}/cancel` | [`CancelSubscriptionResponse`](src/models/cancelSubscriptionResponse.ts) |
-| `client.subscriptions.listEntitlements(subscriptionId: string): APIPromise<EffectiveEntitlementListResponse>` | `GET /api/v1/subscriptions/{subscription_id}/entitlements` | [`EffectiveEntitlementListResponse`](src/models/effectiveEntitlementListResponse.ts) |
-| `client.subscriptions.retrieveSummary(subscriptionId: string): APIPromise<Subscription>` | `GET /api/v1/subscriptions/{subscription_id}/summary` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.list(options?: SubscriptionsListOptions): PagePromise<SubscriptionList, SubscriptionSummary>` | `GET /api/v2/subscriptions` | [`SubscriptionList`](src/models/subscriptionList.ts) pages of [`SubscriptionSummary`](src/models/subscriptionSummary.ts) |
+| `client.subscriptions.create(createSubscription: CreateSubscription, options: SubscriptionsCreateOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.retrieve(idOrExternalId: string): APIPromise<Subscription>` | `GET /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.update(idOrExternalId: string, updateSubscription: UpdateSubscription): APIPromise<Subscription>` | `PATCH /api/v2/subscriptions/{id_or_external_id}` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.activate(idOrExternalId: string, options: SubscriptionsActivateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/activate` | [`ChangeResult`](src/models/changeResult.ts) |
+| `client.subscriptions.cancel(idOrExternalId: string, cancelSubscription: CancelSubscription, options: SubscriptionsCancelOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel` | [`ChangeResult`](src/models/changeResult.ts) |
+| `client.subscriptions.previewCancellation(idOrExternalId: string, cancelSubscription: CancelSubscription): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/preview` | [`ChangePreview`](src/models/changePreview.ts) |
+| `client.subscriptions.revokeCancellation(idOrExternalId: string, options?: SubscriptionsRevokeCancellationOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/cancel/revoke` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.endGrant(idOrExternalId: string, id: string, options?: SubscriptionsEndGrantOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/grants/{id}/end` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.applyOffer(idOrExternalId: string, applyOffer: ApplyOffer, options: SubscriptionsApplyOfferOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/offers` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.retrieveUpcomingInvoice(idOrExternalId: string): APIPromise<UpcomingInvoice>` | `GET /api/v2/subscriptions/{id_or_external_id}/upcoming-invoice` | [`UpcomingInvoice`](src/models/upcomingInvoice.ts) |
+
+### Subscriptions amendments
+
+[`client.subscriptions.amendments`](src/api/subscriptionsAmendments.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.amendments.create(idOrExternalId: string, amendSubscription: AmendSubscription, options: SubscriptionsAmendmentsCreateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments` | [`ChangeResult`](src/models/changeResult.ts) |
+| `client.subscriptions.amendments.preview(idOrExternalId: string, amendSubscription: AmendSubscription): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/amendments/preview` | [`ChangePreview`](src/models/changePreview.ts) |
+
+### Subscriptions coupons
+
+[`client.subscriptions.coupons`](src/api/subscriptionsCoupons.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.coupons.redeem(idOrExternalId: string, redeemCoupon: RedeemCoupon, options: SubscriptionsCouponsRedeemOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.coupons.end(idOrExternalId: string, coupon: string, options?: SubscriptionsCouponsEndOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/coupons/{coupon}/end` | [`Subscription`](src/models/subscription.ts) |
+
+### Subscriptions levels
+
+[`client.subscriptions.levels`](src/api/subscriptionsLevels.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.levels.update(idOrExternalId: string, product: string, changeLevel: ChangeLevel, options: SubscriptionsLevelsUpdateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](src/models/changeResult.ts) |
+| `client.subscriptions.levels.preview(idOrExternalId: string, product: string, changeLevel: ChangeLevel): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](src/models/changePreview.ts) |
+
+### Subscriptions phases
+
+[`client.subscriptions.phases`](src/api/subscriptionsPhases.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.phases.retrieve(idOrExternalId: string, options?: SubscriptionsPhasesRetrieveOptions): APIPromise<Timeline>` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.ts) |
+| `client.subscriptions.phases.edit(idOrExternalId: string, timelineEdit: TimelineEdit, options?: SubscriptionsPhasesEditOptions): APIPromise<Timeline>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.ts) |
+| `client.subscriptions.phases.preview(idOrExternalId: string, timelineEdit: TimelineEdit): APIPromise<TimelinePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](src/models/timelinePreview.ts) |
+
+### Subscriptions plan change
+
+[`client.subscriptions.planChange`](src/api/subscriptionsPlanChange.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.planChange.create(idOrExternalId: string, changePlan: ChangePlan, options: SubscriptionsPlanChangeCreateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change` | [`ChangeResult`](src/models/changeResult.ts) |
+| `client.subscriptions.planChange.preview(idOrExternalId: string, changePlan: ChangePlan): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/plan-change/preview` | [`ChangePreview`](src/models/changePreview.ts) |
+
+### Subscriptions quantities
+
+[`client.subscriptions.quantities`](src/api/subscriptionsQuantities.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.quantities.update(idOrExternalId: string, quantity: string, changeQuantity: ChangeQuantity, options: SubscriptionsQuantitiesUpdateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](src/models/changeResult.ts) |
+| `client.subscriptions.quantities.preview(idOrExternalId: string, quantity: string, changeQuantity: ChangeQuantity): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](src/models/changePreview.ts) |
+
+### Subscriptions schedule
+
+[`client.subscriptions.schedule`](src/api/subscriptionsSchedule.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.schedule.retrieve(idOrExternalId: string): APIPromise<Schedule>` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](src/models/schedule.ts) |
+| `client.subscriptions.schedule.revoke(idOrExternalId: string, id: string): APIPromise<Subscription>` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](src/models/subscription.ts) |
+
+### Subscriptions trial
+
+[`client.subscriptions.trial`](src/api/subscriptionsTrial.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.trial.end(idOrExternalId: string, options: SubscriptionsTrialEndOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.trial.previewEnd(idOrExternalId: string): APIPromise<TrialEndPreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/end/preview` | [`TrialEndPreview`](src/models/trialEndPreview.ts) |
+| `client.subscriptions.trial.extend(idOrExternalId: string, extendTrial: ExtendTrial, options?: SubscriptionsTrialExtendOptions): APIPromise<Subscription>` | `POST /api/v2/subscriptions/{id_or_external_id}/trial/extend` | [`Subscription`](src/models/subscription.ts) |
 
 ## Usage
 
@@ -369,62 +631,67 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usage.retrieveSubscription(subscriptionId: string, options?: UsageRetrieveSubscriptionOptions): APIPromise<UsageResponse>` | `GET /api/v1/usage/subscription/{subscription_id}` | [`UsageResponse`](src/models/usageResponse.ts) |
-| `client.usage.retrieveSummary(options: UsageRetrieveSummaryOptions): APIPromise<UsageResponse>` | `GET /api/v1/usage/summary` | [`UsageResponse`](src/models/usageResponse.ts) |
+| `client.usage.retrieveForCustomer(idOrExternalId: string, options: UsageRetrieveForCustomerOptions): APIPromise<UsageReport>` | `GET /api/v2/customers/{id_or_external_id}/usage` | [`UsageReport`](src/models/usageReport.ts) |
+| `client.usage.retrieveUnattributed(idOrExternalId: string, options?: UsageRetrieveUnattributedOptions): APIPromise<UnattributedUsage>` | `GET /api/v2/customers/{id_or_external_id}/usage/unattributed` | [`UnattributedUsage`](src/models/unattributedUsage.ts) |
+| `client.usage.retrieveForSubscription(idOrExternalId: string, options?: UsageRetrieveForSubscriptionOptions): APIPromise<UsageReport>` | `GET /api/v2/subscriptions/{id_or_external_id}/usage` | [`UsageReport`](src/models/usageReport.ts) |
+| `client.usage.estimate(idOrExternalId: string, estimateUsage: EstimateUsage): APIPromise<UsageEstimate>` | `POST /api/v2/subscriptions/{id_or_external_id}/usage/estimate` | [`UsageEstimate`](src/models/usageEstimate.ts) |
+| `client.usage.retrieveSummary(options: UsageRetrieveSummaryOptions): APIPromise<UsageReport>` | `GET /api/v2/usage/summary` | [`UsageReport`](src/models/usageReport.ts) |
 
-### Usage customer
+### Usage costs api
 
-[`client.usage.customer`](src/api/usageCustomer.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.usage.customer.retrieve(customerId: string, options: UsageCustomerRetrieveOptions): APIPromise<UsageResponse>` | `GET /api/v1/usage/customer/{customer_id}` | [`UsageResponse`](src/models/usageResponse.ts) |
-| `client.usage.customer.retrieveUnattributed(customerId: string, options?: UsageCustomerRetrieveUnattributedOptions): APIPromise<UnattributedUsageResponse>` | `GET /api/v1/usage/customer/{customer_id}/unattributed` | [`UnattributedUsageResponse`](src/models/unattributedUsageResponse.ts) |
-
-## Usage costs
-
-[`client.usageCosts`](src/api/usageCosts.ts)
+[`client.usage.costs`](src/api/usageCostsApi.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
+| `client.usage.costs.listForCustomer(idOrExternalId: string, options: UsageCostsApiListForCustomerOptions): APIPromise<UsageCosts>` | `GET /api/v2/customers/{id_or_external_id}/usage/costs` | [`UsageCosts`](src/models/usageCosts.ts) |
+| `client.usage.costs.listForSubscription(idOrExternalId: string, options: UsageCostsApiListForSubscriptionOptions): APIPromise<UsageCosts>` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/costs` | [`UsageCosts`](src/models/usageCosts.ts) |
 
-### Usage costs customer
+### Usage events
 
-[`client.usageCosts.customer`](src/api/usageCostsCustomer.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.usageCosts.customer.listCosts(customerId: string, options: UsageCostsCustomerListCostsOptions): APIPromise<UsageCostListResponse>` (beta) | `GET /api/v1/usage/customer/{customer_id}/costs` | [`UsageCostListResponse`](src/models/usageCostListResponse.ts) |
-| `client.usageCosts.customer.listEvents(customerId: string, options: UsageCostsCustomerListEventsOptions): PagePromise<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/customer/{customer_id}/events` | [`UsageEventListResponse`](src/models/usageEventListResponse.ts) pages of [`UsageEvent`](src/models/usageEvent.ts) |
-
-### Usage costs subscription
-
-[`client.usageCosts.subscription`](src/api/usageCostsSubscription.ts)
+[`client.usage.events`](src/api/usageEvents.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.usageCosts.subscription.listCosts(subscriptionId: string, options: UsageCostsSubscriptionListCostsOptions): APIPromise<UsageCostListResponse>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/costs` | [`UsageCostListResponse`](src/models/usageCostListResponse.ts) |
-| `client.usageCosts.subscription.listEvents(subscriptionId: string, options: UsageCostsSubscriptionListEventsOptions): PagePromise<UsageEventListResponse, UsageEvent>` (beta) | `GET /api/v1/usage/subscription/{subscription_id}/events` | [`UsageEventListResponse`](src/models/usageEventListResponse.ts) pages of [`UsageEvent`](src/models/usageEvent.ts) |
+| `client.usage.events.listForCustomer(idOrExternalId: string, options: UsageEventsListForCustomerOptions): PagePromise<UsageEventList, UsageEvent>` | `GET /api/v2/customers/{id_or_external_id}/usage/events` | [`UsageEventList`](src/models/usageEventList.ts) pages of [`UsageEvent`](src/models/usageEvent.ts) |
+| `client.usage.events.listForSubscription(idOrExternalId: string, options: UsageEventsListForSubscriptionOptions): PagePromise<UsageEventList, UsageEvent>` | `GET /api/v2/subscriptions/{id_or_external_id}/usage/events` | [`UsageEventList`](src/models/usageEventList.ts) pages of [`UsageEvent`](src/models/usageEvent.ts) |
 
-## Webhook endpoints
+## Webhooks
 
-[`client.webhookEndpoints`](src/api/webhookEndpoints.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.webhookEndpoints.resendWebhookDelivery(deliveryId: string): APIPromise<WebhookDelivery>` | `POST /api/v1/webhooks/deliveries/{delivery_id}/resend` | [`WebhookDelivery`](src/models/webhookDelivery.ts) |
-
-### Webhook endpoints endpoints
-
-[`client.webhookEndpoints.endpoints`](src/api/webhookEndpointsEndpoints.ts)
+[`client.webhooks`](src/api/webhooks.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.webhookEndpoints.endpoints.list(): APIPromise<WebhookEndpointListResponse>` | `GET /api/v1/webhooks/endpoints` | [`WebhookEndpointListResponse`](src/models/webhookEndpointListResponse.ts) |
-| `client.webhookEndpoints.endpoints.create(createWebhookEndpointRequest: CreateWebhookEndpointRequest): APIPromise<CreatedWebhookEndpoint>` | `POST /api/v1/webhooks/endpoints` | [`CreatedWebhookEndpoint`](src/models/createdWebhookEndpoint.ts) |
-| `client.webhookEndpoints.endpoints.retrieve(endpointId: string): APIPromise<WebhookEndpoint>` | `GET /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](src/models/webhookEndpoint.ts) |
-| `client.webhookEndpoints.endpoints.delete(endpointId: string): APIPromise<void>` | `DELETE /api/v1/webhooks/endpoints/{endpoint_id}` | nothing |
-| `client.webhookEndpoints.endpoints.update(endpointId: string, updateWebhookEndpointRequest: UpdateWebhookEndpointRequest): APIPromise<WebhookEndpoint>` | `PATCH /api/v1/webhooks/endpoints/{endpoint_id}` | [`WebhookEndpoint`](src/models/webhookEndpoint.ts) |
-| `client.webhookEndpoints.endpoints.listDeliveries(endpointId: string, options?: WebhookEndpointsEndpointsListDeliveriesOptions): PagePromise<WebhookDeliveryListResponse, WebhookDelivery>` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/deliveries` | [`WebhookDeliveryListResponse`](src/models/webhookDeliveryListResponse.ts) pages of [`WebhookDelivery`](src/models/webhookDelivery.ts) |
-| `client.webhookEndpoints.endpoints.rotateSecret(endpointId: string): APIPromise<WebhookEndpointSecret>` | `POST /api/v1/webhooks/endpoints/{endpoint_id}/rotate-secret` | [`WebhookEndpointSecret`](src/models/webhookEndpointSecret.ts) |
-| `client.webhookEndpoints.endpoints.retrieveSecret(endpointId: string): APIPromise<WebhookEndpointSecret>` | `GET /api/v1/webhooks/endpoints/{endpoint_id}/secret` | [`WebhookEndpointSecret`](src/models/webhookEndpointSecret.ts) |
+
+### Webhooks deliveries
+
+[`client.webhooks.deliveries`](src/api/webhooksDeliveries.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks.deliveries.retrieve(id: string): APIPromise<WebhookDelivery>` | `GET /api/v2/webhooks/deliveries/{id}` | [`WebhookDelivery`](src/models/webhookDelivery.ts) |
+| `client.webhooks.deliveries.resend(id: string, options?: WebhooksDeliveriesResendOptions): APIPromise<WebhookDelivery>` | `POST /api/v2/webhooks/deliveries/{id}/resend` | [`WebhookDelivery`](src/models/webhookDelivery.ts) |
+
+### Webhooks endpoints
+
+[`client.webhooks.endpoints`](src/api/webhooksEndpoints.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks.endpoints.list(options?: WebhooksEndpointsListOptions): PagePromise<WebhookEndpointList, WebhookEndpoint>` | `GET /api/v2/webhooks/endpoints` | [`WebhookEndpointList`](src/models/webhookEndpointList.ts) pages of [`WebhookEndpoint`](src/models/webhookEndpoint.ts) |
+| `client.webhooks.endpoints.create(createWebhookEndpoint: CreateWebhookEndpoint, options?: WebhooksEndpointsCreateOptions): APIPromise<CreatedWebhookEndpoint>` | `POST /api/v2/webhooks/endpoints` | [`CreatedWebhookEndpoint`](src/models/createdWebhookEndpoint.ts) |
+| `client.webhooks.endpoints.retrieve(id: string): APIPromise<WebhookEndpoint>` | `GET /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](src/models/webhookEndpoint.ts) |
+| `client.webhooks.endpoints.update(id: string, updateWebhookEndpoint: UpdateWebhookEndpoint): APIPromise<WebhookEndpoint>` | `PATCH /api/v2/webhooks/endpoints/{id}` | [`WebhookEndpoint`](src/models/webhookEndpoint.ts) |
+| `client.webhooks.endpoints.archive(id: string, options?: WebhooksEndpointsArchiveOptions): APIPromise<WebhookEndpoint>` | `POST /api/v2/webhooks/endpoints/{id}/archive` | [`WebhookEndpoint`](src/models/webhookEndpoint.ts) |
+| `client.webhooks.endpoints.listDeliveries(id: string, options?: WebhooksEndpointsListDeliveriesOptions): PagePromise<WebhookDeliveryList, WebhookDelivery>` | `GET /api/v2/webhooks/endpoints/{id}/deliveries` | [`WebhookDeliveryList`](src/models/webhookDeliveryList.ts) pages of [`WebhookDelivery`](src/models/webhookDelivery.ts) |
+| `client.webhooks.endpoints.rotateSecret(id: string, options?: WebhooksEndpointsRotateSecretOptions): APIPromise<WebhookSecret>` | `POST /api/v2/webhooks/endpoints/{id}/rotate-secret` | [`WebhookSecret`](src/models/webhookSecret.ts) |
+| `client.webhooks.endpoints.retrieveSecret(id: string): APIPromise<WebhookSecret>` | `GET /api/v2/webhooks/endpoints/{id}/secret` | [`WebhookSecret`](src/models/webhookSecret.ts) |
+| `client.webhooks.endpoints.test(id: string, options?: WebhooksEndpointsTestOptions): APIPromise<WebhookDelivery>` | `POST /api/v2/webhooks/endpoints/{id}/test` | [`WebhookDelivery`](src/models/webhookDelivery.ts) |
+
+### Webhooks events
+
+[`client.webhooks.events`](src/api/webhooksEvents.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.webhooks.events.list(options?: WebhooksEventsListOptions): PagePromise<WebhookEventList, WebhookEvent>` | `GET /api/v2/webhooks/events` | [`WebhookEventList`](src/models/webhookEventList.ts) pages of [`WebhookEvent`](src/models/webhookEvent.ts) |
+| `client.webhooks.events.retrieve(id: string): APIPromise<WebhookEvent>` | `GET /api/v2/webhooks/events/{id}` | [`WebhookEvent`](src/models/webhookEvent.ts) |

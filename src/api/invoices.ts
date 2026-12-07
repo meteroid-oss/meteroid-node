@@ -1,22 +1,17 @@
 // this file is @generated
 
-import type { EInvoicingStatus } from "../models/eInvoicingStatus.js";
+import { type CreateInvoice, CreateInvoiceSerializer } from "../models/createInvoice.js";
 import { type Invoice, InvoiceSerializer } from "../models/invoice.js";
+import { type InvoiceList, InvoiceListSerializer } from "../models/invoiceList.js";
 import {
-  type InvoiceCustomPropertiesRequest,
-  InvoiceCustomPropertiesRequestSerializer,
-} from "../models/invoiceCustomPropertiesRequest.js";
-import {
-  type InvoiceListResponse,
-  InvoiceListResponseSerializer,
-} from "../models/invoiceListResponse.js";
+  type InvoicePaymentLink,
+  InvoicePaymentLinkSerializer,
+} from "../models/invoicePaymentLink.js";
 import type { InvoiceStatus } from "../models/invoiceStatus.js";
-import {
-  type RecordInvoicePaymentRequest,
-  RecordInvoicePaymentRequestSerializer,
-} from "../models/recordInvoicePaymentRequest.js";
-import type { SubscriptionId } from "../models/subscriptionId.js";
-import { type Transaction, TransactionSerializer } from "../models/transaction.js";
+import { type MarkPaid, MarkPaidSerializer } from "../models/markPaid.js";
+import type { Order } from "../models/order.js";
+import type { PaymentStatus } from "../models/paymentStatus.js";
+import { type UpdateInvoice, UpdateInvoiceSerializer } from "../models/updateInvoice.js";
 import { InvoicesPayments } from "./invoicesPayments.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
@@ -29,33 +24,113 @@ import type { BinaryResponse } from "../streaming.js";
 
 /** The query and header parameters of `list`. */
 export interface InvoicesListOptions {
-  /** Filter by customer ID or alias */
-  customerId?: string | undefined;
-  subscriptionId?: SubscriptionId | undefined;
-  statuses?: InvoiceStatus[] | undefined;
+  /** Only this customer's: its id or external id. */
+  customer?: string | undefined;
   /**
-   * Only invoices whose e-invoice was generated, or failed. Invoices from entities that
-   * had not opted in carry no status and match neither.
+   * Only this subscription's, by id or external id; with the consolidated invoices its drafts
+   * were merged into.
    */
-  einvoicingStatus?: EInvoicingStatus | undefined;
-  /** Sort order. Format: `column.direction`. Allowed columns: `invoice_number`, `customer_name`, `amount`, `invoice_date`, `status`, `payment_status`. Direction: `asc` or `desc`. Default: `invoice_date.desc`. */
-  orderBy?: string | undefined;
-  /** Page number (0-indexed) */
-  page?: number | undefined;
-  /** Number of items per page */
-  perPage?: number | undefined;
+  subscription?: string | undefined;
+  /**
+   * Only those in one of these statuses: repeat the parameter for several
+   * (`?status=draft&status=finalized`).
+   */
+  status?: InvoiceStatus[] | undefined;
+  /** Only those in one of these payment statuses; repeat the parameter for several. */
+  paymentStatus?: PaymentStatus[] | undefined;
+  /** ISO 4217, like `EUR`. */
+  currency?: string | undefined;
+  /** Only those finalized after this moment (RFC 3339). */
+  issuedAfter?: Date | undefined;
+  /**
+   * Only those whose `updated_at` is after this moment (RFC 3339): created or changed since,
+   * a draft's every edit included. A change can commit under a time earlier than one already
+   * read: ask from the latest `updated_at` read minus 5 minutes, and skip what reads again
+   * unchanged.
+   */
+  updatedAfter?: Date | undefined;
+  /** Only those created after this moment (RFC 3339). */
+  createdAfter?: Date | undefined;
+  /** Only those created before this moment (RFC 3339). */
+  createdBefore?: Date | undefined;
+  /** How many items, 1 to 100; 20 by default. */
+  limit?: number | undefined;
+  /** The `next_cursor` of the previous page; omit it for the first page. Send it back as is, with the same filters and `order`: pages never repeat or skip an item as the list changes. A cursor from another list is refused (`422 validation_failed`, `invalid` at `after`). */
+  after?: string | undefined;
+  /** `desc`, newest first (the default), or `asc`, oldest first. */
+  order?: Order | undefined;
+}
+
+/** The query and header parameters of `create`. */
+export interface InvoicesCreateOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey: string;
+}
+
+/** The query and header parameters of `finalize`. */
+export interface InvoicesFinalizeOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
 }
 
 /** The query and header parameters of `markPaid`. */
 export interface InvoicesMarkPaidOptions {
-  /** Required; reuse it only to retry the same request */
-  idempotencyKey: string;
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
 }
 
 /** The query and header parameters of `markUncollectible`. */
 export interface InvoicesMarkUncollectibleOptions {
-  /** Required; reuse it only to retry the same request */
-  idempotencyKey: string;
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `refresh`. */
+export interface InvoicesRefreshOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `void`. */
+export interface InvoicesVoidOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
 }
 
 /** The invoices operations, reached through the client's `invoices`. */
@@ -71,7 +146,11 @@ export class Invoices {
   }
 
   /**
-   * List invoices with optional filtering by customer, subscription, or status.
+   * List invoices
+   *
+   * The tenant's invoices, newest first unless `order=asc`, paged by cursor, without what is read
+   * on a single one (lines, payments, credit notes). An invoice merged into a consolidated one is listed under
+   * its subscription only.
    *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
@@ -80,170 +159,245 @@ export class Invoices {
   public list(
     options?: InvoicesListOptions,
     requestOptions?: RequestOptions
-  ): PagePromise<InvoiceListResponse, Invoice> {
-    return new PagePromise<InvoiceListResponse, Invoice>(
+  ): PagePromise<InvoiceList, Invoice> {
+    return new PagePromise<InvoiceList, Invoice>(
       {
-        style: "page",
+        style: "cursor",
         items: (page) => page.data,
-        totalPages: (page) => page.paginationMeta?.totalPages,
-        firstPage: 0,
-        fetch: (page) => this.#list({ ...options, page: page }, requestOptions),
+        hasMore: (page) => page.hasMore,
+        nextCursor: (page) => page.nextCursor,
+        fetch: (cursor) =>
+          this.#list(
+            cursor === undefined ? options : { ...options, after: cursor },
+            requestOptions
+          ),
       },
-      options?.page
+      options?.after
     );
   }
 
   #list(
     options?: InvoicesListOptions,
     requestOptions?: RequestOptions
-  ): APIPromise<InvoiceListResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/invoices");
+  ): APIPromise<InvoiceList> {
+    const request = new MeteroidRequest("GET", "/api/v2/invoices");
 
-    request.setQueryParam("customer_id", options?.customerId);
-    request.setQueryParam("subscription_id", options?.subscriptionId);
-    request.setExplodedQueryParam("statuses", options?.statuses);
-    request.setQueryParam("einvoicing_status", options?.einvoicingStatus);
-    request.setQueryParam("order_by", options?.orderBy);
-    request.setQueryParam("page", options?.page);
-    request.setQueryParam("per_page", options?.perPage);
+    request.setQueryParam("customer", options?.customer);
+    request.setQueryParam("subscription", options?.subscription);
+    request.setExplodedQueryParam("status", options?.status);
+    request.setExplodedQueryParam("payment_status", options?.paymentStatus);
+    request.setQueryParam("currency", options?.currency);
+    request.setQueryParam("issued_after", options?.issuedAfter);
+    request.setQueryParam("updated_after", options?.updatedAfter);
+    request.setQueryParam("created_after", options?.createdAfter);
+    request.setQueryParam("created_before", options?.createdBefore);
+    request.setQueryParam("limit", options?.limit);
+    request.setQueryParam("after", options?.after);
+    request.setQueryParam("order", options?.order);
+    return request.send(this.requestCtx, InvoiceListSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Create a one-off invoice
+   *
+   * An invoice written by hand to a customer, beside any subscription: its lines priced as
+   * `quantity × unit_price`, each taxed at its `tax_rate`, totalled by the store as the dashboard's
+   * editor prices them. A draft unless `status: finalized`, which issues it at once. An
+   * `Idempotency-Key` is required: a retry never bills twice.
+   */
+  public create(
+    createInvoice: CreateInvoice,
+    options: InvoicesCreateOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Invoice> {
+    const request = new MeteroidRequest("POST", "/api/v2/invoices");
+
+    request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
+    request.setBody(CreateInvoiceSerializer.serialize(createInvoice));
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Get an invoice
+   *
+   * With its lines as they were billed (tiers, packages, dimension rates and levels as
+   * sublines), its taxes, coupons, payments and credit notes. A draft reads as it would be issued
+   * today.
+   */
+  public retrieve(id: string, requestOptions?: RequestOptions): APIPromise<Invoice> {
+    const request = new MeteroidRequest("GET", "/api/v2/invoices/{id}");
+
+    request.setPathParam("id", id);
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Update an invoice
+   *
+   * A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
+   * purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
+   * each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
+   * from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
+   * in credits.
+   */
+  public update(
+    id: string,
+    updateInvoice: UpdateInvoice,
+    requestOptions?: RequestOptions
+  ): APIPromise<Invoice> {
+    const request = new MeteroidRequest("PATCH", "/api/v2/invoices/{id}");
+
+    request.setPathParam("id", id);
+    request.setBody(UpdateInvoiceSerializer.serialize(updateInvoice));
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Finalize a draft
+   *
+   * Issues it now: priced a last time, numbered, dated, then sent and collected as its
+   * subscription or customer says. Its PDF follows shortly (`files.pdf`).
+   */
+  public finalize(
+    id: string,
+    options?: InvoicesFinalizeOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Invoice> {
+    const request = new MeteroidRequest("POST", "/api/v2/invoices/{id}/finalize");
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Mark an invoice paid
+   *
+   * Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
+   * is paid. A part of it is recorded with `POST …/payments`.
+   */
+  public markPaid(
+    id: string,
+    markPaid: MarkPaid,
+    options?: InvoicesMarkPaidOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Invoice> {
+    const request = new MeteroidRequest("POST", "/api/v2/invoices/{id}/mark-paid");
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(MarkPaidSerializer.serialize(markPaid));
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Mark an invoice uncollectible
+   *
+   * Writes off an issued invoice and stops its reminders. Marking it again changes nothing.
+   */
+  public markUncollectible(
+    id: string,
+    options?: InvoicesMarkUncollectibleOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Invoice> {
+    const request = new MeteroidRequest(
+      "POST",
+      "/api/v2/invoices/{id}/mark-uncollectible"
+    );
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Issue a payment link
+   *
+   * The hosted page where the customer pays an issued, unpaid invoice, as in its email and PDF.
+   * Refused for a draft, void or written-off invoice (`invoice_not_finalized`), and for one
+   * paid, carried forward or consolidated (`conflict`). Safe to retry: it returns the same link
+   * while it lasts.
+   */
+  public createPaymentLink(
+    id: string,
+    requestOptions?: RequestOptions
+  ): APIPromise<InvoicePaymentLink> {
+    const request = new MeteroidRequest("POST", "/api/v2/invoices/{id}/payment-link");
+
+    request.setPathParam("id", id);
     return request.send(
       this.requestCtx,
-      InvoiceListResponseSerializer.parse,
+      InvoicePaymentLinkSerializer.parse,
       requestOptions
     );
   }
 
   /**
-   * Get invoice
+   * Download an invoice's PDF
    *
-   * Retrieve a single invoice with its payment transactions.
+   * `404` until it is generated, shortly after the invoice is issued: see `files.pdf`.
    */
-  public retrieve(
-    invoiceId: string,
-    requestOptions?: RequestOptions
-  ): APIPromise<Invoice> {
-    const request = new MeteroidRequest("GET", "/api/v1/invoices/{invoice_id}");
-
-    request.setPathParam("invoice_id", invoiceId);
-    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
-  }
-
-  /**
-   * Update invoice custom properties
-   *
-   * Merge custom property values onto an invoice (send a key with `null` to remove it).
-   * Values are validated against the tenant's `INVOICE` property definitions. Allowed at any
-   * status — custom properties are external workflow metadata and stay editable after the invoice
-   * is finalized.
-   */
-  public updateCustomProperties(
-    invoiceId: string,
-    invoiceCustomPropertiesRequest: InvoiceCustomPropertiesRequest,
-    requestOptions?: RequestOptions
-  ): APIPromise<Invoice> {
-    const request = new MeteroidRequest(
-      "PATCH",
-      "/api/v1/invoices/{invoice_id}/custom-properties"
-    );
-
-    request.setPathParam("invoice_id", invoiceId);
-    request.setBody(
-      InvoiceCustomPropertiesRequestSerializer.serialize(invoiceCustomPropertiesRequest)
-    );
-    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
-  }
-
-  /**
-   * Download invoice PDF
-   *
-   * Download the PDF document for an invoice.
-   */
-  public download(
-    invoiceId: string,
+  public downloadPdf(
+    id: string,
     requestOptions?: RequestOptions
   ): APIPromise<BinaryResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/invoices/{invoice_id}/download");
+    const request = new MeteroidRequest("GET", "/api/v2/invoices/{id}/pdf");
 
-    request.setPathParam("invoice_id", invoiceId);
+    request.setPathParam("id", id);
     return request.sendBinary(this.requestCtx, requestOptions);
   }
 
   /**
-   * Mark an invoice as paid
+   * Refresh a draft
    *
-   * Record an external payment for the entire remaining balance of a finalized invoice. The amount
-   * must match the remaining balance.
-   */
-  public markPaid(
-    invoiceId: string,
-    recordInvoicePaymentRequest: RecordInvoicePaymentRequest,
-    options: InvoicesMarkPaidOptions,
-    requestOptions?: RequestOptions
-  ): APIPromise<Transaction> {
-    const request = new MeteroidRequest(
-      "POST",
-      "/api/v1/invoices/{invoice_id}/mark-paid"
-    );
-
-    request.setPathParam("invoice_id", invoiceId);
-    request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
-    request.setBody(
-      RecordInvoicePaymentRequestSerializer.serialize(recordInvoicePaymentRequest)
-    );
-    return request.send(this.requestCtx, TransactionSerializer.parse, requestOptions);
-  }
-
-  /**
-   * Mark an invoice as uncollectible
-   *
-   * Transition a finalized invoice to uncollectible and stop its payment reminders.
-   */
-  public markUncollectible(
-    invoiceId: string,
-    options: InvoicesMarkUncollectibleOptions,
-    requestOptions?: RequestOptions
-  ): APIPromise<void> {
-    const request = new MeteroidRequest(
-      "POST",
-      "/api/v1/invoices/{invoice_id}/mark-uncollectible"
-    );
-
-    request.setPathParam("invoice_id", invoiceId);
-    request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
-    return request.sendNoResponseBody(this.requestCtx, requestOptions);
-  }
-
-  /**
-   * Refresh invoice
-   *
-   * Recompute a draft invoice against current usage, credits, coupons and tax, and return it.
-   * Drafts are also refreshed periodically in the background; use this to force it, e.g. after
-   * ingesting late events. Rejected while a payment for the invoice is in progress or when the
-   * invoice was merged into a consolidated parent.
+   * Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
+   * also refreshed in the background; this forces it, after late events for instance). Refused
+   * while a payment of it is in progress, or once it is merged into a consolidated invoice.
    */
   public refresh(
-    invoiceId: string,
+    id: string,
+    options?: InvoicesRefreshOptions,
     requestOptions?: RequestOptions
   ): APIPromise<Invoice> {
-    const request = new MeteroidRequest("POST", "/api/v1/invoices/{invoice_id}/refresh");
+    const request = new MeteroidRequest("POST", "/api/v2/invoices/{id}/refresh");
 
-    request.setPathParam("invoice_id", invoiceId);
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
     return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
   }
 
   /**
-   * Download invoice e-invoice XML
+   * Void an invoice
    *
-   * Download the structured e-invoice (EN 16931 XML) issued with an invoice. For
-   * Factur-X the same XML is also embedded in the PDF.
+   * Cancels an issued invoice: nothing more is collected on it, and what it billed is given back
+   * as the store voids it (credit it granted lapses).
+   */
+  public void(
+    id: string,
+    options?: InvoicesVoidOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<Invoice> {
+    const request = new MeteroidRequest("POST", "/api/v2/invoices/{id}/void");
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, InvoiceSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Download an invoice's e-invoice
+   *
+   * The structured e-invoice (EN 16931 XML) issued with it; for Factur-X, the same XML is in the
+   * PDF. `404` when e-invoicing is off or the invoice could not be issued as one: see
+   * `einvoicing_status`.
    */
   public downloadXml(
-    invoiceId: string,
+    id: string,
     requestOptions?: RequestOptions
   ): APIPromise<BinaryResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/invoices/{invoice_id}/xml");
+    const request = new MeteroidRequest("GET", "/api/v2/invoices/{id}/xml");
 
-    request.setPathParam("invoice_id", invoiceId);
+    request.setPathParam("id", id);
     return request.sendBinary(this.requestCtx, requestOptions);
   }
 }

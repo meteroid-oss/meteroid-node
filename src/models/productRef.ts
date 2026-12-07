@@ -1,55 +1,31 @@
 // this file is @generated
-import { decodeObject } from "../decode.js";
-import {
-  type ExistingProductRef,
-  ExistingProductRefSerializer,
-} from "./existingProductRef.js";
-import { type NewProductRef, NewProductRefSerializer } from "./newProductRef.js";
-
-export interface ProductRefExisting extends ExistingProductRef {
-  type: "EXISTING";
+import { extraProperties } from "../json.js";
+import { decodeObject, decodePath, decodeString } from "../decode.js";
+import { type ProductId, ProductIdSerializer } from "./productId.js";
+/** A product named by another resource. */
+export interface ProductRef {
+  /** Its code; its id when the code cannot be read. */
+  code: string;
+  /** Its id. */
+  id: ProductId;
 }
-export interface ProductRefNew extends NewProductRef {
-  type: "NEW";
-}
-
-export type ProductRef = ProductRefExisting | ProductRefNew;
 
 /** Converts `ProductRef` values from (`parse`) and to (`serialize`) their JSON form. */
 export const ProductRefSerializer = {
   parse(json: any, path = "$"): ProductRef {
     decodeObject(json, path);
-    switch (json["type"]) {
-      case "EXISTING":
-        return {
-          ...ExistingProductRefSerializer.parse(json, path),
-          type: "EXISTING",
-        };
-      case "NEW":
-        return {
-          ...NewProductRefSerializer.parse(json, path),
-          type: "NEW",
-        };
-      default:
-        // A variant added to the API after this SDK was generated, kept as received.
-        return json;
-    }
+    return {
+      ...extraProperties(json, ["code", "id"]),
+      code: decodeString(json["code"], path, "code"),
+      id: ProductIdSerializer.parse(json["id"], decodePath(path, "id")),
+    };
   },
 
   serialize(value: ProductRef): any {
-    switch (value.type) {
-      case "EXISTING":
-        return {
-          ...ExistingProductRefSerializer.serialize(value),
-          type: "EXISTING",
-        };
-      case "NEW":
-        return {
-          ...NewProductRefSerializer.serialize(value),
-          type: "NEW",
-        };
-      default:
-        return value;
-    }
+    return {
+      ...extraProperties(value, ["code", "id"]),
+      code: value.code,
+      id: ProductIdSerializer.serialize(value.id),
+    };
   },
 };

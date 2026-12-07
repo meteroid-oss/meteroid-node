@@ -1,22 +1,23 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-import { type TrialEndOutcome, TrialEndOutcomeSerializer } from "./trialEndOutcome.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type Subscription, SubscriptionSerializer } from "./subscription.js";
+import { type TrialStatus, TrialStatusSerializer } from "./trialStatus.js";
 /**
- * A subscription's trial ended, and how; sent again when an outcome awaiting a payment or a
- * decision resolves.
+ * A subscription's trial ended, and where it stands (`status`). Sent again when a trial
+ * awaiting a payment or a decision resolves.
  */
 export interface TrialEndedEventData {
-  customerId: CustomerId;
-  endedAt: Date;
-  outcome: TrialEndOutcome | (string & {});
-  subscriptionId: SubscriptionId;
+  customer: CustomerRef;
   /** The trial's end, exclusive. */
-  trialEnd: string;
-  /** The trial offer it was redeemed from. */
-  trialOfferId?: string | null | undefined;
+  endDate: string;
+  /** When it ended. */
+  endedAt: Date;
+  /** Where it stands once ended. */
+  status: TrialStatus;
+  /** The subscription, as `GET /subscriptions/{id}` reads it. */
+  subscription: Subscription;
 }
 
 /** Converts `TrialEndedEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -25,50 +26,40 @@ export const TrialEndedEventDataSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "customer_id",
+        "customer",
+        "end_date",
         "ended_at",
-        "outcome",
-        "subscription_id",
-        "trial_end",
-        "trial_offer_id",
+        "status",
+        "subscription",
       ]),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
+      endDate: decodeString(json["end_date"], path, "end_date"),
       endedAt: decodeDateTime(json["ended_at"], path, "ended_at"),
-      outcome: TrialEndOutcomeSerializer.parse(
-        json["outcome"],
-        decodePath(path, "outcome")
+      status: TrialStatusSerializer.parse(json["status"], decodePath(path, "status")),
+      subscription: SubscriptionSerializer.parse(
+        json["subscription"],
+        decodePath(path, "subscription")
       ),
-      subscriptionId: SubscriptionIdSerializer.parse(
-        json["subscription_id"],
-        decodePath(path, "subscription_id")
-      ),
-      trialEnd: decodeString(json["trial_end"], path, "trial_end"),
-      trialOfferId:
-        json["trial_offer_id"] != null
-          ? decodeString(json["trial_offer_id"], path, "trial_offer_id")
-          : json["trial_offer_id"],
     };
   },
 
   serialize(value: TrialEndedEventData): any {
     return {
       ...extraProperties(value, [
-        "customerId",
+        "customer",
+        "endDate",
         "endedAt",
-        "outcome",
-        "subscriptionId",
-        "trialEnd",
-        "trialOfferId",
+        "status",
+        "subscription",
       ]),
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
+      end_date: value.endDate,
       ended_at: value.endedAt,
-      outcome: TrialEndOutcomeSerializer.serialize(value.outcome),
-      subscription_id: SubscriptionIdSerializer.serialize(value.subscriptionId),
-      trial_end: value.trialEnd,
-      trial_offer_id: value.trialOfferId,
+      status: TrialStatusSerializer.serialize(value.status),
+      subscription: SubscriptionSerializer.serialize(value.subscription),
     };
   },
 };

@@ -1,12 +1,12 @@
 // this file is @generated
 import { decodeString } from "../decode.js";
 /**
- * How a top-up is paid: CHARGE a saved payment method now, or SEND_INVOICE and grant the credit
- * once the invoice is paid.
+ * How a top-up is paid: `charge` a saved payment method now, or `send_invoice` and grant the
+ * credit once it is paid.
  */
 export const TopUpCollection = {
-  Charge: "CHARGE",
-  SendInvoice: "SEND_INVOICE",
+  Charge: "charge",
+  SendInvoice: "send_invoice",
 } as const;
 export type TopUpCollection = (typeof TopUpCollection)[keyof typeof TopUpCollection];
 

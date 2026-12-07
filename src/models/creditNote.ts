@@ -4,47 +4,82 @@ import {
   decodeDateTime,
   decodeInteger,
   decodeList,
+  decodeMap,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
 import { type CreditNoteId, CreditNoteIdSerializer } from "./creditNoteId.js";
+import { type CreditNoteOrigin, CreditNoteOriginSerializer } from "./creditNoteOrigin.js";
 import { type CreditNoteStatus, CreditNoteStatusSerializer } from "./creditNoteStatus.js";
-import { type CreditType, CreditTypeSerializer } from "./creditType.js";
-import { type Currency, CurrencySerializer } from "./currency.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-import { type InvoiceId, InvoiceIdSerializer } from "./invoiceId.js";
-import { type InvoiceLineItem, InvoiceLineItemSerializer } from "./invoiceLineItem.js";
-import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-import { type TaxBreakdownItem, TaxBreakdownItemSerializer } from "./taxBreakdownItem.js";
-
+import { type CreditNoteType, CreditNoteTypeSerializer } from "./creditNoteType.js";
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type DocumentCustomer, DocumentCustomerSerializer } from "./documentCustomer.js";
+import { type DocumentFiles, DocumentFilesSerializer } from "./documentFiles.js";
+import { type DocumentLine, DocumentLineSerializer } from "./documentLine.js";
+import { type DocumentTax, DocumentTaxSerializer } from "./documentTax.js";
+import { type EInvoicingStatus, EInvoicingStatusSerializer } from "./eInvoicingStatus.js";
+import { type InvoiceRef, InvoiceRefSerializer } from "./invoiceRef.js";
+import { type SubscriptionRef, SubscriptionRefSerializer } from "./subscriptionRef.js";
+/**
+ * A credit note, its amounts in minor units of its currency and negative, as it gives back.
+ * Lists carry what the note itself holds; `lines` are read on a single one.
+ */
 export interface CreditNote {
+  /** When it was created. */
   createdAt: Date;
-  creditNoteNumber: string;
-  creditType: CreditType | (string & {});
-  creditedAmountCents: number;
-  currency: Currency | (string & {});
-  /** User-defined custom property values, keyed by definition `key`. */
-  customProperties: unknown;
-  customerId: CustomerId;
-  finalizedAt?: Date | null | undefined;
+  /** Of the total, what went to the customer's credit balance (positive). */
+  credited: number;
+  /** ISO 4217, its invoice's. */
+  currency: string;
+  /** Values of the tenant's credit note properties, by key. */
+  customProperties: { [key: string]: unknown };
+  /** The customer credited. */
+  customer: CustomerRef;
+  /** The customer as the note prints it. */
+  customerDetails: DocumentCustomer;
+  /** Of the total, the invoice's debt it cancelled (positive). */
+  debtCancelled: number;
+  /** Whether the structured e-invoice was produced; none when e-invoicing was off. */
+  einvoicingStatus?: EInvoicingStatus | undefined;
+  /** Which of its files (PDF, e-invoice XML) are ready to download. */
+  files: DocumentFiles;
+  /** When it was issued. */
+  finalizedAt?: Date | undefined;
+  /** The credit note's id. */
   id: CreditNoteId;
-  invoiceId: InvoiceId;
-  invoiceNumber: string;
-  lineItems: InvoiceLineItem[];
-  memo?: string | null | undefined;
-  planVersionId?: PlanVersionId | null | undefined;
-  reason?: string | null | undefined;
-  refundedAmountCents: number;
-  status: CreditNoteStatus | (string & {});
-  subscriptionId?: SubscriptionId | null | undefined;
+  /** The invoice it credits: `GET /api/v2/invoices/{id}`. */
+  invoice: InvoiceRef;
+  /** Its lines, as issued; read on a single note, absent from lists. */
+  lines?: DocumentLine[] | undefined;
+  /** A note printed on it. */
+  memo?: string | undefined;
+  /** Its number as printed. */
+  number: string;
+  /** Who issued it, and why. */
+  origin: CreditNoteOrigin;
+  /** Why it was issued. */
+  reason?: string | undefined;
+  /** Of the total, what was refunded in money (positive). */
+  refunded: number;
+  /** Where it is. */
+  status: CreditNoteStatus;
+  /** The subscription its invoice bills; absent for a one-off invoice's. */
+  subscription?: SubscriptionRef | undefined;
+  /** Before tax. */
   subtotal: number;
-  taxAmount: number;
-  taxBreakdown: TaxBreakdownItem[];
+  /** The tax given back. */
+  tax: number;
+  /** Its tax, one entry per rate. */
+  taxes: DocumentTax[];
+  /** `subtotal + tax`. */
   total: number;
-  updatedAt?: Date | null | undefined;
-  voidedAt?: Date | null | undefined;
+  /** How the credited amount goes back to the customer. */
+  type: CreditNoteType;
+  /** When it last changed. */
+  updatedAt?: Date | undefined;
+  /** When it was voided. */
+  voidedAt?: Date | undefined;
 }
 
 /** Converts `CreditNote` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -54,115 +89,106 @@ export const CreditNoteSerializer = {
     return {
       ...extraProperties(json, [
         "created_at",
-        "credit_note_number",
-        "credit_type",
-        "credited_amount_cents",
+        "credited",
         "currency",
         "custom_properties",
-        "customer_id",
+        "customer",
+        "customer_details",
+        "debt_cancelled",
+        "einvoicing_status",
+        "files",
         "finalized_at",
         "id",
-        "invoice_id",
-        "invoice_number",
-        "line_items",
+        "invoice",
+        "lines",
         "memo",
-        "plan_version_id",
+        "number",
+        "origin",
         "reason",
-        "refunded_amount_cents",
+        "refunded",
         "status",
-        "subscription_id",
+        "subscription",
         "subtotal",
-        "tax_amount",
-        "tax_breakdown",
+        "tax",
+        "taxes",
         "total",
+        "type",
         "updated_at",
         "voided_at",
       ]),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
-      creditNoteNumber: decodeString(
-        json["credit_note_number"],
+      credited: decodeInteger(json["credited"], path, "credited"),
+      currency: decodeString(json["currency"], path, "currency"),
+      customProperties: decodeMap(
+        json["custom_properties"],
         path,
-        "credit_note_number"
+        "custom_properties",
+        (entry: any) => entry
       ),
-      creditType: CreditTypeSerializer.parse(
-        json["credit_type"],
-        decodePath(path, "credit_type")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
-      creditedAmountCents: decodeInteger(
-        json["credited_amount_cents"],
-        path,
-        "credited_amount_cents"
+      customerDetails: DocumentCustomerSerializer.parse(
+        json["customer_details"],
+        decodePath(path, "customer_details")
       ),
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
-      customProperties: json["custom_properties"],
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
-      ),
+      debtCancelled: decodeInteger(json["debt_cancelled"], path, "debt_cancelled"),
+      einvoicingStatus:
+        json["einvoicing_status"] != null
+          ? EInvoicingStatusSerializer.parse(
+              json["einvoicing_status"],
+              decodePath(path, "einvoicing_status")
+            )
+          : undefined,
+      files: DocumentFilesSerializer.parse(json["files"], decodePath(path, "files")),
       finalizedAt:
         json["finalized_at"] != null
           ? decodeDateTime(json["finalized_at"], path, "finalized_at")
-          : json["finalized_at"],
+          : undefined,
       id: CreditNoteIdSerializer.parse(json["id"], decodePath(path, "id")),
-      invoiceId: InvoiceIdSerializer.parse(
-        json["invoice_id"],
-        decodePath(path, "invoice_id")
-      ),
-      invoiceNumber: decodeString(json["invoice_number"], path, "invoice_number"),
-      lineItems: decodeList(
-        json["line_items"],
-        path,
-        "line_items",
-        (item: any, p: string, i: number) =>
-          InvoiceLineItemSerializer.parse(item, decodePath(p, i))
-      ),
-      memo:
-        json["memo"] != null ? decodeString(json["memo"], path, "memo") : json["memo"],
-      planVersionId:
-        json["plan_version_id"] != null
-          ? PlanVersionIdSerializer.parse(
-              json["plan_version_id"],
-              decodePath(path, "plan_version_id")
+      invoice: InvoiceRefSerializer.parse(json["invoice"], decodePath(path, "invoice")),
+      lines:
+        json["lines"] != null
+          ? decodeList(json["lines"], path, "lines", (item: any, p: string, i: number) =>
+              DocumentLineSerializer.parse(item, decodePath(p, i))
             )
-          : json["plan_version_id"],
-      reason:
-        json["reason"] != null
-          ? decodeString(json["reason"], path, "reason")
-          : json["reason"],
-      refundedAmountCents: decodeInteger(
-        json["refunded_amount_cents"],
-        path,
-        "refunded_amount_cents"
+          : undefined,
+      memo: json["memo"] != null ? decodeString(json["memo"], path, "memo") : undefined,
+      number: decodeString(json["number"], path, "number"),
+      origin: CreditNoteOriginSerializer.parse(
+        json["origin"],
+        decodePath(path, "origin")
       ),
+      reason:
+        json["reason"] != null ? decodeString(json["reason"], path, "reason") : undefined,
+      refunded: decodeInteger(json["refunded"], path, "refunded"),
       status: CreditNoteStatusSerializer.parse(
         json["status"],
         decodePath(path, "status")
       ),
-      subscriptionId:
-        json["subscription_id"] != null
-          ? SubscriptionIdSerializer.parse(
-              json["subscription_id"],
-              decodePath(path, "subscription_id")
+      subscription:
+        json["subscription"] != null
+          ? SubscriptionRefSerializer.parse(
+              json["subscription"],
+              decodePath(path, "subscription")
             )
-          : json["subscription_id"],
+          : undefined,
       subtotal: decodeInteger(json["subtotal"], path, "subtotal"),
-      taxAmount: decodeInteger(json["tax_amount"], path, "tax_amount"),
-      taxBreakdown: decodeList(
-        json["tax_breakdown"],
-        path,
-        "tax_breakdown",
-        (item: any, p: string, i: number) =>
-          TaxBreakdownItemSerializer.parse(item, decodePath(p, i))
+      tax: decodeInteger(json["tax"], path, "tax"),
+      taxes: decodeList(json["taxes"], path, "taxes", (item: any, p: string, i: number) =>
+        DocumentTaxSerializer.parse(item, decodePath(p, i))
       ),
       total: decodeInteger(json["total"], path, "total"),
+      type: CreditNoteTypeSerializer.parse(json["type"], decodePath(path, "type")),
       updatedAt:
         json["updated_at"] != null
           ? decodeDateTime(json["updated_at"], path, "updated_at")
-          : json["updated_at"],
+          : undefined,
       voidedAt:
         json["voided_at"] != null
           ? decodeDateTime(json["voided_at"], path, "voided_at")
-          : json["voided_at"],
+          : undefined,
     };
   },
 
@@ -170,62 +196,67 @@ export const CreditNoteSerializer = {
     return {
       ...extraProperties(value, [
         "createdAt",
-        "creditNoteNumber",
-        "creditType",
-        "creditedAmountCents",
+        "credited",
         "currency",
         "customProperties",
-        "customerId",
+        "customer",
+        "customerDetails",
+        "debtCancelled",
+        "einvoicingStatus",
+        "files",
         "finalizedAt",
         "id",
-        "invoiceId",
-        "invoiceNumber",
-        "lineItems",
+        "invoice",
+        "lines",
         "memo",
-        "planVersionId",
+        "number",
+        "origin",
         "reason",
-        "refundedAmountCents",
+        "refunded",
         "status",
-        "subscriptionId",
+        "subscription",
         "subtotal",
-        "taxAmount",
-        "taxBreakdown",
+        "tax",
+        "taxes",
         "total",
+        "type",
         "updatedAt",
         "voidedAt",
       ]),
       created_at: value.createdAt,
-      credit_note_number: value.creditNoteNumber,
-      credit_type: CreditTypeSerializer.serialize(value.creditType),
-      credited_amount_cents: value.creditedAmountCents,
-      currency: CurrencySerializer.serialize(value.currency),
+      credited: value.credited,
+      currency: value.currency,
       custom_properties: value.customProperties,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
+      customer_details: DocumentCustomerSerializer.serialize(value.customerDetails),
+      debt_cancelled: value.debtCancelled,
+      einvoicing_status:
+        value.einvoicingStatus != null
+          ? EInvoicingStatusSerializer.serialize(value.einvoicingStatus)
+          : undefined,
+      files: DocumentFilesSerializer.serialize(value.files),
       finalized_at: value.finalizedAt,
       id: CreditNoteIdSerializer.serialize(value.id),
-      invoice_id: InvoiceIdSerializer.serialize(value.invoiceId),
-      invoice_number: value.invoiceNumber,
-      line_items: value.lineItems.map((item: any) =>
-        InvoiceLineItemSerializer.serialize(item)
-      ),
+      invoice: InvoiceRefSerializer.serialize(value.invoice),
+      lines:
+        value.lines != null
+          ? value.lines.map((item: any) => DocumentLineSerializer.serialize(item))
+          : undefined,
       memo: value.memo,
-      plan_version_id:
-        value.planVersionId != null
-          ? PlanVersionIdSerializer.serialize(value.planVersionId)
-          : value.planVersionId,
+      number: value.number,
+      origin: CreditNoteOriginSerializer.serialize(value.origin),
       reason: value.reason,
-      refunded_amount_cents: value.refundedAmountCents,
+      refunded: value.refunded,
       status: CreditNoteStatusSerializer.serialize(value.status),
-      subscription_id:
-        value.subscriptionId != null
-          ? SubscriptionIdSerializer.serialize(value.subscriptionId)
-          : value.subscriptionId,
+      subscription:
+        value.subscription != null
+          ? SubscriptionRefSerializer.serialize(value.subscription)
+          : undefined,
       subtotal: value.subtotal,
-      tax_amount: value.taxAmount,
-      tax_breakdown: value.taxBreakdown.map((item: any) =>
-        TaxBreakdownItemSerializer.serialize(item)
-      ),
+      tax: value.tax,
+      taxes: value.taxes.map((item: any) => DocumentTaxSerializer.serialize(item)),
       total: value.total,
+      type: CreditNoteTypeSerializer.serialize(value.type),
       updated_at: value.updatedAt,
       voided_at: value.voidedAt,
     };

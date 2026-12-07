@@ -1,18 +1,9 @@
 // this file is @generated
 
-import type { Currency } from "../models/currency.js";
-import {
-  type PatchWalletRequest,
-  PatchWalletRequestSerializer,
-} from "../models/patchWalletRequest.js";
-import type { ProductId } from "../models/productId.js";
-import type { SubscriptionId } from "../models/subscriptionId.js";
+import { type UpdateWallet, UpdateWalletSerializer } from "../models/updateWallet.js";
 import { type Wallet, WalletSerializer } from "../models/wallet.js";
 import { type WalletCheck, WalletCheckSerializer } from "../models/walletCheck.js";
-import {
-  type WalletListResponse,
-  WalletListResponseSerializer,
-} from "../models/walletListResponse.js";
+import { type WalletList, WalletListSerializer } from "../models/walletList.js";
 import type { APIPromise } from "../apiPromise.js";
 import {
   MeteroidRequest,
@@ -20,40 +11,23 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The query and header parameters of `list`. */
-export interface CreditsWalletsListOptions {
-  /**
-   * Only the credit this subscription (`sub_…`) can use: the credit that belongs to it and
-   * the customer's credit that belongs to no subscription. Every wallet is still listed.
-   */
-  subscriptionId?: SubscriptionId | undefined;
-}
-
 /** The query and header parameters of `check`. */
 export interface CreditsWalletsCheckOptions {
-  /** Defaults to the customer's currency. */
-  currency?: Currency | undefined;
+  /** An ISO 4217 currency; the customer's own when neither it nor `credit_unit` is sent. */
+  currency?: string | undefined;
   /** Checks the wallet of this credit unit (its code) instead of a currency. */
   creditUnit?: string | undefined;
   /**
-   * Checks only the credit that can pay for this product: credit not restricted to products,
-   * and credit restricted to it. Absent checks all credit.
+   * Checks only the credit that can pay for this product (code or id): credit not restricted
+   * to products, and credit restricted to it.
    */
-  productId?: ProductId | undefined;
+  product?: string | undefined;
   /**
-   * Checks only the credit this subscription (`sub_…`) can spend, net of its own usage no
-   * credit pays: the credit that belongs to it and the customer's credit that belongs to no
-   * subscription, once every subscription's unbilled usage is paid. `has_access` is then the
-   * decision the access gate makes for that subscription's usage. Absent checks the
-   * customer's credit as a whole.
+   * Checks only the credit this subscription (id or external id) can spend, net of its own
+   * usage no credit pays: `allowed` is then the decision the access gate makes for that
+   * subscription's usage.
    */
-  subscriptionId?: SubscriptionId | undefined;
-}
-
-/** The query and header parameters of `update`. */
-export interface CreditsWalletsUpdateOptions {
-  /** Required; reuse it only to retry the same request */
-  idempotencyKey: string;
+  subscription?: string | undefined;
 }
 
 /** The credits wallets operations, reached through the client's `credits.wallets`. */
@@ -62,85 +36,97 @@ export class CreditsWallets {
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**
-   * List wallets
+   * List a customer's wallets
    *
-   * A customer's credit per currency and credit unit: the credit on account, the usage not
-   * invoiced yet and the balance left after it, with the wallet's alerts and automatic top-up. The
-   * customer's own currency comes first, even when empty. With `subscription_id`, each wallet
-   * counts only the credit that subscription can use.
+   * The customer's credit per currency and credit unit: on account, upcoming, its balance after the
+   * usage not invoiced yet, with each wallet's alerts and automatic top-up. Credit pays usage from
+   * when it takes effect: usage of a period that ended before it, back-billed later, stays due
+   * (back-billed fixed fees are paid).
    */
   public list(
-    idOrAlias: string,
-    options?: CreditsWalletsListOptions,
+    idOrExternalId: string,
     requestOptions?: RequestOptions
-  ): APIPromise<WalletListResponse> {
-    const request = new MeteroidRequest("GET", "/api/v1/customers/{id_or_alias}/wallets");
-
-    request.setPathParam("id_or_alias", idOrAlias);
-    request.setQueryParam("subscription_id", options?.subscriptionId);
-    return request.send(
-      this.requestCtx,
-      WalletListResponseSerializer.parse,
-      requestOptions
+  ): APIPromise<WalletList> {
+    const request = new MeteroidRequest(
+      "GET",
+      "/api/v2/customers/{id_or_external_id}/wallets"
     );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    return request.send(this.requestCtx, WalletListSerializer.parse, requestOptions);
   }
 
   /**
-   * Check wallet access
+   * Check a customer's wallet
    *
    * Plan feature.
    *
-   * Whether the customer's prepaid credit in a currency or credit unit still covers them, net of
-   * usage not invoiced yet. Denies only when the wallet blocks usage once its credit is used up;
-   * otherwise access stays allowed and `exhausted` signals the empty balance on its own. With
-   * `subscription_id`, only the credit that subscription can use counts: pass it when the
-   * customer has several subscriptions, since one subscription's credit cannot pay another's
-   * usage. The balance follows usage within a few seconds near zero or a threshold, within a
-   * minute otherwise, and the answer is cached for one second: use it to gate consumption, not
-   * to bill.
+   * Whether the customer's prepaid credit still covers them, net of uninvoiced usage. Refuses
+   * only when usage stops at zero credit; otherwise `exhausted` flags an empty balance. Pass
+   * `subscription` if the customer has several: credit is per subscription. Lags usage by up to
+   * a minute (seconds near zero) and is cached a second: gate access with it, never bill from it.
    */
   public check(
-    idOrAlias: string,
+    idOrExternalId: string,
     options?: CreditsWalletsCheckOptions,
     requestOptions?: RequestOptions
   ): APIPromise<WalletCheck> {
     const request = new MeteroidRequest(
       "GET",
-      "/api/v1/customers/{id_or_alias}/wallets/check"
+      "/api/v2/customers/{id_or_external_id}/wallets/check"
     );
 
-    request.setPathParam("id_or_alias", idOrAlias);
+    request.setPathParam("id_or_external_id", idOrExternalId);
     request.setQueryParam("currency", options?.currency);
     request.setQueryParam("credit_unit", options?.creditUnit);
-    request.setQueryParam("product_id", options?.productId);
-    request.setQueryParam("subscription_id", options?.subscriptionId);
+    request.setQueryParam("product", options?.product);
+    request.setQueryParam("subscription", options?.subscription);
     return request.send(this.requestCtx, WalletCheckSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Get a customer's wallet
+   *
+   * The customer's credit in one currency or credit unit, as its wallets list it. The customer's
+   * own currency always has one, even empty; another currency or credit unit has one once credit
+   * was granted, bought or configured in it.
+   */
+  public retrieve(
+    idOrExternalId: string,
+    wallet: string,
+    requestOptions?: RequestOptions
+  ): APIPromise<Wallet> {
+    const request = new MeteroidRequest(
+      "GET",
+      "/api/v2/customers/{id_or_external_id}/wallets/{wallet}"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setPathParam("wallet", wallet);
+    return request.send(this.requestCtx, WalletSerializer.parse, requestOptions);
   }
 
   /**
    * Configure a wallet
    *
-   * Settings of a customer's wallet in one currency or credit unit: whether usage is refused
-   * once its credit is used up, the balances that fire `wallet.balance_low`, and its automatic
-   * top-up. Opens the wallet if it does not exist yet. Partial update: omit a field to leave it
-   * unchanged.
+   * A merge patch of the settings of the customer's wallet in a currency or a credit unit: whether
+   * usage stops once its credit is used up, the balances alerting, its automatic top-up and agreed
+   * price per credit. Opens the wallet when it does not exist yet.
    */
   public update(
-    idOrAlias: string,
-    currency: string,
-    patchWalletRequest: PatchWalletRequest,
-    options: CreditsWalletsUpdateOptions,
+    idOrExternalId: string,
+    wallet: string,
+    updateWallet: UpdateWallet,
     requestOptions?: RequestOptions
   ): APIPromise<Wallet> {
     const request = new MeteroidRequest(
       "PATCH",
-      "/api/v1/customers/{id_or_alias}/wallets/{currency}"
+      "/api/v2/customers/{id_or_external_id}/wallets/{wallet}"
     );
 
-    request.setPathParam("id_or_alias", idOrAlias);
-    request.setPathParam("currency", currency);
-    request.setHeaderParam("Idempotency-Key", options.idempotencyKey);
-    request.setBody(PatchWalletRequestSerializer.serialize(patchWalletRequest));
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setPathParam("wallet", wallet);
+    request.setBody(UpdateWalletSerializer.serialize(updateWallet));
     return request.send(this.requestCtx, WalletSerializer.parse, requestOptions);
   }
 }

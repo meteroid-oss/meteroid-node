@@ -3,9 +3,13 @@ import { extraProperties } from "../json.js";
 import { decodeObject, decodeString } from "../decode.js";
 /** The public endpoints your installations talk to. */
 export interface LicensingEndpoints {
+  /** Where an installation activates a license with its activation code. */
   activateUrl: string;
+  /** Where an installation reports usage events with its license credentials. */
   eventsUrl: string;
+  /** The JWKS of the signing keys, to verify licenses with. */
   jwksUrl: string;
+  /** Where an installation refreshes its license. */
   refreshUrl: string;
 }
 

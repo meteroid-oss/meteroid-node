@@ -5,15 +5,17 @@ export const OnboardingMode = {
   Express: "express",
   Full: "full",
 } as const;
-export type OnboardingMode = (typeof OnboardingMode)[keyof typeof OnboardingMode];
+export type OnboardingMode =
+  | (typeof OnboardingMode)[keyof typeof OnboardingMode]
+  | (string & {});
 
 /** Converts `OnboardingMode` values from (`parse`) and to (`serialize`) their JSON form. */
 export const OnboardingModeSerializer = {
   parse(json: any, path = "$"): OnboardingMode {
-    return decodeString(json, path) as OnboardingMode;
+    return decodeString(json, path);
   },
 
-  serialize(value: OnboardingMode | (string & {})): any {
+  serialize(value: OnboardingMode): any {
     return value;
   },
 };

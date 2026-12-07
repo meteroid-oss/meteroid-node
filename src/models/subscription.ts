@@ -1,97 +1,86 @@
 // this file is @generated
-import { extraProperties } from "../json.js";
+import { extraProperties, pickProperties } from "../json.js";
 import {
-  decodeBoolean,
-  decodeDateTime,
-  decodeInteger,
+  decodeList,
+  decodeMap,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
+import { type AppliedCoupon, AppliedCouponSerializer } from "./appliedCoupon.js";
+import { type Cancellation, CancellationSerializer } from "./cancellation.js";
+import { type ContractCharge, ContractChargeSerializer } from "./contractCharge.js";
+import { type Entitlement, EntitlementSerializer } from "./entitlement.js";
+import { type Minimum, MinimumSerializer } from "./minimum.js";
+import { type QuantityState, QuantityStateSerializer } from "./quantityState.js";
+import { type ScheduledChange, ScheduledChangeSerializer } from "./scheduledChange.js";
+import { type SubscribedAddOn, SubscribedAddOnSerializer } from "./subscribedAddOn.js";
 import {
-  type BillingPeriodEnum,
-  BillingPeriodEnumSerializer,
-} from "./billingPeriodEnum.js";
-import { type Currency, CurrencySerializer } from "./currency.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
+  type SubscriptionCharge,
+  SubscriptionChargeSerializer,
+} from "./subscriptionCharge.js";
 import {
-  type PaymentMethodsConfig,
-  PaymentMethodsConfigSerializer,
-} from "./paymentMethodsConfig.js";
-import { type PlanId, PlanIdSerializer } from "./planId.js";
-import { type PlanOptionId, PlanOptionIdSerializer } from "./planOptionId.js";
-import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
-import { type ResourceId, ResourceIdSerializer } from "./resourceId.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
+  type SubscriptionCheckout,
+  SubscriptionCheckoutSerializer,
+} from "./subscriptionCheckout.js";
 import {
-  type SubscriptionStatusEnum,
-  SubscriptionStatusEnumSerializer,
-} from "./subscriptionStatusEnum.js";
-import { type UsageFilter, UsageFilterSerializer } from "./usageFilter.js";
-
-export interface Subscription {
-  /** When the subscription was activated (first payment or activation condition met) */
-  activatedAt?: Date | null | undefined;
-  /** If false, invoices will stay in Draft until manually reviewed and finalized. Default to true. */
-  autoAdvanceInvoices: boolean;
-  billingDayAnchor: number;
-  /** When billing started (after any trial period) */
-  billingStartDate?: string | null | undefined;
-  /** Automatically try to charge the customer's configured payment method on finalize. */
-  chargeAutomatically: boolean;
-  /** When the subscription was created */
-  createdAt: Date;
-  currency: Currency | (string & {});
-  /** Current billing period end date */
-  currentPeriodEnd?: string | null | undefined;
-  /** Current billing period start date */
-  currentPeriodStart: string;
-  /** User-defined custom property values, keyed by definition `key`. */
-  customProperties: unknown;
-  customerAlias?: string | null | undefined;
-  customerId: CustomerId;
-  customerName: string;
-  /** When the subscription ends (if set) */
-  endDate?: string | null | undefined;
-  id: SubscriptionId;
-  /** Default memo for invoices */
-  invoiceMemo?: string | null | undefined;
-  /** Monthly recurring revenue in cents */
-  mrrCents: number;
-  /** Payment terms in days (0 = due on issue) */
-  netTerms: number;
-  /** Payment methods configuration (Online, BankTransfer, or External) */
-  paymentMethodsConfig?: PaymentMethodsConfig | null | undefined;
-  /** Billing period (monthly, annual, etc.) */
-  period: BillingPeriodEnum | (string & {});
-  planDescription?: string | null | undefined;
-  planId: PlanId;
-  planName: string;
-  /** The plan option it bought; absent for a subscription made before plan options. */
-  planOptionId?: PlanOptionId | null | undefined;
-  planVersion: number;
-  planVersionId: PlanVersionId;
-  purchaseOrder?: string | null | undefined;
-  /** The stored resource it is for, fixed once active; absent for the whole customer. */
-  resourceId?: ResourceId | null | undefined;
-  /** When the subscription contract starts (benefits apply from this date) */
-  startDate: string;
-  status: SubscriptionStatusEnum | (string & {});
-  /** The subscription's prices are quoted tax-included (snapshotted from its plan version). */
-  taxInclusive: boolean;
-  /** Trial duration in days */
-  trialDuration?: number | null | undefined;
+  type SubscriptionPortal,
+  SubscriptionPortalSerializer,
+} from "./subscriptionPortal.js";
+import {
+  type SubscriptionSummary,
+  SubscriptionSummarySerializer,
+} from "./subscriptionSummary.js";
+/** A subscription read whole. */
+export interface Subscription extends SubscriptionSummary {
+  /** The add-ons it holds. */
+  addOns: SubscribedAddOn[];
+  /** The cancellation waiting for its date; absent when none is scheduled. */
+  cancellation?: Cancellation | undefined;
+  /** The charges it bills: its plan's, its add-ons' and those added to it. */
+  charges: SubscriptionCharge[];
   /**
-   * Deprecated, use `resource_id`: the resource as a filter, when its type has a single key
-   * (the key as `property`, its key value as `value`).
+   * Answered by `POST /subscriptions` with `activation: on_checkout`: the checkout session
+   * the customer pays on, which activates it. Absent otherwise.
    */
-  usageFilter?: UsageFilter | null | undefined;
+  checkoutSession?: SubscriptionCheckout | undefined;
   /**
-   * Deprecated: with `usage_filter`, the start date.
-   *
-   * @deprecated
+   * What its contract bills once, apart from its charges: an early-termination fee, a
+   * milestone of its payment schedule billed or billed by its ending. Absent when none.
    */
-  usageFilterEffectiveFrom?: Date | null | undefined;
+  contractCharges?: ContractCharge[] | undefined;
+  /** The codes redeemed on it, oldest first: a code's own discount, or the offer it gives. */
+  coupons: AppliedCoupon[];
+  /** Its own entitlement rows, the subscription tier (`set` only). */
+  entitlementOverrides: Entitlement[];
+  /**
+   * The level of each usage-levels charge, by product code, as the usage it includes:
+   * `{"api": "10000"}`, its free level too (whose charge reads as an allowance, a `usage`
+   * charge with `included` and its overage price).
+   */
+  levels: { [key: string]: string };
+  /**
+   * With `metric_not_attributed`: the codes of the metrics it prices that are not attributed
+   * to its resource's type, so it bills none of their usage.
+   */
+  metricsNotAttributed: string[];
+  /** The floor on what it is billed each period; absent when it has none. */
+  minimum?: Minimum | undefined;
+  /**
+   * How the customer portal treats it: its own portal policy and the actions it sets over the
+   * policy it follows.
+   */
+  portal?: SubscriptionPortal | undefined;
+  /** The managed quantities it holds (seats), by code. */
+  quantities: { [key: string]: QuantityState };
+  /** The changes waiting for their date, soonest first. */
+  schedule: ScheduledChange[];
+  /**
+   * Read whole, what it is sold with as it stands: `plan_sold_for_mismatch` (the plan is sold
+   * for another resource type than the subscription's resource, or for the customer),
+   * `metric_not_attributed` (its resource never bills some metrics it prices).
+   */
+  warnings: string[];
 }
 
 /** Converts `Subscription` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -100,248 +89,266 @@ export const SubscriptionSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "activated_at",
-        "auto_advance_invoices",
+        "add_ons",
+        "cancellation",
+        "charges",
+        "checkout_session",
+        "contract_charges",
+        "coupons",
+        "entitlement_overrides",
+        "levels",
+        "metrics_not_attributed",
+        "minimum",
+        "portal",
+        "quantities",
+        "schedule",
+        "warnings",
+        "activation",
         "billing_day_anchor",
-        "billing_start_date",
-        "charge_automatically",
+        "cadence",
         "created_at",
         "currency",
-        "current_period_end",
-        "current_period_start",
+        "currency_provisional",
+        "current_period",
         "custom_properties",
-        "customer_alias",
-        "customer_id",
-        "customer_name",
-        "end_date",
+        "customer",
+        "dates",
+        "external_id",
+        "grants",
         "id",
-        "invoice_memo",
-        "mrr_cents",
-        "net_terms",
-        "payment_methods_config",
-        "period",
-        "plan_description",
-        "plan_id",
-        "plan_name",
-        "plan_option_id",
-        "plan_version",
-        "plan_version_id",
-        "purchase_order",
-        "resource_id",
-        "start_date",
+        "invoicing",
+        "mrr",
+        "payment_methods",
+        "plan",
+        "resource",
         "status",
         "tax_inclusive",
-        "trial_duration",
-        "usage_filter",
-        "usage_filter_effective_from",
+        "trial",
+        "updated_at",
       ]),
-      activatedAt:
-        json["activated_at"] != null
-          ? decodeDateTime(json["activated_at"], path, "activated_at")
-          : json["activated_at"],
-      autoAdvanceInvoices: decodeBoolean(
-        json["auto_advance_invoices"],
+      ...pickProperties(SubscriptionSummarySerializer.parse(json, path), [
+        "activation",
+        "billingDayAnchor",
+        "cadence",
+        "createdAt",
+        "currency",
+        "currencyProvisional",
+        "currentPeriod",
+        "customProperties",
+        "customer",
+        "dates",
+        "externalId",
+        "grants",
+        "id",
+        "invoicing",
+        "mrr",
+        "paymentMethods",
+        "plan",
+        "resource",
+        "status",
+        "taxInclusive",
+        "trial",
+        "updatedAt",
+      ]),
+      addOns: decodeList(
+        json["add_ons"],
         path,
-        "auto_advance_invoices"
+        "add_ons",
+        (item: any, p: string, i: number) =>
+          SubscribedAddOnSerializer.parse(item, decodePath(p, i))
       ),
-      billingDayAnchor: decodeInteger(
-        json["billing_day_anchor"],
+      cancellation:
+        json["cancellation"] != null
+          ? CancellationSerializer.parse(
+              json["cancellation"],
+              decodePath(path, "cancellation")
+            )
+          : undefined,
+      charges: decodeList(
+        json["charges"],
         path,
-        "billing_day_anchor"
+        "charges",
+        (item: any, p: string, i: number) =>
+          SubscriptionChargeSerializer.parse(item, decodePath(p, i))
       ),
-      billingStartDate:
-        json["billing_start_date"] != null
-          ? decodeString(json["billing_start_date"], path, "billing_start_date")
-          : json["billing_start_date"],
-      chargeAutomatically: decodeBoolean(
-        json["charge_automatically"],
-        path,
-        "charge_automatically"
-      ),
-      createdAt: decodeDateTime(json["created_at"], path, "created_at"),
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
-      currentPeriodEnd:
-        json["current_period_end"] != null
-          ? decodeString(json["current_period_end"], path, "current_period_end")
-          : json["current_period_end"],
-      currentPeriodStart: decodeString(
-        json["current_period_start"],
-        path,
-        "current_period_start"
-      ),
-      customProperties: json["custom_properties"],
-      customerAlias:
-        json["customer_alias"] != null
-          ? decodeString(json["customer_alias"], path, "customer_alias")
-          : json["customer_alias"],
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
-      ),
-      customerName: decodeString(json["customer_name"], path, "customer_name"),
-      endDate:
-        json["end_date"] != null
-          ? decodeString(json["end_date"], path, "end_date")
-          : json["end_date"],
-      id: SubscriptionIdSerializer.parse(json["id"], decodePath(path, "id")),
-      invoiceMemo:
-        json["invoice_memo"] != null
-          ? decodeString(json["invoice_memo"], path, "invoice_memo")
-          : json["invoice_memo"],
-      mrrCents: decodeInteger(json["mrr_cents"], path, "mrr_cents"),
-      netTerms: decodeInteger(json["net_terms"], path, "net_terms"),
-      paymentMethodsConfig:
-        json["payment_methods_config"] != null
-          ? PaymentMethodsConfigSerializer.parse(
-              json["payment_methods_config"],
-              decodePath(path, "payment_methods_config")
+      checkoutSession:
+        json["checkout_session"] != null
+          ? SubscriptionCheckoutSerializer.parse(
+              json["checkout_session"],
+              decodePath(path, "checkout_session")
             )
-          : json["payment_methods_config"],
-      period: BillingPeriodEnumSerializer.parse(
-        json["period"],
-        decodePath(path, "period")
-      ),
-      planDescription:
-        json["plan_description"] != null
-          ? decodeString(json["plan_description"], path, "plan_description")
-          : json["plan_description"],
-      planId: PlanIdSerializer.parse(json["plan_id"], decodePath(path, "plan_id")),
-      planName: decodeString(json["plan_name"], path, "plan_name"),
-      planOptionId:
-        json["plan_option_id"] != null
-          ? PlanOptionIdSerializer.parse(
-              json["plan_option_id"],
-              decodePath(path, "plan_option_id")
-            )
-          : json["plan_option_id"],
-      planVersion: decodeInteger(json["plan_version"], path, "plan_version"),
-      planVersionId: PlanVersionIdSerializer.parse(
-        json["plan_version_id"],
-        decodePath(path, "plan_version_id")
-      ),
-      purchaseOrder:
-        json["purchase_order"] != null
-          ? decodeString(json["purchase_order"], path, "purchase_order")
-          : json["purchase_order"],
-      resourceId:
-        json["resource_id"] != null
-          ? ResourceIdSerializer.parse(
-              json["resource_id"],
-              decodePath(path, "resource_id")
-            )
-          : json["resource_id"],
-      startDate: decodeString(json["start_date"], path, "start_date"),
-      status: SubscriptionStatusEnumSerializer.parse(
-        json["status"],
-        decodePath(path, "status")
-      ),
-      taxInclusive: decodeBoolean(json["tax_inclusive"], path, "tax_inclusive"),
-      trialDuration:
-        json["trial_duration"] != null
-          ? decodeInteger(json["trial_duration"], path, "trial_duration")
-          : json["trial_duration"],
-      usageFilter:
-        json["usage_filter"] != null
-          ? UsageFilterSerializer.parse(
-              json["usage_filter"],
-              decodePath(path, "usage_filter")
-            )
-          : json["usage_filter"],
-      usageFilterEffectiveFrom:
-        json["usage_filter_effective_from"] != null
-          ? decodeDateTime(
-              json["usage_filter_effective_from"],
+          : undefined,
+      contractCharges:
+        json["contract_charges"] != null
+          ? decodeList(
+              json["contract_charges"],
               path,
-              "usage_filter_effective_from"
+              "contract_charges",
+              (item: any, p: string, i: number) =>
+                ContractChargeSerializer.parse(item, decodePath(p, i))
             )
-          : json["usage_filter_effective_from"],
+          : undefined,
+      coupons: decodeList(
+        json["coupons"],
+        path,
+        "coupons",
+        (item: any, p: string, i: number) =>
+          AppliedCouponSerializer.parse(item, decodePath(p, i))
+      ),
+      entitlementOverrides: decodeList(
+        json["entitlement_overrides"],
+        path,
+        "entitlement_overrides",
+        (item: any, p: string, i: number) =>
+          EntitlementSerializer.parse(item, decodePath(p, i))
+      ),
+      levels: decodeMap(
+        json["levels"],
+        path,
+        "levels",
+        (entry: any, p: string, key: string) => decodeString(entry, p, key)
+      ),
+      metricsNotAttributed: decodeList(
+        json["metrics_not_attributed"],
+        path,
+        "metrics_not_attributed",
+        (item: any, p: string, i: number) => decodeString(item, p, i)
+      ),
+      minimum:
+        json["minimum"] != null
+          ? MinimumSerializer.parse(json["minimum"], decodePath(path, "minimum"))
+          : undefined,
+      portal:
+        json["portal"] != null
+          ? SubscriptionPortalSerializer.parse(json["portal"], decodePath(path, "portal"))
+          : undefined,
+      quantities: decodeMap(
+        json["quantities"],
+        path,
+        "quantities",
+        (entry: any, p: string, key: string) =>
+          QuantityStateSerializer.parse(entry, decodePath(p, key))
+      ),
+      schedule: decodeList(
+        json["schedule"],
+        path,
+        "schedule",
+        (item: any, p: string, i: number) =>
+          ScheduledChangeSerializer.parse(item, decodePath(p, i))
+      ),
+      warnings: decodeList(
+        json["warnings"],
+        path,
+        "warnings",
+        (item: any, p: string, i: number) => decodeString(item, p, i)
+      ),
     };
   },
 
   serialize(value: Subscription): any {
     return {
       ...extraProperties(value, [
-        "activatedAt",
-        "autoAdvanceInvoices",
+        "addOns",
+        "cancellation",
+        "charges",
+        "checkoutSession",
+        "contractCharges",
+        "coupons",
+        "entitlementOverrides",
+        "levels",
+        "metricsNotAttributed",
+        "minimum",
+        "portal",
+        "quantities",
+        "schedule",
+        "warnings",
+        "activation",
         "billingDayAnchor",
-        "billingStartDate",
-        "chargeAutomatically",
+        "cadence",
         "createdAt",
         "currency",
-        "currentPeriodEnd",
-        "currentPeriodStart",
+        "currencyProvisional",
+        "currentPeriod",
         "customProperties",
-        "customerAlias",
-        "customerId",
-        "customerName",
-        "endDate",
+        "customer",
+        "dates",
+        "externalId",
+        "grants",
         "id",
-        "invoiceMemo",
-        "mrrCents",
-        "netTerms",
-        "paymentMethodsConfig",
-        "period",
-        "planDescription",
-        "planId",
-        "planName",
-        "planOptionId",
-        "planVersion",
-        "planVersionId",
-        "purchaseOrder",
-        "resourceId",
-        "startDate",
+        "invoicing",
+        "mrr",
+        "paymentMethods",
+        "plan",
+        "resource",
         "status",
         "taxInclusive",
-        "trialDuration",
-        "usageFilter",
-        "usageFilterEffectiveFrom",
+        "trial",
+        "updatedAt",
       ]),
-      activated_at: value.activatedAt,
-      auto_advance_invoices: value.autoAdvanceInvoices,
-      billing_day_anchor: value.billingDayAnchor,
-      billing_start_date: value.billingStartDate,
-      charge_automatically: value.chargeAutomatically,
-      created_at: value.createdAt,
-      currency: CurrencySerializer.serialize(value.currency),
-      current_period_end: value.currentPeriodEnd,
-      current_period_start: value.currentPeriodStart,
-      custom_properties: value.customProperties,
-      customer_alias: value.customerAlias,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
-      customer_name: value.customerName,
-      end_date: value.endDate,
-      id: SubscriptionIdSerializer.serialize(value.id),
-      invoice_memo: value.invoiceMemo,
-      mrr_cents: value.mrrCents,
-      net_terms: value.netTerms,
-      payment_methods_config:
-        value.paymentMethodsConfig != null
-          ? PaymentMethodsConfigSerializer.serialize(value.paymentMethodsConfig)
-          : value.paymentMethodsConfig,
-      period: BillingPeriodEnumSerializer.serialize(value.period),
-      plan_description: value.planDescription,
-      plan_id: PlanIdSerializer.serialize(value.planId),
-      plan_name: value.planName,
-      plan_option_id:
-        value.planOptionId != null
-          ? PlanOptionIdSerializer.serialize(value.planOptionId)
-          : value.planOptionId,
-      plan_version: value.planVersion,
-      plan_version_id: PlanVersionIdSerializer.serialize(value.planVersionId),
-      purchase_order: value.purchaseOrder,
-      resource_id:
-        value.resourceId != null
-          ? ResourceIdSerializer.serialize(value.resourceId)
-          : value.resourceId,
-      start_date: value.startDate,
-      status: SubscriptionStatusEnumSerializer.serialize(value.status),
-      tax_inclusive: value.taxInclusive,
-      trial_duration: value.trialDuration,
-      usage_filter:
-        value.usageFilter != null
-          ? UsageFilterSerializer.serialize(value.usageFilter)
-          : value.usageFilter,
-      usage_filter_effective_from: value.usageFilterEffectiveFrom,
+      ...pickProperties(SubscriptionSummarySerializer.serialize(value), [
+        "activation",
+        "billing_day_anchor",
+        "cadence",
+        "created_at",
+        "currency",
+        "currency_provisional",
+        "current_period",
+        "custom_properties",
+        "customer",
+        "dates",
+        "external_id",
+        "grants",
+        "id",
+        "invoicing",
+        "mrr",
+        "payment_methods",
+        "plan",
+        "resource",
+        "status",
+        "tax_inclusive",
+        "trial",
+        "updated_at",
+      ]),
+      add_ons: value.addOns.map((item: any) => SubscribedAddOnSerializer.serialize(item)),
+      cancellation:
+        value.cancellation != null
+          ? CancellationSerializer.serialize(value.cancellation)
+          : undefined,
+      charges: value.charges.map((item: any) =>
+        SubscriptionChargeSerializer.serialize(item)
+      ),
+      checkout_session:
+        value.checkoutSession != null
+          ? SubscriptionCheckoutSerializer.serialize(value.checkoutSession)
+          : undefined,
+      contract_charges:
+        value.contractCharges != null
+          ? value.contractCharges.map((item: any) =>
+              ContractChargeSerializer.serialize(item)
+            )
+          : undefined,
+      coupons: value.coupons.map((item: any) => AppliedCouponSerializer.serialize(item)),
+      entitlement_overrides: value.entitlementOverrides.map((item: any) =>
+        EntitlementSerializer.serialize(item)
+      ),
+      levels: value.levels,
+      metrics_not_attributed: value.metricsNotAttributed,
+      minimum:
+        value.minimum != null ? MinimumSerializer.serialize(value.minimum) : undefined,
+      portal:
+        value.portal != null
+          ? SubscriptionPortalSerializer.serialize(value.portal)
+          : undefined,
+      quantities: Object.fromEntries(
+        Object.entries(value.quantities).map(([key, entry]) => [
+          key,
+          QuantityStateSerializer.serialize(entry),
+        ])
+      ),
+      schedule: value.schedule.map((item: any) =>
+        ScheduledChangeSerializer.serialize(item)
+      ),
+      warnings: value.warnings,
     };
   },
 };

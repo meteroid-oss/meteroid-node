@@ -7,26 +7,21 @@ import {
   decodePath,
   decodeString,
 } from "../decode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-/** A spending cap stopped an automatic top-up. */
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import { type Wallet, WalletSerializer } from "./wallet.js";
+/** A spending cap held back an automatic top-up. Amounts in minor units of `currency`. */
 export interface AutoTopUpCapReachedEventData {
-  /**
-   * What the suppressed top-up would have charged, tax included once it was quoted (before
-   * tax when the cap stopped it before then). Caps are always money: for a credit unit wallet,
-   * `currency` is the customer's currency.
-   */
   attemptedAmount: number;
-  /** The cap, tax included, in minor units of `currency`. */
   cap: number;
-  /** The currency the cap and the charge are in (ISO 4217). */
+  /** The money the cap counts (ISO 4217): the customer's currency for a credit unit wallet. */
   currency: string;
-  customerId: CustomerId;
-  /** `DAILY` (rolling day) or `MONTHLY` (calendar month, UTC). */
+  customer: CustomerRef;
+  /** The cap's period: `daily` or `monthly`. */
   period: string;
-  /** End of the capped period. */
   periodEnd: Date;
-  /** Start of the capped period. */
   periodStart: Date;
+  /** The wallet, with its automatic top-up, as `GET /customers/{id}/wallets/{wallet}` reads it. */
+  wallet: Wallet;
 }
 
 /** Converts `AutoTopUpCapReachedEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -38,21 +33,23 @@ export const AutoTopUpCapReachedEventDataSerializer = {
         "attempted_amount",
         "cap",
         "currency",
-        "customer_id",
+        "customer",
         "period",
         "period_end",
         "period_start",
+        "wallet",
       ]),
       attemptedAmount: decodeInteger(json["attempted_amount"], path, "attempted_amount"),
       cap: decodeInteger(json["cap"], path, "cap"),
       currency: decodeString(json["currency"], path, "currency"),
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
       period: decodeString(json["period"], path, "period"),
       periodEnd: decodeDateTime(json["period_end"], path, "period_end"),
       periodStart: decodeDateTime(json["period_start"], path, "period_start"),
+      wallet: WalletSerializer.parse(json["wallet"], decodePath(path, "wallet")),
     };
   },
 
@@ -62,18 +59,20 @@ export const AutoTopUpCapReachedEventDataSerializer = {
         "attemptedAmount",
         "cap",
         "currency",
-        "customerId",
+        "customer",
         "period",
         "periodEnd",
         "periodStart",
+        "wallet",
       ]),
       attempted_amount: value.attemptedAmount,
       cap: value.cap,
       currency: value.currency,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
+      customer: CustomerRefSerializer.serialize(value.customer),
       period: value.period,
       period_end: value.periodEnd,
       period_start: value.periodStart,
+      wallet: WalletSerializer.serialize(value.wallet),
     };
   },
 };

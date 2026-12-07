@@ -2,12 +2,22 @@
 import { extraProperties } from "../json.js";
 import { decodeBoolean, decodeObject, decodeString } from "../decode.js";
 /**
- * A custom header to send with every delivery. A sensitive header is write-only:
- * it is never returned, and on update sending it without a value keeps its value.
+ * A header to send with every delivery. A sensitive one is write-only; in a patch, one sent
+ * without a value keeps the value it has.
  */
 export interface WebhookHeaderInput {
+  /**
+   * The header's name, unique ignoring case. Meteroid sets `webhook-*`, `svix-*`,
+   * `proxy-*`, `content-type`, `user-agent` and the connection's headers (`host`,
+   * `content-length`…): those are refused.
+   */
   name: string;
+  /** Write-only: its value is stored encrypted and never read back. */
   sensitive?: boolean | undefined;
+  /**
+   * Its value, without a line break. Required, but on a sensitive header of a patch, where
+   * leaving it out keeps the value it has.
+   */
   value?: string | null | undefined;
 }
 

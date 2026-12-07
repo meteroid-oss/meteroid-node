@@ -1,25 +1,31 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeBoolean, decodeObject, decodePath, decodeString } from "../decode.js";
-import { type CustomerId, CustomerIdSerializer } from "./customerId.js";
-import { type SubscriptionId, SubscriptionIdSerializer } from "./subscriptionId.js";
-/** A subscription's trial ends soon. */
+import { type CustomerRef, CustomerRefSerializer } from "./customerRef.js";
+import {
+  type FirstChargeEstimate,
+  FirstChargeEstimateSerializer,
+} from "./firstChargeEstimate.js";
+import { type Subscription, SubscriptionSerializer } from "./subscription.js";
+/**
+ * A subscription's trial ends within 7 days, once per trial end (at its start when it is
+ * shorter).
+ */
 export interface TrialEndingEventData {
   /**
    * When billing starts, the trial converting at its end; absent when its end cancels the
-   * subscription or waits for a decision.
+   * subscription, switches plan or waits for a decision.
    */
-  billingStartsOn?: string | null | undefined;
-  customerId: CustomerId;
-  /** Whether the trial billed nothing: always for a trial started now. */
-  free: boolean;
-  /** Whether the subscription has a payment method it is charged or invoiced with. */
-  hasPaymentMethod?: boolean | null | undefined;
-  subscriptionId: SubscriptionId;
+  billingStartDate?: string | undefined;
+  customer: CustomerRef;
   /** The trial's end, exclusive. */
-  trialEnd: string;
-  /** The trial offer it was redeemed from. */
-  trialOfferId?: string | null | undefined;
+  endDate: string;
+  /** What the trial's end is estimated to charge first, when it converts. */
+  firstChargeEstimate?: FirstChargeEstimate | undefined;
+  /** Whether the subscription has a payment method it is charged or invoiced with. */
+  hasPaymentMethod: boolean;
+  /** The subscription, as `GET /subscriptions/{id}` reads it. */
+  subscription: Subscription;
 }
 
 /** Converts `TrialEndingEventData` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -28,57 +34,60 @@ export const TrialEndingEventDataSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "billing_starts_on",
-        "customer_id",
-        "free",
+        "billing_start_date",
+        "customer",
+        "end_date",
+        "first_charge_estimate",
         "has_payment_method",
-        "subscription_id",
-        "trial_end",
-        "trial_offer_id",
+        "subscription",
       ]),
-      billingStartsOn:
-        json["billing_starts_on"] != null
-          ? decodeString(json["billing_starts_on"], path, "billing_starts_on")
-          : json["billing_starts_on"],
-      customerId: CustomerIdSerializer.parse(
-        json["customer_id"],
-        decodePath(path, "customer_id")
+      billingStartDate:
+        json["billing_start_date"] != null
+          ? decodeString(json["billing_start_date"], path, "billing_start_date")
+          : undefined,
+      customer: CustomerRefSerializer.parse(
+        json["customer"],
+        decodePath(path, "customer")
       ),
-      free: decodeBoolean(json["free"], path, "free"),
-      hasPaymentMethod:
-        json["has_payment_method"] != null
-          ? decodeBoolean(json["has_payment_method"], path, "has_payment_method")
-          : json["has_payment_method"],
-      subscriptionId: SubscriptionIdSerializer.parse(
-        json["subscription_id"],
-        decodePath(path, "subscription_id")
+      endDate: decodeString(json["end_date"], path, "end_date"),
+      firstChargeEstimate:
+        json["first_charge_estimate"] != null
+          ? FirstChargeEstimateSerializer.parse(
+              json["first_charge_estimate"],
+              decodePath(path, "first_charge_estimate")
+            )
+          : undefined,
+      hasPaymentMethod: decodeBoolean(
+        json["has_payment_method"],
+        path,
+        "has_payment_method"
       ),
-      trialEnd: decodeString(json["trial_end"], path, "trial_end"),
-      trialOfferId:
-        json["trial_offer_id"] != null
-          ? decodeString(json["trial_offer_id"], path, "trial_offer_id")
-          : json["trial_offer_id"],
+      subscription: SubscriptionSerializer.parse(
+        json["subscription"],
+        decodePath(path, "subscription")
+      ),
     };
   },
 
   serialize(value: TrialEndingEventData): any {
     return {
       ...extraProperties(value, [
-        "billingStartsOn",
-        "customerId",
-        "free",
+        "billingStartDate",
+        "customer",
+        "endDate",
+        "firstChargeEstimate",
         "hasPaymentMethod",
-        "subscriptionId",
-        "trialEnd",
-        "trialOfferId",
+        "subscription",
       ]),
-      billing_starts_on: value.billingStartsOn,
-      customer_id: CustomerIdSerializer.serialize(value.customerId),
-      free: value.free,
+      billing_start_date: value.billingStartDate,
+      customer: CustomerRefSerializer.serialize(value.customer),
+      end_date: value.endDate,
+      first_charge_estimate:
+        value.firstChargeEstimate != null
+          ? FirstChargeEstimateSerializer.serialize(value.firstChargeEstimate)
+          : undefined,
       has_payment_method: value.hasPaymentMethod,
-      subscription_id: SubscriptionIdSerializer.serialize(value.subscriptionId),
-      trial_end: value.trialEnd,
-      trial_offer_id: value.trialOfferId,
+      subscription: SubscriptionSerializer.serialize(value.subscription),
     };
   },
 };

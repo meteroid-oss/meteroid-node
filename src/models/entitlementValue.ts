@@ -1,52 +1,89 @@
 // this file is @generated
 import { decodeObject } from "../decode.js";
-import {
-  type BooleanEntitlementValue,
-  BooleanEntitlementValueSerializer,
-} from "./booleanEntitlementValue.js";
-import {
-  type ConfigEntitlementValue,
-  ConfigEntitlementValueSerializer,
-} from "./configEntitlementValue.js";
-import {
-  type MeteredEntitlementValue,
-  MeteredEntitlementValueSerializer,
-} from "./meteredEntitlementValue.js";
+import { type JsonValue, JsonValueSerializer } from "./jsonValue.js";
+import { type LimitValue, LimitValueSerializer } from "./limitValue.js";
+import { type NumberValue, NumberValueSerializer } from "./numberValue.js";
+import { type OffValue, OffValueSerializer } from "./offValue.js";
+import { type OnValue, OnValueSerializer } from "./onValue.js";
+import { type TextValue, TextValueSerializer } from "./textValue.js";
+import { type UnlimitedValue, UnlimitedValueSerializer } from "./unlimitedValue.js";
 
-export interface EntitlementValueBoolean extends BooleanEntitlementValue {
-  type: "BOOLEAN";
+export interface EntitlementValueOn extends OnValue {
+  type: "on";
 }
-export interface EntitlementValueMetered extends MeteredEntitlementValue {
-  type: "METERED";
+export interface EntitlementValueOff extends OffValue {
+  type: "off";
 }
-export interface EntitlementValueConfig extends ConfigEntitlementValue {
-  type: "CONFIG";
+export interface EntitlementValueLimit extends LimitValue {
+  type: "limit";
+}
+export interface EntitlementValueUnlimited extends UnlimitedValue {
+  type: "unlimited";
+}
+export interface EntitlementValueNumber extends NumberValue {
+  type: "number";
+}
+export interface EntitlementValueText extends TextValue {
+  type: "text";
+}
+export interface EntitlementValueJson extends JsonValue {
+  type: "json";
 }
 
+/**
+ * The value a row gives, of the feature's type. A boolean takes `on` or `off`. A limit takes
+ * `limit`, `unlimited` or `off`: `off` means not entitled at all, while a limit of 0 is
+ * entitled to none. A limit counted from credits takes `on` or `off`: its amount is the
+ * customer's balance. A value feature takes `number`, `text` (also a select's option) or `json`.
+ */
 export type EntitlementValue =
-  | EntitlementValueBoolean
-  | EntitlementValueMetered
-  | EntitlementValueConfig;
+  | EntitlementValueOn
+  | EntitlementValueOff
+  | EntitlementValueLimit
+  | EntitlementValueUnlimited
+  | EntitlementValueNumber
+  | EntitlementValueText
+  | EntitlementValueJson;
 
 /** Converts `EntitlementValue` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EntitlementValueSerializer = {
   parse(json: any, path = "$"): EntitlementValue {
     decodeObject(json, path);
     switch (json["type"]) {
-      case "BOOLEAN":
+      case "on":
         return {
-          ...BooleanEntitlementValueSerializer.parse(json, path),
-          type: "BOOLEAN",
+          ...OnValueSerializer.parse(json, path),
+          type: "on",
         };
-      case "METERED":
+      case "off":
         return {
-          ...MeteredEntitlementValueSerializer.parse(json, path),
-          type: "METERED",
+          ...OffValueSerializer.parse(json, path),
+          type: "off",
         };
-      case "CONFIG":
+      case "limit":
         return {
-          ...ConfigEntitlementValueSerializer.parse(json, path),
-          type: "CONFIG",
+          ...LimitValueSerializer.parse(json, path),
+          type: "limit",
+        };
+      case "unlimited":
+        return {
+          ...UnlimitedValueSerializer.parse(json, path),
+          type: "unlimited",
+        };
+      case "number":
+        return {
+          ...NumberValueSerializer.parse(json, path),
+          type: "number",
+        };
+      case "text":
+        return {
+          ...TextValueSerializer.parse(json, path),
+          type: "text",
+        };
+      case "json":
+        return {
+          ...JsonValueSerializer.parse(json, path),
+          type: "json",
         };
       default:
         // A variant added to the API after this SDK was generated, kept as received.
@@ -56,20 +93,40 @@ export const EntitlementValueSerializer = {
 
   serialize(value: EntitlementValue): any {
     switch (value.type) {
-      case "BOOLEAN":
+      case "on":
         return {
-          ...BooleanEntitlementValueSerializer.serialize(value),
-          type: "BOOLEAN",
+          ...OnValueSerializer.serialize(value),
+          type: "on",
         };
-      case "METERED":
+      case "off":
         return {
-          ...MeteredEntitlementValueSerializer.serialize(value),
-          type: "METERED",
+          ...OffValueSerializer.serialize(value),
+          type: "off",
         };
-      case "CONFIG":
+      case "limit":
         return {
-          ...ConfigEntitlementValueSerializer.serialize(value),
-          type: "CONFIG",
+          ...LimitValueSerializer.serialize(value),
+          type: "limit",
+        };
+      case "unlimited":
+        return {
+          ...UnlimitedValueSerializer.serialize(value),
+          type: "unlimited",
+        };
+      case "number":
+        return {
+          ...NumberValueSerializer.serialize(value),
+          type: "number",
+        };
+      case "text":
+        return {
+          ...TextValueSerializer.serialize(value),
+          type: "text",
+        };
+      case "json":
+        return {
+          ...JsonValueSerializer.serialize(value),
+          type: "json",
         };
       default:
         return value;

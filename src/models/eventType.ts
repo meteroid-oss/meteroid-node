@@ -64,19 +64,21 @@ export const EventType = {
   WalletAutoTopUpCapReached: "wallet.auto_top_up_cap_reached",
   CreditGrantExpired: "credit_grant.expired",
   CreditGrantUpdated: "credit_grant.updated",
+  EntitlementUsageThresholdReached: "entitlement.usage_threshold_reached",
+  EntitlementLimitReached: "entitlement.limit_reached",
   SpendLimitThresholdReached: "spend_limit.threshold_reached",
   SpendLimitReached: "spend_limit.reached",
   SpendLimitCleared: "spend_limit.cleared",
   CheckoutSessionPaymentKeptAsCredit: "checkout_session.payment_kept_as_credit",
   RetentionSessionCompleted: "retention.session_completed",
   RetentionContactRequested: "retention.contact_requested",
-  SqlScheduledRunCompleted: "sql.scheduled_run.completed",
+  FeatureRequestCreated: "feature_request.created",
+  FeatureRequestResolved: "feature_request.resolved",
   AlertTriggered: "alert.triggered",
   SubscriptionRenewalUpcoming: "subscription.renewal_upcoming",
+  EntitlementOverrideEndingSoon: "entitlement.override_ending_soon",
+  EntitlementOverrideEnded: "entitlement.override_ended",
   SubscriptionTrialEndingSoon: "subscription.trial_ending_soon",
-  WorkflowRunStarted: "workflow_run.started",
-  WorkflowRunSucceeded: "workflow_run.succeeded",
-  WorkflowRunFailed: "workflow_run.failed",
   CustomerSignalRaised: "customer_signal.raised",
   CustomerSignalEscalated: "customer_signal.escalated",
   CustomerSignalResolved: "customer_signal.resolved",
@@ -87,15 +89,15 @@ export const EventType = {
   SubscriptionPriceChangeApplied: "subscription.price_change.applied",
   SubscriptionPriceChangeWithdrawn: "subscription.price_change.withdrawn",
 } as const;
-export type EventType = (typeof EventType)[keyof typeof EventType];
+export type EventType = (typeof EventType)[keyof typeof EventType] | (string & {});
 
 /** Converts `EventType` values from (`parse`) and to (`serialize`) their JSON form. */
 export const EventTypeSerializer = {
   parse(json: any, path = "$"): EventType {
-    return decodeString(json, path) as EventType;
+    return decodeString(json, path);
   },
 
-  serialize(value: EventType | (string & {})): any {
+  serialize(value: EventType): any {
     return value;
   },
 };

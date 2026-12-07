@@ -4,85 +4,56 @@ import {
   decodeBoolean,
   decodeDateTime,
   decodeInteger,
-  decodeList,
   decodeObject,
   decodePath,
   decodeString,
 } from "../decode.js";
-import {
-  type AvailableParameters,
-  AvailableParametersSerializer,
-} from "./availableParameters.js";
-import {
-  type CreditExhaustedRule,
-  CreditExhaustedRuleSerializer,
-} from "./creditExhaustedRule.js";
-import { type Currency, CurrencySerializer } from "./currency.js";
-import { type Entitlement, EntitlementSerializer } from "./entitlement.js";
-import {
-  type MinimumCommitment,
-  MinimumCommitmentSerializer,
-} from "./minimumCommitment.js";
+import { type Listing, ListingSerializer } from "./listing.js";
 import { type PlanId, PlanIdSerializer } from "./planId.js";
-import { type PlanOption, PlanOptionSerializer } from "./planOption.js";
-import { type PlanStatusEnum, PlanStatusEnumSerializer } from "./planStatusEnum.js";
-import { type PlanTypeEnum, PlanTypeEnumSerializer } from "./planTypeEnum.js";
-import { type PlanVersionId, PlanVersionIdSerializer } from "./planVersionId.js";
-import { type PriceComponent, PriceComponentSerializer } from "./priceComponent.js";
-import { type ProductFamily, ProductFamilySerializer } from "./productFamily.js";
-import { type ResourceTypeId, ResourceTypeIdSerializer } from "./resourceTypeId.js";
-import { type TrialConfig, TrialConfigSerializer } from "./trialConfig.js";
-
+import { type PlanOffer, PlanOfferSerializer } from "./planOffer.js";
+import { type PlanStatus, PlanStatusSerializer } from "./planStatus.js";
+import { type PlanType, PlanTypeSerializer } from "./planType.js";
+import { type PlanVersion, PlanVersionSerializer } from "./planVersion.js";
+import { type ProductFamilyRef, ProductFamilyRefSerializer } from "./productFamilyRef.js";
+import { type ResourceTypeRef, ResourceTypeRefSerializer } from "./resourceTypeRef.js";
+/**
+ * A plan: a price sheet sold in versions. Its live fields (name, description, listing) change
+ * in place; what it bills is in its versions, written through a draft and published.
+ */
 export interface Plan {
-  availableParameters: AvailableParameters;
-  billingCycles?: number | null | undefined;
+  /** The number of the version new subscriptions get. */
+  activeVersion?: number | undefined;
+  /** `status` is `archived`, as every archivable resource says it. */
+  archived: boolean;
+  /** Unique per tenant, immutable; paths take it in place of the id. */
+  code: string;
+  /** When the plan was created. */
   createdAt: Date;
-  /**
-   * What usage does once the credit it draws on runs out. Absent on a draft whose rule was not
-   * chosen yet: publishing sets the default (`pause` when the version grants credit or prices
-   * usage in a credit unit, `invoice` otherwise).
-   */
-  creditExhaustedRule?: CreditExhaustedRule | null | undefined;
-  currency: Currency | (string & {});
-  description?: string | null | undefined;
-  entitlements?: Entitlement[] | undefined;
+  /** What the plan is, in the tenant's words. */
+  description?: string | undefined;
+  /** The product family it is sold in. */
+  family: ProductFamilyRef;
+  /** A draft is being written: read it with `?version=draft`. */
+  hasDraft: boolean;
+  /** The plan's id, `plan_…`. */
   id: PlanId;
-  /** Subscriptions to this plan are issued a software license automatically. */
-  issuesLicense?: boolean | undefined;
-  /**
-   * Plan-level minimum commitment. When a billing period's charges in scope, before discounts,
-   * total less than `minimum_commitment.amount`, the invoice that closes the period adds a
-   * "Minimum commitment" true-up line for the difference. A partial period is prorated by day.
-   */
-  minimumCommitment?: MinimumCommitment | null | undefined;
+  /** How it reads on its family's pricing page and self-serve ladder. */
+  listing: Listing;
+  /** What a buyer reads, on the pricing page, the portal and invoices. */
   name: string;
-  netTerms: number;
   /**
-   * What a buyer picks when buying the plan, e.g. "Annual"; the first is the default. Pass an
-   * option's `alias` as `option` when creating a subscription or a checkout session.
+   * Its start offer, the same on every version: a trial, grants or both; absent when it has
+   * none.
    */
-  options?: PlanOption[] | undefined;
-  periodStartDay?: number | null | undefined;
-  planType: PlanTypeEnum | (string & {});
-  priceComponents: PriceComponent[];
-  productFamily: ProductFamily;
-  selfServiceRank?: number | null | undefined;
-  /**
-   * The resource type its subscriptions are for; absent for the customer. A mismatch at
-   * subscription creation is a warning, never a refusal.
-   */
-  soldForResourceTypeId?: ResourceTypeId | null | undefined;
-  status: PlanStatusEnum | (string & {});
-  /**
-   * The plan's amounts are quoted tax-included ("9.99 incl. VAT"): tax is carved out of
-   * them at invoice time instead of being added on top, so the customer pays the quoted
-   * price whatever rate applies. A customer who bears no tax (reverse charge, exempt,
-   * export) still pays it in full. Defaults to `false`.
-   */
-  taxInclusive: boolean;
-  trial?: TrialConfig | null | undefined;
-  version: number;
-  versionId: PlanVersionId;
+  offer?: PlanOffer | undefined;
+  /** The resource type its subscriptions are for; none: the customer. */
+  soldFor?: ResourceTypeRef | undefined;
+  /** Draft, active, inactive or archived. */
+  status: PlanStatus;
+  /** Standard, free or custom. */
+  type: PlanType;
+  /** The version asked (`?version=`); left out of lists. */
+  version?: PlanVersion | undefined;
 }
 
 /** Converts `Plan` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -91,202 +62,101 @@ export const PlanSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
-        "available_parameters",
-        "billing_cycles",
+        "active_version",
+        "archived",
+        "code",
         "created_at",
-        "credit_exhausted_rule",
-        "currency",
         "description",
-        "entitlements",
+        "family",
+        "has_draft",
         "id",
-        "issues_license",
-        "minimum_commitment",
+        "listing",
         "name",
-        "net_terms",
-        "options",
-        "period_start_day",
-        "plan_type",
-        "price_components",
-        "product_family",
-        "self_service_rank",
-        "sold_for_resource_type_id",
+        "offer",
+        "sold_for",
         "status",
-        "tax_inclusive",
-        "trial",
+        "type",
         "version",
-        "version_id",
       ]),
-      availableParameters: AvailableParametersSerializer.parse(
-        json["available_parameters"],
-        decodePath(path, "available_parameters")
-      ),
-      billingCycles:
-        json["billing_cycles"] != null
-          ? decodeInteger(json["billing_cycles"], path, "billing_cycles")
-          : json["billing_cycles"],
+      activeVersion:
+        json["active_version"] != null
+          ? decodeInteger(json["active_version"], path, "active_version")
+          : undefined,
+      archived: decodeBoolean(json["archived"], path, "archived"),
+      code: decodeString(json["code"], path, "code"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
-      creditExhaustedRule:
-        json["credit_exhausted_rule"] != null
-          ? CreditExhaustedRuleSerializer.parse(
-              json["credit_exhausted_rule"],
-              decodePath(path, "credit_exhausted_rule")
-            )
-          : json["credit_exhausted_rule"],
-      currency: CurrencySerializer.parse(json["currency"], decodePath(path, "currency")),
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
-          : json["description"],
-      entitlements:
-        json["entitlements"] != null
-          ? decodeList(
-              json["entitlements"],
-              path,
-              "entitlements",
-              (item: any, p: string, i: number) =>
-                EntitlementSerializer.parse(item, decodePath(p, i))
-            )
           : undefined,
+      family: ProductFamilyRefSerializer.parse(
+        json["family"],
+        decodePath(path, "family")
+      ),
+      hasDraft: decodeBoolean(json["has_draft"], path, "has_draft"),
       id: PlanIdSerializer.parse(json["id"], decodePath(path, "id")),
-      issuesLicense:
-        json["issues_license"] != null
-          ? decodeBoolean(json["issues_license"], path, "issues_license")
-          : undefined,
-      minimumCommitment:
-        json["minimum_commitment"] != null
-          ? MinimumCommitmentSerializer.parse(
-              json["minimum_commitment"],
-              decodePath(path, "minimum_commitment")
-            )
-          : json["minimum_commitment"],
+      listing: ListingSerializer.parse(json["listing"], decodePath(path, "listing")),
       name: decodeString(json["name"], path, "name"),
-      netTerms: decodeInteger(json["net_terms"], path, "net_terms"),
-      options:
-        json["options"] != null
-          ? decodeList(
-              json["options"],
-              path,
-              "options",
-              (item: any, p: string, i: number) =>
-                PlanOptionSerializer.parse(item, decodePath(p, i))
+      offer:
+        json["offer"] != null
+          ? PlanOfferSerializer.parse(json["offer"], decodePath(path, "offer"))
+          : undefined,
+      soldFor:
+        json["sold_for"] != null
+          ? ResourceTypeRefSerializer.parse(
+              json["sold_for"],
+              decodePath(path, "sold_for")
             )
           : undefined,
-      periodStartDay:
-        json["period_start_day"] != null
-          ? decodeInteger(json["period_start_day"], path, "period_start_day")
-          : json["period_start_day"],
-      planType: PlanTypeEnumSerializer.parse(
-        json["plan_type"],
-        decodePath(path, "plan_type")
-      ),
-      priceComponents: decodeList(
-        json["price_components"],
-        path,
-        "price_components",
-        (item: any, p: string, i: number) =>
-          PriceComponentSerializer.parse(item, decodePath(p, i))
-      ),
-      productFamily: ProductFamilySerializer.parse(
-        json["product_family"],
-        decodePath(path, "product_family")
-      ),
-      selfServiceRank:
-        json["self_service_rank"] != null
-          ? decodeInteger(json["self_service_rank"], path, "self_service_rank")
-          : json["self_service_rank"],
-      soldForResourceTypeId:
-        json["sold_for_resource_type_id"] != null
-          ? ResourceTypeIdSerializer.parse(
-              json["sold_for_resource_type_id"],
-              decodePath(path, "sold_for_resource_type_id")
-            )
-          : json["sold_for_resource_type_id"],
-      status: PlanStatusEnumSerializer.parse(json["status"], decodePath(path, "status")),
-      taxInclusive: decodeBoolean(json["tax_inclusive"], path, "tax_inclusive"),
-      trial:
-        json["trial"] != null
-          ? TrialConfigSerializer.parse(json["trial"], decodePath(path, "trial"))
-          : json["trial"],
-      version: decodeInteger(json["version"], path, "version"),
-      versionId: PlanVersionIdSerializer.parse(
-        json["version_id"],
-        decodePath(path, "version_id")
-      ),
+      status: PlanStatusSerializer.parse(json["status"], decodePath(path, "status")),
+      type: PlanTypeSerializer.parse(json["type"], decodePath(path, "type")),
+      version:
+        json["version"] != null
+          ? PlanVersionSerializer.parse(json["version"], decodePath(path, "version"))
+          : undefined,
     };
   },
 
   serialize(value: Plan): any {
     return {
       ...extraProperties(value, [
-        "availableParameters",
-        "billingCycles",
+        "activeVersion",
+        "archived",
+        "code",
         "createdAt",
-        "creditExhaustedRule",
-        "currency",
         "description",
-        "entitlements",
+        "family",
+        "hasDraft",
         "id",
-        "issuesLicense",
-        "minimumCommitment",
+        "listing",
         "name",
-        "netTerms",
-        "options",
-        "periodStartDay",
-        "planType",
-        "priceComponents",
-        "productFamily",
-        "selfServiceRank",
-        "soldForResourceTypeId",
+        "offer",
+        "soldFor",
         "status",
-        "taxInclusive",
-        "trial",
+        "type",
         "version",
-        "versionId",
       ]),
-      available_parameters: AvailableParametersSerializer.serialize(
-        value.availableParameters
-      ),
-      billing_cycles: value.billingCycles,
+      active_version: value.activeVersion,
+      archived: value.archived,
+      code: value.code,
       created_at: value.createdAt,
-      credit_exhausted_rule:
-        value.creditExhaustedRule != null
-          ? CreditExhaustedRuleSerializer.serialize(value.creditExhaustedRule)
-          : value.creditExhaustedRule,
-      currency: CurrencySerializer.serialize(value.currency),
       description: value.description,
-      entitlements:
-        value.entitlements != null
-          ? value.entitlements.map((item: any) => EntitlementSerializer.serialize(item))
-          : undefined,
+      family: ProductFamilyRefSerializer.serialize(value.family),
+      has_draft: value.hasDraft,
       id: PlanIdSerializer.serialize(value.id),
-      issues_license: value.issuesLicense,
-      minimum_commitment:
-        value.minimumCommitment != null
-          ? MinimumCommitmentSerializer.serialize(value.minimumCommitment)
-          : value.minimumCommitment,
+      listing: ListingSerializer.serialize(value.listing),
       name: value.name,
-      net_terms: value.netTerms,
-      options:
-        value.options != null
-          ? value.options.map((item: any) => PlanOptionSerializer.serialize(item))
+      offer: value.offer != null ? PlanOfferSerializer.serialize(value.offer) : undefined,
+      sold_for:
+        value.soldFor != null
+          ? ResourceTypeRefSerializer.serialize(value.soldFor)
           : undefined,
-      period_start_day: value.periodStartDay,
-      plan_type: PlanTypeEnumSerializer.serialize(value.planType),
-      price_components: value.priceComponents.map((item: any) =>
-        PriceComponentSerializer.serialize(item)
-      ),
-      product_family: ProductFamilySerializer.serialize(value.productFamily),
-      self_service_rank: value.selfServiceRank,
-      sold_for_resource_type_id:
-        value.soldForResourceTypeId != null
-          ? ResourceTypeIdSerializer.serialize(value.soldForResourceTypeId)
-          : value.soldForResourceTypeId,
-      status: PlanStatusEnumSerializer.serialize(value.status),
-      tax_inclusive: value.taxInclusive,
-      trial:
-        value.trial != null ? TrialConfigSerializer.serialize(value.trial) : value.trial,
-      version: value.version,
-      version_id: PlanVersionIdSerializer.serialize(value.versionId),
+      status: PlanStatusSerializer.serialize(value.status),
+      type: PlanTypeSerializer.serialize(value.type),
+      version:
+        value.version != null
+          ? PlanVersionSerializer.serialize(value.version)
+          : undefined,
     };
   },
 };
