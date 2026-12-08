@@ -13,6 +13,7 @@ import {
 import type { PlanVersionSummary } from "../models/planVersionSummary.js";
 import { type UpdatePlan, UpdatePlanSerializer } from "../models/updatePlan.js";
 import { PlansDraft } from "./plansDraft.js";
+import { PlansEntitlements } from "./plansEntitlements.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
 import {
@@ -97,6 +98,7 @@ export interface PlansListVersionsOptions {
 /** The plans operations, reached through the client's `plans`. */
 export class Plans {
   private _draft?: PlansDraft;
+  private _entitlements?: PlansEntitlements;
   /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
@@ -104,6 +106,12 @@ export class Plans {
   public get draft(): PlansDraft {
     this._draft ??= new PlansDraft(this.requestCtx);
     return this._draft;
+  }
+
+  /** The entitlements operations. */
+  public get entitlements(): PlansEntitlements {
+    this._entitlements ??= new PlansEntitlements(this.requestCtx);
+    return this._entitlements;
   }
 
   /**

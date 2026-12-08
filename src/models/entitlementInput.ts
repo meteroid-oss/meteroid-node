@@ -48,7 +48,8 @@ export interface EntitlementInput {
   id?: EntitlementId | null | undefined;
   /**
    * Left out, the feature's level: per resource of its `applies_per` type, else the customer.
-   * Set it for a value at another level, e.g. a cap across all sites on a feature per site.
+   * Set it for a value at another level, e.g. a cap across all sites on a feature per site;
+   * an on/off feature takes none.
    */
   level?: LevelKind | null | undefined;
   /** Read-only: ignored. */

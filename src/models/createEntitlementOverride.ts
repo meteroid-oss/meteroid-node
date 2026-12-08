@@ -29,7 +29,10 @@ export interface CreateEntitlementOverride {
   effect?: EntitlementEffect | null | undefined;
   /** The feature, by code or id. */
   feature: string;
-  /** Left out, the feature's level: per resource of its `applies_per`, else the customer. */
+  /**
+   * Left out, the feature's level: per resource of its `applies_per`, else the customer. An
+   * on/off feature takes none: the override applies to each resource.
+   */
   level?: LevelKind | null | undefined;
   /** A limit's `set` override only: its own policy, in place of the feature's. */
   policy?: Policy | null | undefined;
