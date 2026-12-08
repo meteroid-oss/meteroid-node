@@ -53,9 +53,11 @@ export interface CancellationFlowRetentionOffersArchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The cancellation flow retention offers operations, reached through the client's `cancellationFlow.retentionOffers`. */
+/**
+ * The cancellation flow retention offers operations, reached through the client's `cancellationFlow.retentionOffers`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CancellationFlowRetentionOffers {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -76,9 +76,11 @@ export interface CustomPropertyDefinitionsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The custom property definitions operations, reached through the client's `customPropertyDefinitions`. */
+/**
+ * The custom property definitions operations, reached through the client's `customPropertyDefinitions`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CustomPropertyDefinitions {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

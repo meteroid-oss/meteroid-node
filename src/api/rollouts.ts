@@ -88,9 +88,11 @@ export interface RolloutsListSubscriptionsOptions {
   after?: string | undefined;
 }
 
-/** The rollouts operations, reached through the client's `rollouts`. */
+/**
+ * The rollouts operations, reached through the client's `rollouts`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Rollouts {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

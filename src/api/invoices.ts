@@ -133,10 +133,12 @@ export interface InvoicesVoidOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The invoices operations, reached through the client's `invoices`. */
+/**
+ * The invoices operations, reached through the client's `invoices`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Invoices {
   private _payments?: InvoicesPayments;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The payments operations. */

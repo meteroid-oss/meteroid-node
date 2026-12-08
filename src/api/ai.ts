@@ -40,9 +40,11 @@ export interface AiExportTracesOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The ai operations, reached through the client's `ai`. */
+/**
+ * The ai operations, reached through the client's `ai`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Ai {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

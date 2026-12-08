@@ -76,9 +76,14 @@ export {
 /** The error bodies the API declares, `APIError.error` once parsed. */
 export type MeteroidErrorBody = import("./models/problem.js").Problem;
 export type { Middleware } from "./middleware.js";
+export type { TokenRequest } from "./auth.js";
 export { parseJson, stringifyJson } from "./json.js";
 export { expandableId } from "./unions.js";
-export { LIB_VERSION, type RequestOptions } from "./request.js";
+export {
+  LIB_VERSION,
+  type RequestOptions,
+  type MeteroidRequestContext,
+} from "./request.js";
 export { APIPromise } from "./apiPromise.js";
 export { Page, PagePromise } from "./pagination.js";
 export { BinaryResponse, EventStream, Stream } from "./streaming.js";
@@ -365,9 +370,12 @@ export type MeteroidOptions = {
   retryScheduleInMs?: number[] | undefined;
   /**
    * Called before each request for a fresh bearer token, e.g. an OAuth2 access
-   * token. Takes precedence over `apiKey`.
+   * token; once more with `rejected` when the API answers `401` to it, to give a
+   * renewed one. Takes precedence over `apiKey`.
    */
-  tokenProvider?: (() => string | Promise<string>) | undefined;
+  tokenProvider?:
+    | ((request: import("./auth.js").TokenRequest) => string | Promise<string>)
+    | undefined;
 };
 
 const DEFAULT_BASE_URL = "https://api.meteroid.com";
@@ -379,6 +387,47 @@ const AUTH: { schemes: Record<string, SecurityScheme>; security: Security } = {
   },
   security: [["bearer_auth"]],
 }; /**
+ * The request context a resource takes, from the client's options: `new Resource(context)` reaches
+ * one API without bundling the others. Reads the API key from `METEROID_API_KEY` and the
+ * base URL from `METEROID_BASE_URL` unless `options` sets them.
+ */
+export function createMeteroidContext(
+  options: MeteroidOptions = {}
+): MeteroidRequestContext {
+  const token = options.apiKey ?? readEnv("METEROID_API_KEY");
+  const baseUrl = options.baseURL ?? readEnv("METEROID_BASE_URL") ?? DEFAULT_BASE_URL;
+  const headers = Object.keys(options.defaultHeaders ?? {}).map((name) =>
+    name.toLowerCase()
+  );
+  if (
+    token === undefined &&
+    options.tokenProvider === undefined &&
+    !headers.includes("authorization")
+  ) {
+    throw new MeteroidError(
+      "Missing API key: pass the `apiKey` option or set the `METEROID_API_KEY` environment variable."
+    );
+  }
+  const ctx: MeteroidRequestContext = {
+    auth: AUTH,
+    token,
+    tokenProvider: options.tokenProvider,
+
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
+    parseError: ProblemSerializer.parse,
+    debug: options.debug,
+    fetch: options.fetch,
+    middleware: options.middleware,
+    retryScheduleInMs: options.retryScheduleInMs,
+    maxRetries: options.maxRetries,
+    defaultHeaders: options.defaultHeaders,
+    defaultQuery: options.defaultQuery,
+  };
+  return ctx;
+}
+
+/**
  * Meteroid API client.
  *
  * @example
@@ -450,36 +499,7 @@ export class Meteroid {
    */
   public constructor(options: MeteroidOptions = {}) {
     this.#options = options;
-    const token = options.apiKey ?? readEnv("METEROID_API_KEY");
-    const baseUrl = options.baseURL ?? readEnv("METEROID_BASE_URL") ?? DEFAULT_BASE_URL;
-    const headers = Object.keys(options.defaultHeaders ?? {}).map((name) =>
-      name.toLowerCase()
-    );
-    if (
-      token === undefined &&
-      options.tokenProvider === undefined &&
-      !headers.includes("authorization")
-    ) {
-      throw new MeteroidError(
-        "Missing API key: pass the `apiKey` option or set the `METEROID_API_KEY` environment variable."
-      );
-    }
-    this.requestCtx = {
-      auth: AUTH,
-      token,
-      tokenProvider: options.tokenProvider,
-
-      baseUrl: baseUrl.replace(/\/+$/, ""),
-      timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
-      parseError: ProblemSerializer.parse,
-      debug: options.debug,
-      fetch: options.fetch,
-      middleware: options.middleware,
-      retryScheduleInMs: options.retryScheduleInMs,
-      maxRetries: options.maxRetries,
-      defaultHeaders: options.defaultHeaders,
-      defaultQuery: options.defaultQuery,
-    };
+    this.requestCtx = createMeteroidContext(options);
   }
 
   /** A client with the options of this one, `options` overriding them. */

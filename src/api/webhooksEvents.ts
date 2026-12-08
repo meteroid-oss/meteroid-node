@@ -30,9 +30,11 @@ export interface WebhooksEventsListOptions {
   type?: EventType[] | undefined;
 }
 
-/** The webhooks events operations, reached through the client's `webhooks.events`. */
+/**
+ * The webhooks events operations, reached through the client's `webhooks.events`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class WebhooksEvents {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

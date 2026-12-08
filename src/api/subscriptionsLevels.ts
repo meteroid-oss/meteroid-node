@@ -22,9 +22,11 @@ export interface SubscriptionsLevelsUpdateOptions {
   idempotencyKey: string;
 }
 
-/** The subscriptions levels operations, reached through the client's `subscriptions.levels`. */
+/**
+ * The subscriptions levels operations, reached through the client's `subscriptions.levels`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsLevels {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

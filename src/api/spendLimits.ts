@@ -70,9 +70,11 @@ export interface SpendLimitsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The spend limits operations, reached through the client's `spendLimits`. */
+/**
+ * The spend limits operations, reached through the client's `spendLimits`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SpendLimits {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

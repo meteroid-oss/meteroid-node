@@ -62,9 +62,11 @@ export interface ResourceTypesUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The resource types operations, reached through the client's `resourceTypes`. */
+/**
+ * The resource types operations, reached through the client's `resourceTypes`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class ResourceTypes {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -152,7 +152,10 @@ export interface SubscriptionsApplyOfferOptions {
   idempotencyKey: string;
 }
 
-/** The subscriptions operations, reached through the client's `subscriptions`. */
+/**
+ * The subscriptions operations, reached through the client's `subscriptions`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Subscriptions {
   private _amendments?: SubscriptionsAmendments;
   private _coupons?: SubscriptionsCoupons;
@@ -162,7 +165,6 @@ export class Subscriptions {
   private _quantities?: SubscriptionsQuantities;
   private _schedule?: SubscriptionsSchedule;
   private _trial?: SubscriptionsTrial;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The amendments operations. */

@@ -68,9 +68,11 @@ export interface AdoptionReportMilestoneOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The adoption operations, reached through the client's `adoption`. */
+/**
+ * The adoption operations, reached through the client's `adoption`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Adoption {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -71,9 +71,11 @@ export interface MetricsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The metrics operations, reached through the client's `metrics`. */
+/**
+ * The metrics operations, reached through the client's `metrics`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Metrics {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

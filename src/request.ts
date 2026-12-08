@@ -41,6 +41,11 @@ const MAX_RETRY_DELAY_MS = 8_000;
 const MAX_RETRY_AFTER_MS = 60_000;
 /** Whether the API deduplicates POSTs by `Idempotency-Key`, so that each gets one to be retried. */
 const AUTO_IDEMPOTENCY_KEY: boolean = true;
+/**
+ * Built for browsers: no `User-Agent`, which they refuse, nor the request id and retry count,
+ * which a cross-origin API would have to allow in its CORS preflight answer.
+ */
+const BROWSER: boolean = false;
 const IDEMPOTENT_METHODS: ReadonlySet<HttpMethod> = new Set([
   "GET",
   "HEAD",
@@ -673,9 +678,13 @@ export class MeteroidRequest {
       accept: "application/json, */*;q=0.8",
       ...FIXED_HEADERS,
       ...authHeaders,
-      "user-agent": USER_AGENT,
-      "meteroid-req-id": Math.floor(Math.random() * Number.MAX_SAFE_INTEGER).toString(),
     };
+    if (!BROWSER) {
+      headers["user-agent"] = USER_AGENT;
+      headers["meteroid-req-id"] = Math.floor(
+        Math.random() * Number.MAX_SAFE_INTEGER
+      ).toString();
+    }
     mergeHeaders(headers, ctx.defaultHeaders);
     Object.assign(headers, this.headers);
     if (options.idempotencyKey !== undefined) {
@@ -721,7 +730,7 @@ export class MeteroidRequest {
     // An access token the API rejects is replaced once, without using up a retry.
     let renewed = false;
     for (let attempt = 0; ; attempt++) {
-      if (attempt > 0) {
+      if (attempt > 0 && !BROWSER) {
         headers["meteroid-retry-count"] = attempt.toString();
       }
       log(`(attempt ${attempt + 1})`);
@@ -774,7 +783,9 @@ export class MeteroidRequest {
           headers.authorization === authHeaders.authorization
         ) {
           renewed = true;
-          ctx.oauth?.invalidate(oauthUse.name, oauthUse.token);
+          if (!oauthUse.provided) {
+            ctx.oauth?.invalidate(oauthUse.name, oauthUse.token);
+          }
           response.body?.cancel().catch(() => {});
           const fresh: Record<string, string> = {};
           oauthUse = await applyAuth(
@@ -782,7 +793,8 @@ export class MeteroidRequest {
             this.security ?? ctx.auth.security,
             ctx,
             fresh,
-            url
+            url,
+            oauthUse.provided ? oauthUse.token : undefined
           );
           if (fresh.authorization !== undefined) {
             headers.authorization = authHeaders.authorization = fresh.authorization;

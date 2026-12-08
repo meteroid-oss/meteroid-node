@@ -26,9 +26,11 @@ export interface PlansDraftPublishOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The plans draft operations, reached through the client's `plans.draft`. */
+/**
+ * The plans draft operations, reached through the client's `plans.draft`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class PlansDraft {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

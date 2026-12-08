@@ -103,9 +103,11 @@ export interface RateCardsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The rate cards operations, reached through the client's `rateCards`. */
+/**
+ * The rate cards operations, reached through the client's `rateCards`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class RateCards {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

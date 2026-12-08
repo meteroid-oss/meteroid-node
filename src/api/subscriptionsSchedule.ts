@@ -9,9 +9,11 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The subscriptions schedule operations, reached through the client's `subscriptions.schedule`. */
+/**
+ * The subscriptions schedule operations, reached through the client's `subscriptions.schedule`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsSchedule {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

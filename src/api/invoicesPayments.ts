@@ -37,9 +37,11 @@ export interface InvoicesPaymentsReverseOptions {
   idempotencyKey: string;
 }
 
-/** The invoices payments operations, reached through the client's `invoices.payments`. */
+/**
+ * The invoices payments operations, reached through the client's `invoices.payments`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class InvoicesPayments {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

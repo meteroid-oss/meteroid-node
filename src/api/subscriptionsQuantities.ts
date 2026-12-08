@@ -25,9 +25,11 @@ export interface SubscriptionsQuantitiesUpdateOptions {
   idempotencyKey: string;
 }
 
-/** The subscriptions quantities operations, reached through the client's `subscriptions.quantities`. */
+/**
+ * The subscriptions quantities operations, reached through the client's `subscriptions.quantities`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsQuantities {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

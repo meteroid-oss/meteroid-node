@@ -33,9 +33,11 @@ export interface SubscriptionsCouponsEndOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The subscriptions coupons operations, reached through the client's `subscriptions.coupons`. */
+/**
+ * The subscriptions coupons operations, reached through the client's `subscriptions.coupons`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsCoupons {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

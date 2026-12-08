@@ -70,9 +70,11 @@ export interface CreditUnitsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The credit units operations, reached through the client's `creditUnits`. */
+/**
+ * The credit units operations, reached through the client's `creditUnits`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CreditUnits {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -37,9 +37,11 @@ export interface SubscriptionsTrialExtendOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The subscriptions trial operations, reached through the client's `subscriptions.trial`. */
+/**
+ * The subscriptions trial operations, reached through the client's `subscriptions.trial`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsTrial {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

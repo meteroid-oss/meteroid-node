@@ -22,9 +22,11 @@ export interface SubscriptionsPlanChangeCreateOptions {
   idempotencyKey: string;
 }
 
-/** The subscriptions plan change operations, reached through the client's `subscriptions.planChange`. */
+/**
+ * The subscriptions plan change operations, reached through the client's `subscriptions.planChange`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsPlanChange {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -30,9 +30,11 @@ export interface CreditsWalletsCheckOptions {
   subscription?: string | undefined;
 }
 
-/** The credits wallets operations, reached through the client's `credits.wallets`. */
+/**
+ * The credits wallets operations, reached through the client's `credits.wallets`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CreditsWallets {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

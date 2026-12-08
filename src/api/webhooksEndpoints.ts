@@ -116,9 +116,11 @@ export interface WebhooksEndpointsTestOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The webhooks endpoints operations, reached through the client's `webhooks.endpoints`. */
+/**
+ * The webhooks endpoints operations, reached through the client's `webhooks.endpoints`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class WebhooksEndpoints {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

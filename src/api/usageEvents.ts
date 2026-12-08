@@ -41,9 +41,11 @@ export interface UsageEventsListForSubscriptionOptions {
   after?: string | undefined;
 }
 
-/** The usage events operations, reached through the client's `usage.events`. */
+/**
+ * The usage events operations, reached through the client's `usage.events`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class UsageEvents {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

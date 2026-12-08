@@ -5,12 +5,14 @@ import { WebhooksEndpoints } from "./webhooksEndpoints.js";
 import { WebhooksEvents } from "./webhooksEvents.js";
 import type { MeteroidRequestContext } from "../request.js";
 
-/** The webhooks operations, reached through the client's `webhooks`. */
+/**
+ * The webhooks operations, reached through the client's `webhooks`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Webhooks {
   private _deliveries?: WebhooksDeliveries;
   private _endpoints?: WebhooksEndpoints;
   private _events?: WebhooksEvents;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The deliveries operations. */

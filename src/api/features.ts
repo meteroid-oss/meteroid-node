@@ -98,9 +98,11 @@ export interface FeaturesUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The features operations, reached through the client's `features`. */
+/**
+ * The features operations, reached through the client's `features`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Features {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**
