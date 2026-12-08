@@ -88,9 +88,11 @@ export interface FeatureRequestsDeclineOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The feature requests operations, reached through the client's `featureRequests`. */
+/**
+ * The feature requests operations, reached through the client's `featureRequests`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class FeatureRequests {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -86,9 +86,11 @@ export interface LicensesRevokeOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The licenses operations, reached through the client's `licenses`. */
+/**
+ * The licenses operations, reached through the client's `licenses`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Licenses {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

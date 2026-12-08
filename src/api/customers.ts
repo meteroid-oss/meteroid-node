@@ -97,10 +97,12 @@ export interface CustomersUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The customers operations, reached through the client's `customers`. */
+/**
+ * The customers operations, reached through the client's `customers`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Customers {
   private _paymentMethods?: CustomersPaymentMethods;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The payment methods operations. */

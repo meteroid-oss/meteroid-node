@@ -63,9 +63,11 @@ export interface ProductsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The products operations, reached through the client's `products`. */
+/**
+ * The products operations, reached through the client's `products`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Products {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

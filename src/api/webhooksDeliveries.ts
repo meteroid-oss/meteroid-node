@@ -23,9 +23,11 @@ export interface WebhooksDeliveriesResendOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The webhooks deliveries operations, reached through the client's `webhooks.deliveries`. */
+/**
+ * The webhooks deliveries operations, reached through the client's `webhooks.deliveries`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class WebhooksDeliveries {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

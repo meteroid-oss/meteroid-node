@@ -52,9 +52,11 @@ export interface CreditsGrantsCreateOptions {
   idempotencyKey: string;
 }
 
-/** The credits grants operations, reached through the client's `credits.grants`. */
+/**
+ * The credits grants operations, reached through the client's `credits.grants`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CreditsGrants {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

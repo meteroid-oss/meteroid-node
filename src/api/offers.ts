@@ -61,9 +61,11 @@ export interface OffersUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The offers operations, reached through the client's `offers`. */
+/**
+ * The offers operations, reached through the client's `offers`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Offers {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

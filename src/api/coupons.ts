@@ -93,9 +93,11 @@ export interface CouponsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The coupons operations, reached through the client's `coupons`. */
+/**
+ * The coupons operations, reached through the client's `coupons`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Coupons {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

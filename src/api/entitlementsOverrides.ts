@@ -46,9 +46,11 @@ export interface EntitlementsOverridesCreateOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The entitlements overrides operations, reached through the client's `entitlements.overrides`. */
+/**
+ * The entitlements overrides operations, reached through the client's `entitlements.overrides`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class EntitlementsOverrides {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

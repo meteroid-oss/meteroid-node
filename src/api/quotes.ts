@@ -110,9 +110,11 @@ export interface QuotesSendOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The quotes operations, reached through the client's `quotes`. */
+/**
+ * The quotes operations, reached through the client's `quotes`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Quotes {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

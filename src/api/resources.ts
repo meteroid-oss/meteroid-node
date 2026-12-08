@@ -50,9 +50,11 @@ export interface ResourcesUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The resources operations, reached through the client's `resources`. */
+/**
+ * The resources operations, reached through the client's `resources`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Resources {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

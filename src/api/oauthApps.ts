@@ -60,9 +60,11 @@ export interface OauthAppsRotateSecretOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The oauth apps operations, reached through the client's `oauthApps`. */
+/**
+ * The oauth apps operations, reached through the client's `oauthApps`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class OauthApps {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

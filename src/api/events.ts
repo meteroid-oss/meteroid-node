@@ -72,9 +72,11 @@ export interface EventsVoidOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The events operations, reached through the client's `events`. */
+/**
+ * The events operations, reached through the client's `events`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Events {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

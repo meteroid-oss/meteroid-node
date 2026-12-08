@@ -27,9 +27,11 @@ export interface CustomersPaymentMethodsListOptions {
   order?: Order | undefined;
 }
 
-/** The customers payment methods operations, reached through the client's `customers.paymentMethods`. */
+/**
+ * The customers payment methods operations, reached through the client's `customers.paymentMethods`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CustomersPaymentMethods {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

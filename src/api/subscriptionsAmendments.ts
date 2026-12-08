@@ -25,9 +25,11 @@ export interface SubscriptionsAmendmentsCreateOptions {
   idempotencyKey: string;
 }
 
-/** The subscriptions amendments operations, reached through the client's `subscriptions.amendments`. */
+/**
+ * The subscriptions amendments operations, reached through the client's `subscriptions.amendments`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsAmendments {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

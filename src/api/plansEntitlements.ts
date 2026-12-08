@@ -46,9 +46,11 @@ export interface PlansEntitlementsCreateOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The plans entitlements operations, reached through the client's `plans.entitlements`. */
+/**
+ * The plans entitlements operations, reached through the client's `plans.entitlements`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class PlansEntitlements {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

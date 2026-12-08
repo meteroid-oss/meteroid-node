@@ -61,9 +61,11 @@ export interface CreditNotesCreateOptions {
   idempotencyKey: string;
 }
 
-/** The credit notes operations, reached through the client's `creditNotes`. */
+/**
+ * The credit notes operations, reached through the client's `creditNotes`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CreditNotes {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

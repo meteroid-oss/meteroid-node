@@ -61,9 +61,11 @@ export interface AddOnsUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The add ons operations, reached through the client's `addOns`. */
+/**
+ * The add ons operations, reached through the client's `addOns`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class AddOns {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

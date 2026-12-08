@@ -73,9 +73,11 @@ export interface ManagedQuantitiesUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The managed quantities operations, reached through the client's `managedQuantities`. */
+/**
+ * The managed quantities operations, reached through the client's `managedQuantities`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class ManagedQuantities {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -63,11 +63,13 @@ export interface UsageRetrieveSummaryOptions {
   metric?: string | undefined;
 }
 
-/** The usage operations, reached through the client's `usage`. */
+/**
+ * The usage operations, reached through the client's `usage`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Usage {
   private _costs?: UsageCostsApi;
   private _events?: UsageEvents;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The costs operations. */

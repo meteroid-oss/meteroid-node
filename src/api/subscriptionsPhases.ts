@@ -31,9 +31,11 @@ export interface SubscriptionsPhasesEditOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The subscriptions phases operations, reached through the client's `subscriptions.phases`. */
+/**
+ * The subscriptions phases operations, reached through the client's `subscriptions.phases`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class SubscriptionsPhases {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

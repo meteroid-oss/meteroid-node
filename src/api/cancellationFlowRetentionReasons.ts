@@ -69,9 +69,11 @@ export interface CancellationFlowRetentionReasonsArchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The cancellation flow retention reasons operations, reached through the client's `cancellationFlow.retentionReasons`. */
+/**
+ * The cancellation flow retention reasons operations, reached through the client's `cancellationFlow.retentionReasons`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CancellationFlowRetentionReasons {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

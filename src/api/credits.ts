@@ -41,11 +41,13 @@ export interface CreditsCreateTopUpOptions {
   idempotencyKey: string;
 }
 
-/** The credits operations, reached through the client's `credits`. */
+/**
+ * The credits operations, reached through the client's `credits`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Credits {
   private _grants?: CreditsGrants;
   private _wallets?: CreditsWallets;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The grants operations. */

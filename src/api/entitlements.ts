@@ -104,10 +104,12 @@ export interface EntitlementsListHistoryOptions {
   after?: string | undefined;
 }
 
-/** The entitlements operations, reached through the client's `entitlements`. */
+/**
+ * The entitlements operations, reached through the client's `entitlements`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Entitlements {
   private _overrides?: EntitlementsOverrides;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The overrides operations. */

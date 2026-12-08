@@ -30,9 +30,11 @@ export interface InvoicingEntitiesListOptions {
   order?: Order | undefined;
 }
 
-/** The invoicing entities operations, reached through the client's `invoicingEntities`. */
+/**
+ * The invoicing entities operations, reached through the client's `invoicingEntities`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class InvoicingEntities {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

@@ -8,9 +8,11 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The me operations, reached through the client's `me`. */
+/**
+ * The me operations, reached through the client's `me`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Me {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

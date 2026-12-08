@@ -73,9 +73,11 @@ export interface ConnectedAccountsCreateOnboardingLinkOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The connected accounts operations, reached through the client's `connectedAccounts`. */
+/**
+ * The connected accounts operations, reached through the client's `connectedAccounts`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class ConnectedAccounts {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

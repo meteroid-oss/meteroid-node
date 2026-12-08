@@ -80,9 +80,11 @@ export interface CheckoutSessionsCompleteOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The checkout sessions operations, reached through the client's `checkoutSessions`. */
+/**
+ * The checkout sessions operations, reached through the client's `checkoutSessions`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class CheckoutSessions {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

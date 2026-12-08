@@ -37,9 +37,11 @@ export interface UsageCostsApiListForSubscriptionOptions {
   groupBy?: string | undefined;
 }
 
-/** The usage costs operations, reached through the client's `usage.costs`. */
+/**
+ * The usage costs operations, reached through the client's `usage.costs`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class UsageCostsApi {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

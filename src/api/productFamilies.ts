@@ -70,9 +70,11 @@ export interface ProductFamiliesUnarchiveOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The product families operations, reached through the client's `productFamilies`. */
+/**
+ * The product families operations, reached through the client's `productFamilies`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class ProductFamilies {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**

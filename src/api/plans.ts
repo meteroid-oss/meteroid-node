@@ -95,11 +95,13 @@ export interface PlansListVersionsOptions {
   order?: Order | undefined;
 }
 
-/** The plans operations, reached through the client's `plans`. */
+/**
+ * The plans operations, reached through the client's `plans`, or on their own
+ * from `createMeteroidContext(options)`, which bundles no other API.
+ */
 export class Plans {
   private _draft?: PlansDraft;
   private _entitlements?: PlansEntitlements;
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /** The draft operations. */
