@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.0.0](https://github.com/meteroid-oss/meteroid-node/compare/v1.1.1...v2.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#44](https://github.com/meteroid-oss/meteroid-node/issues/44))
+* **api:** `POST webhook:invoice.accounting_pdf_generated`: added the new required request property `data/auto_collection`
+* **api:** `POST webhook:invoice.closed`: added the new required request property `data/auto_collection`
+* **api:** `POST webhook:invoice.consolidated`: added the new required request property `data/auto_collection`
+* **api:** `POST webhook:invoice.created`: added the new required request property `data/auto_collection`
+* **api:** `POST webhook:invoice.finalized`: added the new required request property `data/auto_collection`
+* **api:** `POST webhook:invoice.paid`: added the new required request property `data/auto_collection`
+* **api:** `POST webhook:invoice.voided`: added the new required request property `data/auto_collection`
+
+### Features
+
+* **api:** `POST webhook:invoice.accounting_pdf_generated`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** `POST webhook:invoice.closed`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** `POST webhook:invoice.consolidated`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** `POST webhook:invoice.created`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** `POST webhook:invoice.finalized`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** `POST webhook:invoice.paid`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** `POST webhook:invoice.voided`: added the new required request property `data/auto_collection` ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** add `GET /api/v2/dunning-policy`, `GET /api/v2/tenant`, `PATCH /api/v2/dunning-policy`, `PATCH /api/v2/tenant`, `POST /api/v2/credit-notes/{id}/finalize` and 1 more ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** update `GET /api/v2/credit-notes`, `GET /api/v2/credit-notes/{id}`, `GET /api/v2/invoices`, `GET /api/v2/invoices/{id}`, `GET /api/v2/pricing-pages/{family}` and 58 more ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#44](https://github.com/meteroid-oss/meteroid-node/issues/44)) ([cf5b933](https://github.com/meteroid-oss/meteroid-node/commit/cf5b933bf888b2cb672ea257d323a58f6cf887c4))
+
 ## [1.1.1](https://github.com/meteroid-oss/meteroid-node/compare/v1.1.0...v1.1.1) (2026-12-08)
 
 

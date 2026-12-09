@@ -28,7 +28,7 @@ import {
   type UploadBody,
 } from "./streaming.js";
 
-export const LIB_VERSION = "1.1.1"; // x-release-please-version
+export const LIB_VERSION = "2.0.0"; // x-release-please-version
 const USER_AGENT = `meteroid-typescript/${LIB_VERSION}`;
 /** Sent with every request unless the client or the call sets them, such as the API version. */
 const FIXED_HEADERS: Readonly<Record<string, string>> = {
