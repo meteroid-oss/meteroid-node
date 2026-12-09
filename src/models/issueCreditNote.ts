@@ -11,6 +11,7 @@ import {
 import { type CreditNoteType, CreditNoteTypeSerializer } from "./creditNoteType.js";
 import { type CreditedLine, CreditedLineSerializer } from "./creditedLine.js";
 import { type IssuedStatus, IssuedStatusSerializer } from "./issuedStatus.js";
+import { type RefundInput, RefundInputSerializer } from "./refundInput.js";
 /** A credit note an operator issues against a finalized invoice. */
 export interface IssueCreditNote {
   /**
@@ -30,6 +31,12 @@ export interface IssueCreditNote {
   memo?: string | null | undefined;
   /** Why it is issued. */
   reason?: string | null | undefined;
+  /**
+   * With `type: refund` and `status: finalized`: the note's `refunded` amount given back as
+   * it is issued. Without it, no money moves (`refund_status: not_started`) until it is
+   * refunded from the dashboard.
+   */
+  refund?: RefundInput | null | undefined;
   /** `finalized` by default. */
   status?: IssuedStatus | undefined;
   /**
@@ -51,6 +58,7 @@ export const IssueCreditNoteSerializer = {
         "lines",
         "memo",
         "reason",
+        "refund",
         "status",
         "type",
       ]),
@@ -80,6 +88,10 @@ export const IssueCreditNoteSerializer = {
         json["reason"] != null
           ? decodeString(json["reason"], path, "reason")
           : json["reason"],
+      refund:
+        json["refund"] != null
+          ? RefundInputSerializer.parse(json["refund"], decodePath(path, "refund"))
+          : json["refund"],
       status:
         json["status"] != null
           ? IssuedStatusSerializer.parse(json["status"], decodePath(path, "status"))
@@ -100,6 +112,7 @@ export const IssueCreditNoteSerializer = {
         "lines",
         "memo",
         "reason",
+        "refund",
         "status",
         "type",
       ]),
@@ -112,6 +125,10 @@ export const IssueCreditNoteSerializer = {
           : undefined,
       memo: value.memo,
       reason: value.reason,
+      refund:
+        value.refund != null
+          ? RefundInputSerializer.serialize(value.refund)
+          : value.refund,
       status:
         value.status != null ? IssuedStatusSerializer.serialize(value.status) : undefined,
       type:

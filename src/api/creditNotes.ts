@@ -61,6 +61,30 @@ export interface CreditNotesCreateOptions {
   idempotencyKey: string;
 }
 
+/** The query and header parameters of `finalize`. */
+export interface CreditNotesFinalizeOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `void`. */
+export interface CreditNotesVoidOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
 /**
  * The credit notes operations, reached through the client's `creditNotes`, or on their own
  * from `createMeteroidContext(options)`, which bundles no other API.
@@ -122,7 +146,9 @@ export class CreditNotes {
    * Credits a finalized invoice, by line (`lines`, each by its id on the invoice) or in full, as
    * the dashboard does: the credit goes back as `type` says (to the customer's
    * balance, refunded, or the invoice's debt cancelled), its tax reversed as it was charged.
-   * Finalized at once unless `status: draft`. An `Idempotency-Key` is required: a retry never
+   * Finalized at once unless `status: draft`. A refund note gives its money back as it is issued
+   * when `refund` says how: through the payment provider, or recorded as refunded outside
+   * Meteroid; its `refund_status` follows. An `Idempotency-Key` is required: a retry never
    * credits twice.
    */
   public create(
@@ -167,6 +193,24 @@ export class CreditNotes {
   }
 
   /**
+   * Finalize a draft credit note
+   *
+   * Issues it now: numbered and dated, its credit applied as its `type` says (to the customer's
+   * balance, refunded, or the invoice's debt cancelled), as the dashboard issues a draft.
+   */
+  public finalize(
+    id: string,
+    options?: CreditNotesFinalizeOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<CreditNote> {
+    const request = new MeteroidRequest("POST", "/api/v2/credit-notes/{id}/finalize");
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, CreditNoteSerializer.parse, requestOptions);
+  }
+
+  /**
    * Download a credit note's PDF
    *
    * `404` until it is generated, shortly after the note is finalized: see `files.pdf`.
@@ -179,6 +223,26 @@ export class CreditNotes {
 
     request.setPathParam("id", id);
     return request.sendBinary(this.requestCtx, requestOptions);
+  }
+
+  /**
+   * Void a credit note
+   *
+   * Cancels a finalized credit note: the credit it returned to the customer's balance is taken
+   * back and its invoice owes again what the note credited. A `credit_note.voided` webhook follows.
+   * Refused for the note of a voided invoice, and for one whose money was refunded or whose
+   * cancelled debt was carried to a later invoice.
+   */
+  public void(
+    id: string,
+    options?: CreditNotesVoidOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<CreditNote> {
+    const request = new MeteroidRequest("POST", "/api/v2/credit-notes/{id}/void");
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    return request.send(this.requestCtx, CreditNoteSerializer.parse, requestOptions);
   }
 
   /**

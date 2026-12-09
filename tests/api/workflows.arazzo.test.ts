@@ -48,6 +48,7 @@ import { CreateRateCardSerializer } from "../../src/models/createRateCard.js";
 import { CreateResourceTypeSerializer } from "../../src/models/createResourceType.js";
 import { CreateRetentionOfferSerializer } from "../../src/models/createRetentionOffer.js";
 import { CreateRetentionReasonSerializer } from "../../src/models/createRetentionReason.js";
+import { CreateRolloutSerializer } from "../../src/models/createRollout.js";
 import { CreateSpendLimitSerializer } from "../../src/models/createSpendLimit.js";
 import { CreateSubscriptionSerializer } from "../../src/models/createSubscription.js";
 import { CreateTopUpSerializer } from "../../src/models/createTopUp.js";
@@ -81,10 +82,12 @@ import { MarkPaidSerializer } from "../../src/models/markPaid.js";
 import { MetricSerializer } from "../../src/models/metric.js";
 import { MetricListSerializer } from "../../src/models/metricList.js";
 import { OfferSerializer } from "../../src/models/offer.js";
+import { PaymentMethodListSerializer } from "../../src/models/paymentMethodList.js";
 import { PlanSerializer } from "../../src/models/plan.js";
 import { PlanDraftSerializer } from "../../src/models/planDraft.js";
 import { PlanPhasesInputSerializer } from "../../src/models/planPhasesInput.js";
 import { PlanVersionListSerializer } from "../../src/models/planVersionList.js";
+import { PriceChangeListSerializer } from "../../src/models/priceChangeList.js";
 import { ProductSerializer } from "../../src/models/product.js";
 import { ProductFamilySerializer } from "../../src/models/productFamily.js";
 import { ProductListSerializer } from "../../src/models/productList.js";
@@ -106,13 +109,17 @@ import { RetentionOfferDefinitionSerializer } from "../../src/models/retentionOf
 import { RetentionReasonSerializer } from "../../src/models/retentionReason.js";
 import { RetentionReasonListSerializer } from "../../src/models/retentionReasonList.js";
 import { RetentionSettingsSerializer } from "../../src/models/retentionSettings.js";
+import { RolloutSerializer } from "../../src/models/rollout.js";
+import { RolloutSubscriptionListSerializer } from "../../src/models/rolloutSubscriptionList.js";
 import { ScheduleSerializer } from "../../src/models/schedule.js";
+import { ScheduleRolloutSerializer } from "../../src/models/scheduleRollout.js";
 import { SendQuoteSerializer } from "../../src/models/sendQuote.js";
 import { SentQuoteSerializer } from "../../src/models/sentQuote.js";
 import { SetRatesSerializer } from "../../src/models/setRates.js";
 import { SpendLimitSerializer } from "../../src/models/spendLimit.js";
 import { SubscriptionSerializer } from "../../src/models/subscription.js";
 import { SubscriptionListSerializer } from "../../src/models/subscriptionList.js";
+import { TenantSerializer } from "../../src/models/tenant.js";
 import { TimelineSerializer } from "../../src/models/timeline.js";
 import { TimelineEditSerializer } from "../../src/models/timelineEdit.js";
 import { TimelinePreviewSerializer } from "../../src/models/timelinePreview.js";
@@ -121,10 +128,13 @@ import { TrialEndPreviewSerializer } from "../../src/models/trialEndPreview.js";
 import { UpcomingInvoiceSerializer } from "../../src/models/upcomingInvoice.js";
 import { UpdateCreditUnitSerializer } from "../../src/models/updateCreditUnit.js";
 import { UpdateCustomerSerializer } from "../../src/models/updateCustomer.js";
+import { UpdateInvoiceSerializer } from "../../src/models/updateInvoice.js";
 import { UpdatePlanSerializer } from "../../src/models/updatePlan.js";
 import { UpdateRetentionOfferSerializer } from "../../src/models/updateRetentionOffer.js";
 import { UpdateRetentionSettingsSerializer } from "../../src/models/updateRetentionSettings.js";
+import { UpdateTenantSerializer } from "../../src/models/updateTenant.js";
 import { UpdateWalletSerializer } from "../../src/models/updateWallet.js";
+import { UpdateWebhookEndpointSerializer } from "../../src/models/updateWebhookEndpoint.js";
 import { UsageEstimateSerializer } from "../../src/models/usageEstimate.js";
 import { UsageEventListSerializer } from "../../src/models/usageEventList.js";
 import { UsageReportSerializer } from "../../src/models/usageReport.js";
@@ -132,8 +142,10 @@ import { VoidEventSerializer } from "../../src/models/voidEvent.js";
 import { WalletSerializer } from "../../src/models/wallet.js";
 import { WalletCheckSerializer } from "../../src/models/walletCheck.js";
 import { WebhookDeliverySerializer } from "../../src/models/webhookDelivery.js";
+import { WebhookDeliveryListSerializer } from "../../src/models/webhookDeliveryList.js";
 import { WebhookEndpointSerializer } from "../../src/models/webhookEndpoint.js";
 import { WebhookEndpointListSerializer } from "../../src/models/webhookEndpointList.js";
+import { WebhookEventListSerializer } from "../../src/models/webhookEventList.js";
 import { WebhookSecretSerializer } from "../../src/models/webhookSecret.js";
 
 const BASE_URL = process.env["METEROID_TEST_BASE_URL"];
@@ -8640,6 +8652,538 @@ test("void-mistaken-invoice", { skip: SKIP }, async () => {
   void ctx;
 });
 
+test("card-payment-refunded", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["pay-ref-fee-",{"$expr":"inputs.run"}]},"name":"Platform fee"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"49","type":"flat"},"option":"*"}],"product":{"$concat":["pay-ref-fee-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Platform"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["pay-ref-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "merchant",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","email":"owner@bakery.example","external_id":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"name":"Corner Bakery"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"activation":"on_checkout","customer":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]},"plan":{"$concat":["pay-ref-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-ref-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.session"] = pointer(response.body, "/checkout_session/id");
+  }
+  await step(
+      "pay-by-card",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.complete(str(resolve({"$expr":"steps.subscribe.outputs.session"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":4900}]],"text":"$response.body#/data/0/total == 4900"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.paid.outputs.invoice"] = pointer(response.body, "/data/0/id");
+  }
+  {
+    const response = await step(
+      "refund",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.create(IssueCreditNoteSerializer.parse(parseJson(stringifyJson(resolve({"invoice":{"$expr":"steps.paid.outputs.invoice"},"reason":"Merchant churned in the first week","refund":{"method":"payment_method"},"type":"refund"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-ref-note-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"refund"}]],"text":"$response.body#/type == \"refund\""},{"any":[[{"op":"\u003c","pointer":"/total","subject":"body","value":0}]],"text":"$response.body#/total \u003c 0"},{"any":[[{"op":"==","pointer":"/refunded","subject":"body","value":4900}]],"text":"$response.body#/refunded == 4900"},{"any":[[{"op":"==","pointer":"/credited","subject":"body","value":0}]],"text":"$response.body#/credited == 0"},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":0}]],"text":"$response.body#/debt_cancelled == 0"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.refund.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "money-sent-back",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.retrieve(str(resolve({"$expr":"steps.refund.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/invoice/id","subject":"body","value":{"$expr":"steps.paid.outputs.invoice"}}]],"text":"$response.body#/invoice/id == $steps.paid.outputs.invoice"},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/refund_status","subject":"body","value":"succeeded"}]],"text":"$response.body#/refund_status == \"succeeded\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "card-refunded",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.paid.outputs.invoice"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"},{"any":[[{"op":"==","pointer":"/credit_notes/0/id","subject":"body","value":{"$expr":"steps.refund.outputs.id"}}]],"text":"$response.body#/credit_notes/0/id == $steps.refund.outputs.id"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/0/type","subject":"body","value":"payment"}]],"text":"$response.body#/payments/0/type == \"payment\""},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"refunded"}]],"text":"$response.body#/payments/0/status == \"refunded\""},{"any":[[{"op":"==","pointer":"/payments/0/amount_refunded","subject":"body","value":4900}]],"text":"$response.body#/payments/0/amount_refunded == 4900"},{"any":[[{"op":"==","pointer":"/payments/1/type","subject":"body","value":"refund"}]],"text":"$response.body#/payments/1/type == \"refund\""},{"any":[[{"op":"==","pointer":"/payments/1/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/1/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/1/amount","subject":"body","value":4900}]],"text":"$response.body#/payments/1/amount == 4900"},{"any":[[{"op":"==","pointer":"/payments/1/credit_note/id","subject":"body","value":{"$expr":"steps.refund.outputs.id"}}]],"text":"$response.body#/payments/1/credit_note/id == $steps.refund.outputs.id"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "refunded-once",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.create(IssueCreditNoteSerializer.parse(parseJson(stringifyJson(resolve({"invoice":{"$expr":"steps.paid.outputs.invoice"},"type":"refund"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-ref-note-2-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":422}],[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 422 || $statusCode == 409"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("invoice-written-off", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "merchant",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["pay-wo-",{"$expr":"inputs.run"}]},"name":"Closed Diner"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "issued",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["pay-wo-",{"$expr":"inputs.run"}]},"lines":[{"name":"Terminal setup","quantity":"1","unit_price":"250"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-wo-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":25000}]],"text":"$response.body#/total == 25000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.issued.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "part-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.payments.create(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), RecordPaymentSerializer.parse(parseJson(stringifyJson(resolve({"amount":10000,"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-wo-wire-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"partially_paid"}]],"text":"$response.body#/payment_status == \"partially_paid\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "write-off",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.markUncollectible(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["pay-wo-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"uncollectible"}]],"text":"$response.body#/status == \"uncollectible\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":10000}]],"text":"$response.body#/amount_paid == 10000"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "void-refused",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.void(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["pay-wo-void-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"invoice_not_finalized"}]],"text":"$response.body#/code == \"invoice_not_finalized\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "written-off-listed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ customer: str(resolve({"$concat":["pay-wo-",{"$expr":"inputs.run"}]}, ctx)), status: list(resolve(["uncollectible"], ctx)).map((item) => str(item) as never) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":15000}]],"text":"$response.body#/data/0/amount_due == 15000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "late-payment-taken",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.payments.create(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), RecordPaymentSerializer.parse(parseJson(stringifyJson(resolve({"amount":15000,"reference":{"$concat":["WIRE-LATE-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-wo-late-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":25000}]],"text":"$response.body#/amount_paid == 25000"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due == 0"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/1/amount","subject":"body","value":15000}]],"text":"$response.body#/payments/1/amount == 15000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid-listed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ customer: str(resolve({"$concat":["pay-wo-",{"$expr":"inputs.run"}]}, ctx)), paymentStatus: list(resolve(["paid"], ctx)).map((item) => str(item) as never) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/0/status == \"finalized\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "none-written-off",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ customer: str(resolve({"$concat":["pay-wo-",{"$expr":"inputs.run"}]}, ctx)), status: list(resolve(["uncollectible"], ctx)).map((item) => str(item) as never) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("credit-note-drafted-then-voided", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "merchant",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["pay-cnv-",{"$expr":"inputs.run"}]},"name":"Harbor Cafe"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "issued",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["pay-cnv-",{"$expr":"inputs.run"}]},"lines":[{"name":"Card reader","quantity":"2","unit_price":"100"},{"name":"Setup","quantity":"1","unit_price":"50"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-cnv-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":25000}]],"text":"$response.body#/total == 25000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.issued.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.issued.outputs.readers"] = pointer(response.body, "/lines/0/id");
+  }
+  {
+    const response = await step(
+      "drafted",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.create(IssueCreditNoteSerializer.parse(parseJson(stringifyJson(resolve({"invoice":{"$expr":"steps.issued.outputs.id"},"lines":[{"line":{"$expr":"steps.issued.outputs.readers"},"quantity":"1"}],"reason":"Card reader returned","status":"draft","type":"debt_cancellation"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-cnv-note-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":10000}]],"text":"$response.body#/debt_cancelled == 10000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.drafted.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "draft-credits-nothing",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":25000}]],"text":"$response.body#/amount_due == 25000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "draft-not-voided",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.void(str(resolve({"$expr":"steps.drafted.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "finalized",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.finalize(str(resolve({"$expr":"steps.drafted.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["pay-cnv-finalize-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/debt_cancelled","subject":"body","value":10000}]],"text":"$response.body#/debt_cancelled == 10000"},{"any":[[{"op":"!=","pointer":"/finalized_at","subject":"body","value":null}]],"text":"$response.body#/finalized_at != null"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "credited",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":15000}]],"text":"$response.body#/amount_due == 15000"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "finalized-once",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.finalize(str(resolve({"$expr":"steps.drafted.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["pay-cnv-finalize-2-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "voided",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.void(str(resolve({"$expr":"steps.drafted.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["pay-cnv-void-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"voided"}]],"text":"$response.body#/status == \"voided\""},{"any":[[{"op":"!=","pointer":"/voided_at","subject":"body","value":null}]],"text":"$response.body#/voided_at != null"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "owed-again",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":25000}]],"text":"$response.body#/amount_due == 25000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "voided-once",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.void(str(resolve({"$expr":"steps.drafted.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["pay-cnv-void-2-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "listed-voided",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.list({ invoice: str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : CreditNoteListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"voided"}]],"text":"$response.body#/data/0/status == \"voided\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("invoice-auto-collection-paused", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "merchant",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["pay-ac-",{"$expr":"inputs.run"}]},"name":"Lakeside Books"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "issued",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["pay-ac-",{"$expr":"inputs.run"}]},"lines":[{"name":"Monthly processing minimum","quantity":"1","unit_price":"120"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-ac-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":12000}]],"text":"$response.body#/total == 12000"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.issued.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "open",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"unpaid"}]],"text":"$response.body#/payment_status == \"unpaid\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":0}]],"text":"$response.body#/payment_attempt_count == 0"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paused",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.update(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), UpdateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"auto_collection":false}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":12000}]],"text":"$response.body#/amount_due == 12000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "still-paused",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "resumed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.update(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), UpdateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"auto_collection":true}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.markPaid(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), MarkPaidSerializer.parse(parseJson(stringifyJson(resolve({"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["pay-ac-paid-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid-not-changed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.update(str(resolve({"$expr":"steps.issued.outputs.id"}, ctx)), UpdateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"auto_collection":false}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("dunning-policy", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  await step(
+      "tenant",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.tenantApi.retrieve().withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TenantSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/livemode","subject":"body","value":false}]],"text":"$response.body#/livemode == false"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "default-saved",
+      () =>
+        httpCall(
+          "PATCH",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          resolve({"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "read",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/retries/0/delay_days","subject":"body","value":3}]],"text":"$response.body#/retries/0/delay_days == 3"},{"any":[[{"op":"==","pointer":"/retries/1/delay_days","subject":"body","value":5}]],"text":"$response.body#/retries/1/delay_days == 5"},{"any":[[{"op":"==","pointer":"/retries/2/delay_days","subject":"body","value":7}]],"text":"$response.body#/retries/2/delay_days == 7"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \"none\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "shorter",
+      () =>
+        httpCall(
+          "PATCH",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          resolve({"retries":[{"delay_days":1},{"delay_days":2}]}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}],[{"op":"==","subject":"status","value":403}]],"text":"$statusCode == 200 || $statusCode == 403"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "cancel-without-retry",
+      () =>
+        httpCall(
+          "PATCH",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          resolve({"retries":[],"when_exhausted":"cancel_subscription"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":422}]],"text":"$statusCode == 422"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"validation_failed"}]],"text":"$response.body#/code == \"validation_failed\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "default-back",
+      () =>
+        httpCall(
+          "PATCH",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          resolve({"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \"none\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
 test("negotiated-rate-estimate-licensed", { skip: SKIP }, async () => {
   const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
   const ctx: Context = {};
@@ -9406,6 +9950,252 @@ test("billing-webhooks", { skip: SKIP }, async () => {
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":404}]],"text":"$statusCode == 404"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"not_found"}]],"text":"$response.body#/code == \"not_found\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("business-webhooks-delivered", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  {
+    const response = await step(
+      "create",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.create(CreateWebhookEndpointSerializer.parse(parseJson(stringifyJson(resolve({"description":{"$concat":["Business events ",{"$expr":"inputs.run"}]},"event_types":["subscription.created","subscription.cancelled","invoice.finalized","invoice.paid","invoice.voided","credit_note.finalized"],"url":"http://receiver:8080/hook"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-hook-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreatedWebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/event_types/length","subject":"body","value":6}]],"text":"$response.body#/event_types/length == 6"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.create.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.create.outputs.secret"] = pointer(response.body, "/secret");
+  }
+  await step(
+      "point-at-receiver",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.update(str(resolve({"$expr":"steps.create.outputs.id"}, ctx)), UpdateWebhookEndpointSerializer.parse(parseJson(stringifyJson(resolve({"url":{"$concat":["http://receiver:8080/hook?secret=",{"$expr":"steps.create.outputs.secret"}]}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/disabled","subject":"body","value":false}]],"text":"$response.body#/disabled == false"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "wrong-secret",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.create(CreateWebhookEndpointSerializer.parse(parseJson(stringifyJson(resolve({"event_types":["plan.archived"],"url":"http://receiver:8080/hook?secret=whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-hook-wrong-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreatedWebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.wrong-secret.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"name":"Phone numbers"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"15","type":"flat"},"option":"*"}],"product":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Numbers"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["comm-biz-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"name":"Hooked Labs"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.invoice.outputs.id"] = pointer(response.body, "/data/0/id");
+  }
+  await step(
+      "paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.markPaid(str(resolve({"$expr":"steps.invoice.outputs.id"}, ctx)), MarkPaidSerializer.parse(parseJson(stringifyJson(resolve({"reference":{"$concat":["WIRE-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-paid-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "credit",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.create(IssueCreditNoteSerializer.parse(parseJson(stringifyJson(resolve({"invoice":{"$expr":"steps.invoice.outputs.id"},"reason":"Outage credit","type":"credit_to_balance"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-note-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "one-off",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["comm-biz-",{"$expr":"inputs.run"}]},"lines":[{"name":"Number porting","quantity":"1","unit_price":"10"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-one-off-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.one-off.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "void",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.void(str(resolve({"$expr":"steps.one-off.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["comm-biz-void-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "cancel",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.cancel(str(resolve({"$concat":["comm-biz-",{"$expr":"inputs.run"}]}, ctx)), CancelSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"reason":"Moved to another provider","when":{"type":"immediate"}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["comm-biz-cancel-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ChangeResultSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \"applied\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "delivered",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.listDeliveries(str(resolve({"$expr":"steps.create.outputs.id"}, ctx)), { status: list(resolve(["succeeded"], ctx)).map((item) => str(item) as never), limit: num(resolve(100, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : WebhookDeliveryListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"\u003e=","pointer":"/data/length","subject":"body","value":7}]],"text":"$response.body#/data/length \u003e= 7"}], ctx),
+      { afterMs: 2000, limit: 30 }
+    );
+  await step(
+      "none-failing",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.listDeliveries(str(resolve({"$expr":"steps.create.outputs.id"}, ctx)), { status: list(resolve(["failed"], ctx)).map((item) => str(item) as never) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : WebhookDeliveryListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "endpoint-healthy",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.retrieve(str(resolve({"$expr":"steps.create.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/consecutive_failures","subject":"body","value":0}]],"text":"$response.body#/consecutive_failures == 0"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "cancelled-event",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.events.list({ type: list(resolve(["subscription.cancelled"], ctx)).map((item) => str(item) as never) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : WebhookEventListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"\u003e","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length \u003e 0"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"subscription.cancelled"}]],"text":"$response.body#/data/0/type == \"subscription.cancelled\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "wrong-secret-test",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.test(str(resolve({"$expr":"steps.wrong-secret.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["comm-biz-hook-wrong-test-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookDeliverySerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.wrong-secret-test.outputs.delivery"] = pointer(response.body, "/id");
+  }
+  await step(
+      "wrong-secret-refused",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.deliveries.retrieve(str(resolve({"$expr":"steps.wrong-secret-test.outputs.delivery"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookDeliverySerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/last_response_status","subject":"body","value":401}]],"text":"$response.body#/last_response_status == 401"},{"any":[[{"op":"!=","pointer":"/status","subject":"body","value":"succeeded"}]],"text":"$response.body#/status != \"succeeded\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "retire",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.archive(str(resolve({"$expr":"steps.create.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["comm-biz-hook-archive-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "retire-wrong",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.webhooks.endpoints.archive(str(resolve({"$expr":"steps.wrong-secret.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["comm-biz-hook-wrong-archive-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : WebhookEndpointSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
       { afterMs: 0, limit: 0 }
     );
   void ctx;
@@ -10770,6 +11560,373 @@ test("checkout-signup", { skip: SKIP }, async () => {
           return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : CheckoutSessionListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("checkout-completed", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["cs-pay-stream-",{"$expr":"inputs.run"}]},"name":"Streaming"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "individual",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"11.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-pay-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Individual"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","email":"nina.park@example.com","external_id":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"name":"Nina Park"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"activation":"on_checkout","customer":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["cs-nina-",{"$expr":"inputs.run"}]},"plan":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["cs-nina-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"pending_activation"}]],"text":"$response.body#/status == \"pending_activation\""},{"any":[[{"op":"==","pointer":"/invoicing/charge_automatically","subject":"body","value":true}]],"text":"$response.body#/invoicing/charge_automatically == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.session"] = pointer(response.body, "/checkout_session/id");
+  }
+  await step(
+      "pay",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.complete(str(resolve({"$expr":"steps.subscribe.outputs.session"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""},{"any":[[{"op":"==","pointer":"/subscription/id","subject":"body","value":{"$expr":"steps.subscribe.outputs.id"}}]],"text":"$response.body#/subscription/id == $steps.subscribe.outputs.id"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid-once",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.complete(str(resolve({"$expr":"steps.subscribe.outputs.session"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "active",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["cs-nina-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1199}]],"text":"$response.body#/mrr/amount == 1199"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "card-saved",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.paymentMethods.list(str(resolve({"$concat":["cs-nina-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : PaymentMethodListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"card"}]],"text":"$response.body#/data/0/type == \"card\""},{"any":[[{"op":"==","pointer":"/data/0/default","subject":"body","value":true}]],"text":"$response.body#/data/0/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "first-invoice-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/0/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/0/amount_paid","subject":"body","value":1199}]],"text":"$response.body#/data/0/amount_paid == 1199"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/0/amount_due == 0"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice-paid.outputs.invoice"] = pointer(response.body, "/data/0/id");
+  }
+  await step(
+      "card-payment",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.first-invoice-paid.outputs.invoice"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/type","subject":"body","value":"payment"}]],"text":"$response.body#/payments/0/type == \"payment\""},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":1199}]],"text":"$response.body#/payments/0/amount == 1199"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "second-customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","email":"omar.haddad@example.com","external_id":{"$concat":["cs-omar-",{"$expr":"inputs.run"}]},"name":"Omar Haddad"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.second-customer.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "pricing-page-checkout",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.create(CreateCheckoutSessionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["cs-omar-",{"$expr":"inputs.run"}]},"plan":{"$concat":["cs-pay-individual-",{"$expr":"inputs.run"}]},"success_url":"https://stream.example/welcome"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["cs-omar-checkout-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"self_serve"}]],"text":"$response.body#/type == \"self_serve\""},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"created"}]],"text":"$response.body#/status == \"created\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.pricing-page-checkout.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "pricing-page-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.complete(str(resolve({"$expr":"steps.pricing-page-checkout.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.pricing-page-paid.outputs.subscription"] = pointer(response.body, "/subscription/id");
+  }
+  await step(
+      "created-on-payment",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$expr":"steps.pricing-page-paid.outputs.subscription"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/customer/id","subject":"body","value":{"$expr":"steps.second-customer.outputs.id"}}]],"text":"$response.body#/customer/id == $steps.second-customer.outputs.id"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "pricing-page-invoice-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.pricing-page-paid.outputs.subscription"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  void ctx;
+});
+
+test("upgrade-checkout-required", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]},"name":"Streaming"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "individual",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"11.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Individual"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.individual.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish-individual",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "family",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"19.99","type":"flat"},"option":"*"}],"product":{"$concat":["cs-up-stream-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Family"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.family.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish-family",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["cs-up-family-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","email":"ines.silva@example.com","external_id":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"name":"Ines Silva"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["cs-ines-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["cs-up-individual-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["cs-ines-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "upgrade",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.planChange.create(str(resolve({"$concat":["cs-ines-",{"$expr":"inputs.run"}]}, ctx)), ChangePlanSerializer.parse(parseJson(stringifyJson(resolve({"checkout":{"cancel_url":"https://stream.example/account","success_url":"https://stream.example/family"},"plan":{"$concat":["cs-up-family-",{"$expr":"inputs.run"}]},"when":{"type":"immediate"}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["cs-ines-upgrade-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ChangeResultSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"checkout_required"}]],"text":"$response.body#/status == \"checkout_required\""},{"any":[[{"op":"==","pointer":"/invoices/length","subject":"body","value":0}]],"text":"$response.body#/invoices/length == 0"},{"any":[[{"op":"==","pointer":"/subscription/plan/id","subject":"body","value":{"$expr":"steps.individual.outputs.id"}}]],"text":"$response.body#/subscription/plan/id == $steps.individual.outputs.id"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upgrade.outputs.checkout"] = pointer(response.body, "/checkout/id");
+    ctx["steps.upgrade.outputs.url"] = pointer(response.body, "/checkout/url");
+  }
+  await step(
+      "checkout",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.retrieve(str(resolve({"$expr":"steps.upgrade.outputs.checkout"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/type == \"plan_change\""},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"created"}]],"text":"$response.body#/status == \"created\""},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.family.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.family.outputs.id"},{"any":[[{"op":"==","pointer":"/url","subject":"body","value":{"$expr":"steps.upgrade.outputs.url"}}]],"text":"$response.body#/url == $steps.upgrade.outputs.url"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan-unchanged",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["cs-ines-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.individual.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.individual.outputs.id"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1199}]],"text":"$response.body#/mrr/amount == 1199"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.complete(str(resolve({"$expr":"steps.upgrade.outputs.checkout"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"completed"}]],"text":"$response.body#/status == \"completed\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid-once",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.checkoutSessions.complete(str(resolve({"$expr":"steps.upgrade.outputs.checkout"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CheckoutSessionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "on-family",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["cs-ines-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""},{"any":[[{"op":"==","pointer":"/plan/id","subject":"body","value":{"$expr":"steps.family.outputs.id"}}]],"text":"$response.body#/plan/id == $steps.family.outputs.id"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1999}]],"text":"$response.body#/mrr/amount == 1999"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  {
+    const response = await step(
+      "upgrade-invoice-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1199}]],"text":"$response.body#/data/0/total == 1199"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/0/amount_due == 0"},{"any":[[{"op":"==","pointer":"/data/1/type","subject":"body","value":"adjustment"}]],"text":"$response.body#/data/1/type == \"adjustment\""},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":1999}]],"text":"$response.body#/data/1/total == 1999"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/1/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/1/amount_paid","subject":"body","value":1999}]],"text":"$response.body#/data/1/amount_paid == 1999"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.upgrade-invoice-paid.outputs.first"] = pointer(response.body, "/data/0/id");
+    ctx["steps.upgrade-invoice-paid.outputs.invoice"] = pointer(response.body, "/data/1/id");
+  }
+  await step(
+      "individual-period-cancelled",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.list({ invoice: str(resolve({"$expr":"steps.upgrade-invoice-paid.outputs.first"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : CreditNoteListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/origin","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/origin == \"plan_change\""},{"any":[[{"op":"==","pointer":"/data/0/debt_cancelled","subject":"body","value":1199}]],"text":"$response.body#/data/0/debt_cancelled == 1199"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "upgrade-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.upgrade-invoice-paid.outputs.invoice"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":1999}]],"text":"$response.body#/payments/0/amount == 1999"}], ctx),
       { afterMs: 0, limit: 0 }
     );
   void ctx;
@@ -13371,6 +14528,1842 @@ test("clock-term-ends", { skip: SKIP }, async () => {
   void ctx;
 });
 
+test("clock-card-renewal-charged", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.plan.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"name":"Autopay Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-autopay-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice-paid.outputs.id"] = pointer(response.body, "/data/0/id");
+    ctx["steps.first-invoice-paid.outputs.due_date"] = pointer(response.body, "/data/0/due_date");
+  }
+  {
+    const response = await step(
+      "upcoming",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "first-renewal-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2500}]],"text":"$response.body#/data/1/total == 2500"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/1/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/1/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/data/1/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/data/1/amount_due","subject":"body","value":0}]],"text":"$response.body#/data/1/amount_due == 0"},{"any":[[{"op":"==","pointer":"/data/1/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_start == $steps.subscribe.outputs.period_end"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-renewal-paid.outputs.id"] = pointer(response.body, "/data/1/id");
+    ctx["steps.first-renewal-paid.outputs.due_date"] = pointer(response.body, "/data/1/due_date");
+  }
+  await step(
+      "charged-to-the-card",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.first-renewal-paid.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/0/status == \"settled\""},{"any":[[{"op":"==","pointer":"/payments/0/amount","subject":"body","value":2500}]],"text":"$response.body#/payments/0/amount == 2500"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "upcoming-again",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming-again.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews-again",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming-again.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-again-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "second-renewal-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":2500}]],"text":"$response.body#/data/2/total == 2500"},{"any":[[{"op":"==","pointer":"/data/2/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/2/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/data/2/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/data/2/amount_paid == 2500"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.second-renewal-paid.outputs.id"] = pointer(response.body, "/data/2/id");
+    ctx["steps.second-renewal-paid.outputs.due_date"] = pointer(response.body, "/data/2/due_date");
+  }
+  await step(
+      "still-active",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-autopay-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("clock-card-decline-recovered", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.plan.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-recover-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"name":"Recover Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-recover-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/data/0/payment_status == \"paid\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice-paid.outputs.id"] = pointer(response.body, "/data/0/id");
+    ctx["steps.first-invoice-paid.outputs.due_date"] = pointer(response.body, "/data/0/due_date");
+  }
+  await step(
+      "card-runs-dry",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "upcoming",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-recover-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2500}]],"text":"$response.body#/total == 2500"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "renewal-declined",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2500}]],"text":"$response.body#/data/1/total == 2500"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/1/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/data/1/amount_due","subject":"body","value":2500}]],"text":"$response.body#/data/1/amount_due == 2500"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.renewal-declined.outputs.id"] = pointer(response.body, "/data/1/id");
+    ctx["steps.renewal-declined.outputs.due_date"] = pointer(response.body, "/data/1/due_date");
+  }
+  {
+    const response = await step(
+      "declined-payment",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.renewal-declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payments/0/status","subject":"body","value":"failed"}]],"text":"$response.body#/payments/0/status == \"failed\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.declined-payment.outputs.next_attempt"] = pointer(response.body, "/next_payment_attempt_at");
+  }
+  await step(
+      "still-active-while-retrying",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-recover-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "new-card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-recover-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "retry-day",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$expr":"steps.declined-payment.outputs.next_attempt"},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "retry-day-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  await step(
+      "retry-paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.renewal-declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due == 0"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "active",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-recover-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("clock-card-retries-exhausted", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.plan.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"name":"Dunned Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-dunned-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice-declined",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \"errored\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice-declined.outputs.id"] = pointer(response.body, "/data/0/id");
+  }
+  {
+    const response = await step(
+      "first-retry-planned",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.first-invoice-declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-retry-planned.outputs.next_attempt"] = pointer(response.body, "/next_payment_attempt_at");
+  }
+  await step(
+      "first-retry",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$expr":"steps.first-retry-planned.outputs.next_attempt"},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "first-retry-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "second-retry-planned",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.first-invoice-declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":2}]],"text":"$response.body#/payment_attempt_count == 2"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.second-retry-planned.outputs.next_attempt"] = pointer(response.body, "/next_payment_attempt_at");
+  }
+  await step(
+      "second-retry",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$expr":"steps.second-retry-planned.outputs.next_attempt"},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "second-retry-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "last-retry-planned",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.first-invoice-declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":3}]],"text":"$response.body#/payments/length == 3"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":3}]],"text":"$response.body#/payment_attempt_count == 3"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.last-retry-planned.outputs.next_attempt"] = pointer(response.body, "/next_payment_attempt_at");
+  }
+  await step(
+      "last-retry",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$expr":"steps.last-retry-planned.outputs.next_attempt"},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "last-retry-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  await step(
+      "retries-exhausted",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.first-invoice-declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":0}]],"text":"$response.body#/amount_paid == 0"},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":4}]],"text":"$response.body#/payments/length == 4"},{"any":[[{"op":"==","pointer":"/payments/3/status","subject":"body","value":"failed"}]],"text":"$response.body#/payments/3/status == \"failed\""},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":4}]],"text":"$response.body#/payment_attempt_count == 4"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"exhausted"}]],"text":"$response.body#/dunning_status == \"exhausted\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "kept",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "left-due",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ customer: str(resolve({"$concat":["tc-dunned-",{"$expr":"inputs.run"}]}, ctx)), paymentStatus: list(resolve(["errored"], ctx)).map((item) => str(item) as never) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("clock-card-dunning-paused", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-paused-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"name":"Paused Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-paused-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "declined",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \"errored\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.declined.outputs.id"] = pointer(response.body, "/data/0/id");
+  }
+  {
+    const response = await step(
+      "retry-planned",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.retry-planned.outputs.next_attempt"] = pointer(response.body, "/next_payment_attempt_at");
+  }
+  await step(
+      "paused",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.update(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx)), UpdateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"auto_collection":false}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":false}]],"text":"$response.body#/auto_collection == false"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "retry-day",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$expr":"steps.retry-planned.outputs.next_attempt"},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "retry-day-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  await step(
+      "not-charged",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/payment_status == \"errored\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":1}]],"text":"$response.body#/payments/length == 1"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"paused"}]],"text":"$response.body#/dunning_status == \"paused\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "new-card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-paused-",{"$expr":"inputs.run"}]},"outcome":"succeeds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "resumed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.update(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx)), UpdateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"auto_collection":true}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/auto_collection","subject":"body","value":true}]],"text":"$response.body#/auto_collection == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "charged",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_status","subject":"body","value":"paid"}]],"text":"$response.body#/payment_status == \"paid\""},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":2500}]],"text":"$response.body#/amount_paid == 2500"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payments/1/status","subject":"body","value":"settled"}]],"text":"$response.body#/payments/1/status == \"settled\""}], ctx),
+      { afterMs: 2000, limit: 30 }
+    );
+  await step(
+      "active",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-paused-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("clock-price-rollout", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.plan.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"name":"Rollout Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-rollout-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice.outputs.id"] = pointer(response.body, "/data/0/id");
+    ctx["steps.first-invoice.outputs.due_date"] = pointer(response.body, "/data/0/due_date");
+  }
+  await step(
+      "dearer-version",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.update(str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx)), PlanDraftSerializer.parse(parseJson(stringifyJson(resolve({"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"30","type":"flat"},"option":"*"}],"product":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}],"currency":"USD"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/version/number","subject":"body","value":2}]],"text":"$response.body#/version/number == 2"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish-v2",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "rollout",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.rollouts.create(CreateRolloutSerializer.parse(parseJson(stringifyJson(resolve({"kind":"version_move","name":{"$concat":["Starter v2 ",{"$expr":"inputs.run"}]},"settings":{"notice_days":0,"notify":false},"source_plan":{"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : RolloutSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.rollout.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "prepared",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.rollouts.retrieve(str(resolve({"$expr":"steps.rollout.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : RolloutSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/counts/total","subject":"body","value":1}]],"text":"$response.body#/counts/total == 1"},{"any":[[{"op":"==","pointer":"/counts/preparing","subject":"body","value":0}]],"text":"$response.body#/counts/preparing == 0"},{"any":[[{"op":"==","pointer":"/counts/ready","subject":"body","value":1}]],"text":"$response.body#/counts/ready == 1"}], ctx),
+      { afterMs: 2000, limit: 30 }
+    );
+    ctx["steps.prepared.outputs.revision"] = pointer(response.body, "/revision");
+  }
+  await step(
+      "proposal",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.rollouts.listSubscriptions(str(resolve({"$expr":"steps.rollout.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : RolloutSubscriptionListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/status","subject":"body","value":"ready"}]],"text":"$response.body#/data/0/status == \"ready\""},{"any":[[{"op":"==","pointer":"/data/0/price_change/before_amount","subject":"body","value":2500}]],"text":"$response.body#/data/0/price_change/before_amount == 2500"},{"any":[[{"op":"==","pointer":"/data/0/price_change/after_amount","subject":"body","value":3000}]],"text":"$response.body#/data/0/price_change/after_amount == 3000"},{"any":[[{"op":"==","pointer":"/data/0/price_change/effective_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/0/price_change/effective_date == $steps.subscribe.outputs.period_end"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "schedule",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.rollouts.schedule(str(resolve({"$expr":"steps.rollout.outputs.id"}, ctx)), ScheduleRolloutSerializer.parse(parseJson(stringifyJson(resolve({"revision":{"$expr":"steps.prepared.outputs.revision"}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-rollout-schedule-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : RolloutSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"scheduled"}]],"text":"$response.body#/status == \"scheduled\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "written",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.rollouts.listSubscriptionPriceChanges(str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PriceChangeListSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/after_amount","subject":"body","value":3000}]],"text":"$response.body#/data/0/after_amount == 3000"},{"any":[[{"op":"==","pointer":"/data/0/effective_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/0/effective_date == $steps.subscribe.outputs.period_end"}], ctx),
+      { afterMs: 2000, limit: 30 }
+    );
+  {
+    const response = await step(
+      "upcoming",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3000}]],"text":"$response.body#/total == 3000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "first-renewal",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":3000}]],"text":"$response.body#/data/1/total == 3000"},{"any":[[{"op":"==","pointer":"/data/1/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_start == $steps.subscribe.outputs.period_end"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-renewal.outputs.id"] = pointer(response.body, "/data/1/id");
+    ctx["steps.first-renewal.outputs.due_date"] = pointer(response.body, "/data/1/due_date");
+  }
+  {
+    const response = await step(
+      "upcoming-again",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-rollout-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":3000}]],"text":"$response.body#/total == 3000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming-again.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews-again",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming-again.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-again-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "second-renewal",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":3000}]],"text":"$response.body#/data/2/total == 3000"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.second-renewal.outputs.id"] = pointer(response.body, "/data/2/id");
+    ctx["steps.second-renewal.outputs.due_date"] = pointer(response.body, "/data/2/due_date");
+  }
+  void ctx;
+});
+
+test("clock-coupon-ends", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"20","type":"flat"},"option":"*"}],"product":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.plan.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "coupon",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.coupons.create(CreateCouponSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["TCHALF-",{"$expr":"inputs.run"}]},"description":"Half price, first month","discount":{"percent":"50","type":"percentage"},"duration":{"months":1,"type":"months"}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CouponSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"name":"Coupon Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"coupons":[{"$concat":["TCHALF-",{"$expr":"inputs.run"}]}],"customer":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-coupon-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice-discounted",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":1000}]],"text":"$response.body#/data/0/total == 1000"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":2000}]],"text":"$response.body#/data/0/subtotal == 2000"},{"any":[[{"op":"==","pointer":"/data/0/discount","subject":"body","value":1000}]],"text":"$response.body#/data/0/discount == 1000"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice-discounted.outputs.id"] = pointer(response.body, "/data/0/id");
+    ctx["steps.first-invoice-discounted.outputs.due_date"] = pointer(response.body, "/data/0/due_date");
+  }
+  {
+    const response = await step(
+      "upcoming-in-full",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":2000}]],"text":"$response.body#/total == 2000"},{"any":[[{"op":"==","pointer":"/discount","subject":"body","value":0}]],"text":"$response.body#/discount == 0"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming-in-full.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming-in-full.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "renewal-in-full",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2000}]],"text":"$response.body#/data/1/total == 2000"},{"any":[[{"op":"==","pointer":"/data/1/subtotal","subject":"body","value":2000}]],"text":"$response.body#/data/1/subtotal == 2000"},{"any":[[{"op":"==","pointer":"/data/1/discount","subject":"body","value":0}]],"text":"$response.body#/data/1/discount == 0"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.renewal-in-full.outputs.id"] = pointer(response.body, "/data/1/id");
+    ctx["steps.renewal-in-full.outputs.due_date"] = pointer(response.body, "/data/1/due_date");
+  }
+  await step(
+      "coupon-over",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-coupon-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/coupons/0/applied_count","subject":"body","value":1}]],"text":"$response.body#/coupons/0/applied_count == 1"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("clock-seats-renew-at-new-count", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"name":"Seats"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "seats-quantity",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.managedQuantities.create(CreateManagedQuantitySerializer.parse(parseJson(stringifyJson(resolve({"code":"tc_seats","name":"Seats","on_decrease":"at_period_end","on_increase":"immediately"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ManagedQuantitySerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}],[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 201 || $statusCode == 409"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"seats","prices":[{"cadence":"monthly","currency":"USD","model":{"type":"per_unit","unit_price":"10"},"option":"*"}],"product":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"quantity":{"quantity":"tc_seats","type":"managed"}}],"currency":"USD"},"name":"Team"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-seats-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"name":"Seats Clock Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-seats-",{"$expr":"inputs.run"}]},"quantities":{"tc_seats":"3"}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-seats-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":3000}]],"text":"$response.body#/data/0/total == 3000"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice.outputs.id"] = pointer(response.body, "/data/0/id");
+    ctx["steps.first-invoice.outputs.due_date"] = pointer(response.body, "/data/0/due_date");
+  }
+  await step(
+      "add-seats",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.quantities.update(str(resolve({"$concat":["tc-seats-",{"$expr":"inputs.run"}]}, ctx)), str(resolve("tc_seats", ctx)), ChangeQuantitySerializer.parse(parseJson(stringifyJson(resolve({"delta":"+2"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-seats-add-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ChangeResultSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"applied"}]],"text":"$response.body#/status == \"applied\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "seats-invoiced",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":2000}]],"text":"$response.body#/data/1/total == 2000"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.seats-invoiced.outputs.id"] = pointer(response.body, "/data/1/id");
+    ctx["steps.seats-invoiced.outputs.due_date"] = pointer(response.body, "/data/1/due_date");
+  }
+  {
+    const response = await step(
+      "upcoming",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-seats-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":5000}]],"text":"$response.body#/total == 5000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.upcoming.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "renews",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "renews-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  {
+    const response = await step(
+      "renewal-at-five",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":3}]],"text":"$response.body#/data/length == 3"},{"any":[[{"op":"==","pointer":"/data/2/total","subject":"body","value":5000}]],"text":"$response.body#/data/2/total == 5000"},{"any":[[{"op":"==","pointer":"/data/2/period_start","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/2/period_start == $steps.subscribe.outputs.period_end"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.renewal-at-five.outputs.id"] = pointer(response.body, "/data/2/id");
+    ctx["steps.renewal-at-five.outputs.due_date"] = pointer(response.body, "/data/2/due_date");
+  }
+  {
+    const response = await step(
+      "next-at-five",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-seats-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":5000}]],"text":"$response.body#/total == 5000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.next-at-five.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  void ctx;
+});
+
+test("clock-cancellation-final-invoice", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "fee",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-final-fee-",{"$expr":"inputs.run"}]},"name":"Platform"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-final-api-",{"$expr":"inputs.run"}]},"name":"API calls"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "metric",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"count","code":{"$concat":["tc-final-calls-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"name":"API calls"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : MetricSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-final-fee-",{"$expr":"inputs.run"}]}},{"prices":[{"cadence":"monthly","currency":"USD","model":{"type":"per_unit","unit_price":"0.5"},"option":"*"}],"product":{"$concat":["tc-final-api-",{"$expr":"inputs.run"}]},"quantity":{"metric":{"$concat":["tc-final-calls-",{"$expr":"inputs.run"}]},"type":"metered"}}],"currency":"USD"},"name":"Platform"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-final-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"name":"Final Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["tc-final-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-final-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+    ctx["steps.subscribe.outputs.period_end"] = pointer(response.body, "/current_period/end");
+  }
+  {
+    const response = await step(
+      "first-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2500}]],"text":"$response.body#/data/0/total == 2500"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.first-invoice.outputs.id"] = pointer(response.body, "/data/0/id");
+    ctx["steps.first-invoice.outputs.due_date"] = pointer(response.body, "/data/0/due_date");
+  }
+  await step(
+      "events",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.events.ingest(IngestEventsSerializer.parse(parseJson(stringifyJson(resolve({"events":[{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f1-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f2-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f3-",{"$expr":"inputs.run"}]}},{"code":{"$concat":["tc_final_call_",{"$expr":"inputs.run"}]},"customer":{"$concat":["tc-final-",{"$expr":"inputs.run"}]},"event_id":{"$concat":["tc-f4-",{"$expr":"inputs.run"}]}}]}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : IngestEventsResultSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "metered",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.usage.retrieveForSubscription(str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UsageReportSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/metrics/0/quantity","subject":"body","value":"4"}]],"text":"$response.body#/metrics/0/quantity == \"4\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "cancel",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.cancel(str(resolve({"$concat":["tc-final-",{"$expr":"inputs.run"}]}, ctx)), CancelSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"reason":"Moving in-house","when":{"type":"period_end"}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-final-cancel-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ChangeResultSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"scheduled"}]],"text":"$response.body#/status == \"scheduled\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "final-upcoming",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-final-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":200}]],"text":"$response.body#/total == 200"},{"any":[[{"op":"==","pointer":"/change","subject":"body","value":"ends"}]],"text":"$response.body#/change == \"ends\""},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.final-upcoming.outputs.finalized_on"] = pointer(response.body, "/finalized_on");
+  }
+  await step(
+      "period-ends",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$concat":[{"$expr":"steps.final-upcoming.outputs.finalized_on"},"T23:00:00Z"]},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "period-ends-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  await step(
+      "cancelled",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-final-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"cancelled"}]],"text":"$response.body#/status == \"cancelled\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "final-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)), order: str(resolve("asc", ctx)) as never }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"},{"any":[[{"op":"==","pointer":"/data/1/total","subject":"body","value":200}]],"text":"$response.body#/data/1/total == 200"},{"any":[[{"op":"==","pointer":"/data/1/status","subject":"body","value":"finalized"}]],"text":"$response.body#/data/1/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/data/1/period_end","subject":"body","value":{"$expr":"steps.subscribe.outputs.period_end"}}]],"text":"$response.body#/data/1/period_end == $steps.subscribe.outputs.period_end"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.final-invoice.outputs.id"] = pointer(response.body, "/data/1/id");
+    ctx["steps.final-invoice.outputs.due_date"] = pointer(response.body, "/data/1/due_date");
+  }
+  await step(
+      "nothing-after",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["tc-final-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"subscription_ended"}]],"text":"$response.body#/code == \"subscription_ended\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("clock-card-retries-cancel-subscription", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "policy",
+      () =>
+        httpCall(
+          "PATCH",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          resolve({"retries":[{"delay_days":2}],"when_exhausted":"cancel_subscription"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/customized","subject":"body","value":true}]],"text":"$response.body#/customized == true"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":1}]],"text":"$response.body#/retries/length == 1"},{"any":[[{"op":"==","pointer":"/retries/0/delay_days","subject":"body","value":2}]],"text":"$response.body#/retries/0/delay_days == 2"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"cancel_subscription"}]],"text":"$response.body#/when_exhausted == \"cancel_subscription\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"name":"Workspace"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"25","type":"flat"},"option":"*"}],"product":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Starter"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"currency":"USD","external_id":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"name":"Lapsed Co"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "card",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_cards",
+          [],
+          [],
+          resolve({"customer":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"outcome":"insufficient_funds"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/default","subject":"body","value":true}]],"text":"$response.body#/default == true"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":true},"plan":{"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["tc-dunning-cancel-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"active"}]],"text":"$response.body#/status == \"active\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "declined",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/payment_status","subject":"body","value":"errored"}]],"text":"$response.body#/data/0/payment_status == \"errored\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.declined.outputs.id"] = pointer(response.body, "/data/0/id");
+  }
+  {
+    const response = await step(
+      "retry-planned",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":1}]],"text":"$response.body#/payment_attempt_count == 1"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"retrying"}]],"text":"$response.body#/dunning_status == \"retrying\""},{"any":[[{"op":"!=","pointer":"/next_payment_attempt_at","subject":"body","value":null}]],"text":"$response.body#/next_payment_attempt_at != null"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.retry-planned.outputs.next_attempt"] = pointer(response.body, "/next_payment_attempt_at");
+  }
+  await step(
+      "retry-day",
+      () =>
+        httpCall(
+          "POST",
+          "/api/v2/test_clock/advance",
+          [],
+          [],
+          resolve({"to":{"$expr":"steps.retry-planned.outputs.next_attempt"},"wait":false}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":202}]],"text":"$statusCode == 202"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "retry-day-settled",
+      () =>
+        httpCall(
+          "GET",
+          "/api/v2/test_clock",
+          [],
+          [],
+          undefined
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/advancing_to","subject":"body","value":null}]],"text":"$response.body#/advancing_to == null"},{"any":[[{"op":"==","pointer":"/unsettled_days/length","subject":"body","value":0}]],"text":"$response.body#/unsettled_days/length == 0"}], ctx),
+      { afterMs: 10000, limit: 90 }
+    );
+  await step(
+      "exhausted",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.declined.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/payments/length","subject":"body","value":2}]],"text":"$response.body#/payments/length == 2"},{"any":[[{"op":"==","pointer":"/payment_attempt_count","subject":"body","value":2}]],"text":"$response.body#/payment_attempt_count == 2"},{"any":[[{"op":"==","pointer":"/dunning_status","subject":"body","value":"exhausted"}]],"text":"$response.body#/dunning_status == \"exhausted\""},{"any":[[{"op":"\u003e","pointer":"/amount_due","subject":"body","value":0}]],"text":"$response.body#/amount_due \u003e 0"},{"any":[[{"op":"\u003c","pointer":"/amount_due","subject":"body","value":2500}]],"text":"$response.body#/amount_due \u003c 2500"},{"any":[[{"op":"==","pointer":"/credit_notes/length","subject":"body","value":1}]],"text":"$response.body#/credit_notes/length == 1"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "cancelled",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieve(str(resolve({"$concat":["tc-dunning-cancel-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"cancelled"}]],"text":"$response.body#/status == \"cancelled\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "default-policy-back",
+      () =>
+        httpCall(
+          "PATCH",
+          "/api/v2/dunning-policy",
+          [],
+          [],
+          resolve({"retries":[{"delay_days":3},{"delay_days":5},{"delay_days":7}],"when_exhausted":"none"}, ctx)
+        ),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/retries/length","subject":"body","value":3}]],"text":"$response.body#/retries/length == 3"},{"any":[[{"op":"==","pointer":"/when_exhausted","subject":"body","value":"none"}]],"text":"$response.body#/when_exhausted == \"none\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
 test("contract-ramp-licensed", { skip: SKIP }, async () => {
   const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
   const ctx: Context = {};
@@ -14655,6 +17648,469 @@ test("signup-needs-a-journey-licensed", { skip: SKIP }, async () => {
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":404}]],"text":"$statusCode == 404"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("vat-at-the-customer-rate", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"name":"Analytics"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"100","type":"flat"},"option":"*"}],"product":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Business"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["eu-vat-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"billing_address":{"city":"Berlin","country":"DE","line1":"Unter den Linden 1","postal_code":"10117"},"currency":"USD","external_id":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"name":"Spree Analytics GmbH","tax":{"custom_rates":[{"name":"VAT","rate":"19","tax_code":"DE-VAT-19"}],"vat_number":"DE811907980"}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/billing_address/country","subject":"body","value":"DE"}]],"text":"$response.body#/billing_address/country == \"DE\""},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"taxable"}]],"text":"$response.body#/tax/status == \"taxable\""},{"any":[[{"op":"==","pointer":"/tax/custom_rates/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/tax/custom_rates/0/rate == \"19\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-vat-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-vat-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  {
+    const response = await step(
+      "invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":10000}]],"text":"$response.body#/data/0/subtotal == 10000"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":1900}]],"text":"$response.body#/data/0/tax == 1900"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":11900}]],"text":"$response.body#/data/0/total == 11900"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":11900}]],"text":"$response.body#/data/0/amount_due == 11900"},{"any":[[{"op":"==","pointer":"/data/0/taxes/length","subject":"body","value":1}]],"text":"$response.body#/data/0/taxes/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/name","subject":"body","value":"VAT"}]],"text":"$response.body#/data/0/taxes/0/name == \"VAT\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/data/0/taxes/0/rate == \"19\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/reference","subject":"body","value":"DE-VAT-19"}]],"text":"$response.body#/data/0/taxes/0/reference == \"DE-VAT-19\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/taxable_amount","subject":"body","value":10000}]],"text":"$response.body#/data/0/taxes/0/taxable_amount == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/amount","subject":"body","value":1900}]],"text":"$response.body#/data/0/taxes/0/amount == 1900"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+    ctx["steps.invoice.outputs.id"] = pointer(response.body, "/data/0/id");
+  }
+  await step(
+      "line-taxed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.retrieve(str(resolve({"$expr":"steps.invoice.outputs.id"}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/lines/0/amount","subject":"body","value":10000}]],"text":"$response.body#/lines/0/amount == 10000"},{"any":[[{"op":"==","pointer":"/lines/0/tax_rate","subject":"body","value":"19"}]],"text":"$response.body#/lines/0/tax_rate == \"19\""},{"any":[[{"op":"==","pointer":"/lines/0/tax","subject":"body","value":1900}]],"text":"$response.body#/lines/0/tax == 1900"},{"any":[[{"op":"==","pointer":"/customer_details/billing_address/country","subject":"body","value":"DE"}]],"text":"$response.body#/customer_details/billing_address/country == \"DE\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "next-month",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["eu-vat-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":1900}]],"text":"$response.body#/tax == 1900"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":11900}]],"text":"$response.body#/total == 11900"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "paid",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.markPaid(str(resolve({"$expr":"steps.invoice.outputs.id"}, ctx)), MarkPaidSerializer.parse(parseJson(stringifyJson(resolve({"reference":{"$concat":["SEPA-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-vat-paid-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/amount_paid","subject":"body","value":11900}]],"text":"$response.body#/amount_paid == 11900"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "credit",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.creditNotes.create(IssueCreditNoteSerializer.parse(parseJson(stringifyJson(resolve({"invoice":{"$expr":"steps.invoice.outputs.id"},"reason":"Service outage","type":"credit_to_balance"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-vat-note-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CreditNoteSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"\u003c","pointer":"/subtotal","subject":"body","value":0}]],"text":"$response.body#/subtotal \u003c 0"},{"any":[[{"op":"\u003c","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax \u003c 0"},{"any":[[{"op":"==","pointer":"/credited","subject":"body","value":11900}]],"text":"$response.body#/credited == 11900"},{"any":[[{"op":"==","pointer":"/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/taxes/0/rate == \"19\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("eu-reverse-charge", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"name":"Analytics"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"100","type":"flat"},"option":"*"}],"product":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Business"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["eu-rc-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"billing_address":{"city":"Paris","country":"FR","line1":"1 rue de Rivoli","postal_code":"75001"},"currency":"USD","external_id":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"name":"Rivoli Data SAS","tax":{"status":"reverse_charge","vat_number":"FR40303265045"}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/tax/status == \"reverse_charge\""},{"any":[[{"op":"==","pointer":"/tax/vat_number","subject":"body","value":"FR40303265045"}]],"text":"$response.body#/tax/vat_number == \"FR40303265045\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-rc-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":10000}]],"text":"$response.body#/data/0/subtotal == 10000"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":0}]],"text":"$response.body#/data/0/tax == 0"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":10000}]],"text":"$response.body#/data/0/total == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/length","subject":"body","value":1}]],"text":"$response.body#/data/0/taxes/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/data/0/taxes/0/exemption == \"reverse_charge\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/taxable_amount","subject":"body","value":10000}]],"text":"$response.body#/data/0/taxes/0/taxable_amount == 10000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/amount","subject":"body","value":0}]],"text":"$response.body#/data/0/taxes/0/amount == 0"}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "one-off-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-rc-",{"$expr":"inputs.run"}]},"lines":[{"name":"Onboarding","quantity":"1","tax_rate":"20","unit_price":"300"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-rc-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":30000}]],"text":"$response.body#/subtotal == 30000"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/lines/0/tax","subject":"body","value":0}]],"text":"$response.body#/lines/0/tax == 0"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"reverse_charge"}]],"text":"$response.body#/taxes/0/exemption == \"reverse_charge\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("tax-exempt-association", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"name":"Analytics"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"USD","model":{"price":"20","type":"flat"},"option":"*"}],"product":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}}],"currency":"USD"},"name":"Nonprofit"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["eu-ex-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"billing_address":{"city":"Hamburg","country":"DE"},"currency":"USD","external_id":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"name":"Hilfswerk e.V.","tax":{"exemption_reason":"Steuerbefreit nach § 4 Nr. 22 UStG","status":"exempt"}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"exempt"}]],"text":"$response.body#/tax/status == \"exempt\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-ex-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "subscription-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":0}]],"text":"$response.body#/data/0/tax == 0"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":2000}]],"text":"$response.body#/data/0/total == 2000"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/data/0/taxes/0/exemption == \"tax_exempt\""},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/data/0/taxes/0/exemption_reason == \"Steuerbefreit nach § 4 Nr. 22 UStG\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "one-off-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-ex-",{"$expr":"inputs.run"}]},"lines":[{"name":"Workshop","quantity":"1","unit_price":"300"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-ex-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/taxes/0/exemption == \"tax_exempt\""},{"any":[[{"op":"==","pointer":"/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/taxes/0/exemption_reason == \"Steuerbefreit nach § 4 Nr. 22 UStG\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("one-off-draft-retaxed", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"billing_address":{"city":"Dresden","country":"DE"},"currency":"USD","external_id":{"$concat":["eu-rf-",{"$expr":"inputs.run"}]},"name":"Kulturverein Elbe"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"taxable"}]],"text":"$response.body#/tax/status == \"taxable\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "draft",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-rf-",{"$expr":"inputs.run"}]},"lines":[{"name":"Workshop","quantity":"1","tax_rate":"20","unit_price":"300"}],"status":"draft"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-rf-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":6000}]],"text":"$response.body#/tax == 6000"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":36000}]],"text":"$response.body#/total == 36000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.draft.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "exempt",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.update(str(resolve({"$concat":["eu-rf-",{"$expr":"inputs.run"}]}, ctx)), UpdateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"tax":{"custom_rates":[],"exemption_reason":"Steuerbefreit nach § 4 Nr. 22 UStG","status":"exempt"}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/tax/status","subject":"body","value":"exempt"}]],"text":"$response.body#/tax/status == \"exempt\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "refreshed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.refresh(str(resolve({"$expr":"steps.draft.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["eu-rf-refresh-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"draft"}]],"text":"$response.body#/status == \"draft\""},{"any":[[{"op":"==","pointer":"/lines/length","subject":"body","value":1}]],"text":"$response.body#/lines/length == 1"},{"any":[[{"op":"==","pointer":"/lines/0/name","subject":"body","value":"Workshop"}]],"text":"$response.body#/lines/0/name == \"Workshop\""},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":0}]],"text":"$response.body#/tax == 0"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":30000}]],"text":"$response.body#/total == 30000"},{"any":[[{"op":"==","pointer":"/taxes/0/exemption","subject":"body","value":"tax_exempt"}]],"text":"$response.body#/taxes/0/exemption == \"tax_exempt\""},{"any":[[{"op":"==","pointer":"/taxes/0/exemption_reason","subject":"body","value":"Steuerbefreit nach § 4 Nr. 22 UStG"}]],"text":"$response.body#/taxes/0/exemption_reason == \"Steuerbefreit nach § 4 Nr. 22 UStG\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "finalize",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.finalize(str(resolve({"$expr":"steps.draft.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["eu-rf-finalize-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/status","subject":"body","value":"finalized"}]],"text":"$response.body#/status == \"finalized\""},{"any":[[{"op":"==","pointer":"/amount_due","subject":"body","value":30000}]],"text":"$response.body#/amount_due == 30000"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "issued-not-refreshed",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.refresh(str(resolve({"$expr":"steps.draft.outputs.id"}, ctx)), { idempotencyKey: str(resolve({"$concat":["eu-rf-refresh-2-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"invoice_not_draft"}]],"text":"$response.body#/code == \"invoice_not_draft\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  void ctx;
+});
+
+test("billed-in-euros", { skip: SKIP }, async () => {
+  const client = new Meteroid({ apiKey: API_KEY!, baseURL: BASE_URL! });
+  const ctx: Context = {};
+  ctx["inputs.run"] = unique("run");
+  await step(
+      "tenant",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.tenantApi.retrieve().withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TenantSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"USD"}]],"text":"$response.body#/currency == \"USD\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "currencies",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.tenantApi.update(UpdateTenantSerializer.parse(parseJson(stringifyJson(resolve({"available_currencies":["USD","EUR"]}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TenantSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"USD"}]],"text":"$response.body#/currency == \"USD\""},{"any":[[{"op":"==","pointer":"/available_currencies/length","subject":"body","value":2}]],"text":"$response.body#/available_currencies/length == 2"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "product",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.products.create(CreateProductSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"name":"Analytics"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ProductSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "plan",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.create(CreatePlanSerializer.parse(parseJson(stringifyJson(resolve({"code":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"draft":{"charges":[{"preset":"flat_fee","prices":[{"cadence":"monthly","currency":"EUR","model":{"price":"89","type":"flat"},"option":"*"}],"product":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}}],"currency":"EUR"},"name":"Business Europe"}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "publish",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.plans.draft.publish(str(resolve({"$concat":["eu-eur-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : PlanSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/version/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/version/currency == \"EUR\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "customer",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.customers.create(CreateCustomerSerializer.parse(parseJson(stringifyJson(resolve({"billing_address":{"city":"München","country":"DE","line1":"Marienplatz 8","postal_code":"80331"},"currency":"EUR","external_id":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"name":"Isar Logistik GmbH","tax":{"custom_rates":[{"name":"VAT","rate":"19","tax_code":"DE-VAT-19"}],"vat_number":"DE129273398"}}, ctx))))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : CustomerSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  {
+    const response = await step(
+      "subscribe",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.create(CreateSubscriptionSerializer.parse(parseJson(stringifyJson(resolve({"customer":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"external_id":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"invoicing":{"charge_automatically":false},"plan":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]}}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-eur-sub-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":8900}]],"text":"$response.body#/mrr/amount == 8900"},{"any":[[{"op":"==","pointer":"/mrr/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/mrr/currency == \"EUR\""}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+    ctx["steps.subscribe.outputs.id"] = pointer(response.body, "/id");
+  }
+  await step(
+      "invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ subscription: str(resolve({"$expr":"steps.subscribe.outputs.id"}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/data/0/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/data/0/subtotal","subject":"body","value":8900}]],"text":"$response.body#/data/0/subtotal == 8900"},{"any":[[{"op":"==","pointer":"/data/0/tax","subject":"body","value":1691}]],"text":"$response.body#/data/0/tax == 1691"},{"any":[[{"op":"==","pointer":"/data/0/total","subject":"body","value":10591}]],"text":"$response.body#/data/0/total == 10591"},{"any":[[{"op":"==","pointer":"/data/0/amount_due","subject":"body","value":10591}]],"text":"$response.body#/data/0/amount_due == 10591"},{"any":[[{"op":"==","pointer":"/data/0/taxes/0/rate","subject":"body","value":"19"}]],"text":"$response.body#/data/0/taxes/0/rate == \"19\""}], ctx),
+      { afterMs: 2000, limit: 15 }
+    );
+  await step(
+      "next-month",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.subscriptions.retrieveUpcomingInvoice(str(resolve({"$concat":["eu-eur-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : UpcomingInvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":10591}]],"text":"$response.body#/total == 10591"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "one-off-invoice",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.create(CreateInvoiceSerializer.parse(parseJson(stringifyJson(resolve({"currency":"EUR","customer":{"$concat":["eu-eur-",{"$expr":"inputs.run"}]},"lines":[{"name":"Training day","quantity":"1","unit_price":"450"}],"status":"finalized"}, ctx)))), { idempotencyKey: str(resolve({"$concat":["eu-eur-invoice-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : InvoiceSerializer.serialize(data))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"},{"any":[[{"op":"==","pointer":"/currency","subject":"body","value":"EUR"}]],"text":"$response.body#/currency == \"EUR\""},{"any":[[{"op":"==","pointer":"/subtotal","subject":"body","value":45000}]],"text":"$response.body#/subtotal == 45000"},{"any":[[{"op":"==","pointer":"/tax","subject":"body","value":8550}]],"text":"$response.body#/tax == 8550"},{"any":[[{"op":"==","pointer":"/total","subject":"body","value":53550}]],"text":"$response.body#/total == 53550"}], ctx),
+      { afterMs: 0, limit: 0 }
+    );
+  await step(
+      "eur-invoices",
+      () =>
+        sdkCall(async () => {
+          const { data, response } = await client.invoices.list({ customer: str(resolve({"$concat":["eu-eur-",{"$expr":"inputs.run"}]}, ctx)), currency: str(resolve("EUR", ctx)) }).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data.body === undefined || data.body === null ? null : InvoiceListSerializer.serialize(data.body))), headers: headersOf(response.headers) };
+        }),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":2}]],"text":"$response.body#/data/length == 2"}], ctx),
       { afterMs: 0, limit: 0 }
     );
   void ctx;
