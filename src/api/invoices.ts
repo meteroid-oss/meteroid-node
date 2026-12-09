@@ -236,11 +236,11 @@ export class Invoices {
   /**
    * Update an invoice
    *
-   * A JSON merge patch. Custom properties change at any status. On a draft, the lines, memo,
-   * purchase order and due date change too: `lines` is the whole list, kept lines named by `id`,
-   * each priced as `quantity × unit_price`. The draft then finalizes from these lines, no longer
-   * from usage. Refused while a payment of the draft is in progress, and on a draft billing usage
-   * in credits.
+   * A JSON merge patch. Custom properties change at any status, `auto_collection` on a draft or
+   * an unpaid issued invoice. On a draft, the lines, memo, purchase order and due date change too:
+   * `lines` is the whole list, kept lines named by `id`, each priced as `quantity × unit_price`.
+   * The draft then finalizes from these lines, no longer from usage. Refused while a payment of
+   * the draft is in progress, and on a draft billing usage in credits.
    */
   public update(
     id: string,
@@ -276,7 +276,7 @@ export class Invoices {
    * Mark an invoice paid
    *
    * Records the whole amount due as received outside Meteroid (a transfer, a check): the invoice
-   * is paid. A part of it is recorded with `POST …/payments`.
+   * is paid, a written-off one `finalized` again. A part of it is recorded with `POST …/payments`.
    */
   public markPaid(
     id: string,
@@ -353,8 +353,10 @@ export class Invoices {
    * Refresh a draft
    *
    * Prices the draft again against the usage, credits, coupons and tax as they are now (drafts are
-   * also refreshed in the background; this forces it, after late events for instance). Refused
-   * while a payment of it is in progress, or once it is merged into a consolidated invoice.
+   * also refreshed in the background; this forces it, after late events for instance). A one-off
+   * draft keeps its lines as written: its customer details (unless overridden), its tax (by the
+   * customer's tax status) and its totals are computed again. Refused while a payment of it is in
+   * progress, or once it is merged into a consolidated invoice.
    */
   public refresh(
     id: string,

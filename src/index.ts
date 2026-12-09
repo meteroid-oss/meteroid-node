@@ -34,6 +34,7 @@ import { Resources } from "./api/resources.js";
 import { Rollouts } from "./api/rollouts.js";
 import { SpendLimits } from "./api/spendLimits.js";
 import { Subscriptions } from "./api/subscriptions.js";
+import { TenantApi } from "./api/tenantApi.js";
 import { Usage } from "./api/usage.js";
 import { Webhooks } from "./api/webhooks.js";
 import type { Security, SecurityScheme } from "./auth.js";
@@ -136,6 +137,8 @@ export type { CouponsUnarchiveOptions } from "./api/coupons.js";
 export { CreditNotes } from "./api/creditNotes.js";
 export type { CreditNotesListOptions } from "./api/creditNotes.js";
 export type { CreditNotesCreateOptions } from "./api/creditNotes.js";
+export type { CreditNotesFinalizeOptions } from "./api/creditNotes.js";
+export type { CreditNotesVoidOptions } from "./api/creditNotes.js";
 export { CreditUnits } from "./api/creditUnits.js";
 export type { CreditUnitsListOptions } from "./api/creditUnits.js";
 export type { CreditUnitsCreateOptions } from "./api/creditUnits.js";
@@ -312,6 +315,7 @@ export { SubscriptionsSchedule } from "./api/subscriptionsSchedule.js";
 export { SubscriptionsTrial } from "./api/subscriptionsTrial.js";
 export type { SubscriptionsTrialEndOptions } from "./api/subscriptionsTrial.js";
 export type { SubscriptionsTrialExtendOptions } from "./api/subscriptionsTrial.js";
+export { TenantApi } from "./api/tenantApi.js";
 export { Usage } from "./api/usage.js";
 export type { UsageRetrieveForCustomerOptions } from "./api/usage.js";
 export type { UsageRetrieveUnattributedOptions } from "./api/usage.js";
@@ -490,6 +494,7 @@ export class Meteroid {
   private _rollouts?: Rollouts;
   private _spendLimits?: SpendLimits;
   private _subscriptions?: Subscriptions;
+  private _tenantApi?: TenantApi;
   private _usage?: Usage;
   private _webhooks?: Webhooks;
 
@@ -715,6 +720,12 @@ export class Meteroid {
   public get subscriptions(): Subscriptions {
     this._subscriptions ??= new Subscriptions(this.requestCtx);
     return this._subscriptions;
+  }
+
+  /** The tenant API. */
+  public get tenantApi(): TenantApi {
+    this._tenantApi ??= new TenantApi(this.requestCtx);
+    return this._tenantApi;
   }
 
   /** The usage API. */

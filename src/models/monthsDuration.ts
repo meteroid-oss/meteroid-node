@@ -1,7 +1,10 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeInteger, decodeObject, decodeString } from "../decode.js";
-/** A number of months: a discount, the billing periods starting within them. */
+/**
+ * A number of months. A discount lasting them takes a percentage off the days within them of
+ * each billing period, a fixed amount once per billing period starting within them.
+ */
 export interface MonthsDuration {
   months: number;
   /** `months`: names this variant of `Duration`. */

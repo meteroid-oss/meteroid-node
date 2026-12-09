@@ -1,6 +1,7 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import {
+  decodeBoolean,
   decodeList,
   decodeMap,
   decodeObject,
@@ -13,6 +14,12 @@ import { type InvoiceLineInput, InvoiceLineInputSerializer } from "./invoiceLine
  * purchase order and due date while it is a draft.
  */
 export interface UpdateInvoice {
+  /**
+   * A draft's or an unpaid issued invoice's. `false`: no automatic charge is made, neither its
+   * first nor a retry; set back to `true`, its next attempt is planned as the dunning policy
+   * would have.
+   */
+  autoCollection?: boolean | null | undefined;
   /**
    * Merged into the invoice's: a key sent `null` is removed. Validated against the tenant's
    * invoice custom property definitions.
@@ -38,12 +45,17 @@ export const UpdateInvoiceSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
+        "auto_collection",
         "custom_properties",
         "due_date",
         "lines",
         "memo",
         "purchase_order",
       ]),
+      autoCollection:
+        json["auto_collection"] != null
+          ? decodeBoolean(json["auto_collection"], path, "auto_collection")
+          : json["auto_collection"],
       customProperties:
         json["custom_properties"] != null
           ? decodeMap(
@@ -75,12 +87,14 @@ export const UpdateInvoiceSerializer = {
   serialize(value: UpdateInvoice): any {
     return {
       ...extraProperties(value, [
+        "autoCollection",
         "customProperties",
         "dueDate",
         "lines",
         "memo",
         "purchaseOrder",
       ]),
+      auto_collection: value.autoCollection,
       custom_properties: value.customProperties,
       due_date: value.dueDate,
       lines:

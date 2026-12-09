@@ -17,6 +17,7 @@ import { type DocumentCustomer, DocumentCustomerSerializer } from "./documentCus
 import { type DocumentFiles, DocumentFilesSerializer } from "./documentFiles.js";
 import { type DocumentLine, DocumentLineSerializer } from "./documentLine.js";
 import { type DocumentTax, DocumentTaxSerializer } from "./documentTax.js";
+import { type DunningStatus, DunningStatusSerializer } from "./dunningStatus.js";
 import { type EInvoicingStatus, EInvoicingStatusSerializer } from "./eInvoicingStatus.js";
 import { type InvoiceId, InvoiceIdSerializer } from "./invoiceId.js";
 import { type InvoicePayment, InvoicePaymentSerializer } from "./invoicePayment.js";
@@ -36,6 +37,11 @@ export interface Invoice {
   amountPaid: number;
   /** Paid credit drawn on it, after tax. */
   appliedCredits: number;
+  /**
+   * Whether it is charged automatically to its subscription's payment method, first and on
+   * each retry; `false`: never, until set back (`dunning_status: paused` while it is due).
+   */
+  autoCollection: boolean;
   /** Debts carried in from earlier invoices, less a debt it carried to a later one. */
   carriedBalance: number;
   /** The consolidated invoice this draft was merged into, which bills it in its place. */
@@ -65,6 +71,11 @@ export interface Invoice {
    * whose due date is computed when it is issued.
    */
   dueDate?: string | undefined;
+  /**
+   * Where the automatic charge's retries stand; read on a single invoice, absent from lists
+   * and outside dunning (no automatic charge failed and none is paused, or nothing is due).
+   */
+  dunningStatus?: DunningStatus | undefined;
   /** Whether the structured e-invoice was produced; none when e-invoicing was off. */
   einvoicingStatus?: EInvoicingStatus | undefined;
   /** Which of its files (PDF, e-invoice XML) are ready to download. */
@@ -84,12 +95,22 @@ export interface Invoice {
   /** Days it is due after it is issued. */
   netTerms: number;
   /**
+   * When the automatic charge is retried next, as the dunning policy plans it; absent once
+   * none is planned.
+   */
+  nextPaymentAttemptAt?: Date | undefined;
+  /**
    * Its number as printed, from the invoicing entity's sequence when it is finalized; absent
    * until then, and on an invoice closed or voided without being finalized.
    */
   number?: string | undefined;
   /** When it was paid in full. */
   paidAt?: Date | undefined;
+  /**
+   * The automatic charges that failed so far (the customer's own attempts are not counted);
+   * read on a single invoice, absent from lists.
+   */
+  paymentAttemptCount?: number | undefined;
   /** What is paid of it. */
   paymentStatus: PaymentStatus;
   /** Its payments and refunds, by when they were processed (those not processed yet first). */
@@ -147,6 +168,7 @@ export const InvoiceSerializer = {
         "amount_due",
         "amount_paid",
         "applied_credits",
+        "auto_collection",
         "carried_balance",
         "consolidated_into",
         "corrected_by",
@@ -160,6 +182,7 @@ export const InvoiceSerializer = {
         "customer_details",
         "discount",
         "due_date",
+        "dunning_status",
         "einvoicing_status",
         "files",
         "finalized_at",
@@ -169,8 +192,10 @@ export const InvoiceSerializer = {
         "marked_uncollectible_at",
         "memo",
         "net_terms",
+        "next_payment_attempt_at",
         "number",
         "paid_at",
+        "payment_attempt_count",
         "payment_status",
         "payments",
         "period_end",
@@ -192,6 +217,7 @@ export const InvoiceSerializer = {
       amountDue: decodeInteger(json["amount_due"], path, "amount_due"),
       amountPaid: decodeInteger(json["amount_paid"], path, "amount_paid"),
       appliedCredits: decodeInteger(json["applied_credits"], path, "applied_credits"),
+      autoCollection: decodeBoolean(json["auto_collection"], path, "auto_collection"),
       carriedBalance: decodeInteger(json["carried_balance"], path, "carried_balance"),
       consolidatedInto:
         json["consolidated_into"] != null
@@ -249,6 +275,13 @@ export const InvoiceSerializer = {
         json["due_date"] != null
           ? decodeString(json["due_date"], path, "due_date")
           : undefined,
+      dunningStatus:
+        json["dunning_status"] != null
+          ? DunningStatusSerializer.parse(
+              json["dunning_status"],
+              decodePath(path, "dunning_status")
+            )
+          : undefined,
       einvoicingStatus:
         json["einvoicing_status"] != null
           ? EInvoicingStatusSerializer.parse(
@@ -279,11 +312,23 @@ export const InvoiceSerializer = {
           : undefined,
       memo: json["memo"] != null ? decodeString(json["memo"], path, "memo") : undefined,
       netTerms: decodeInteger(json["net_terms"], path, "net_terms"),
+      nextPaymentAttemptAt:
+        json["next_payment_attempt_at"] != null
+          ? decodeDateTime(
+              json["next_payment_attempt_at"],
+              path,
+              "next_payment_attempt_at"
+            )
+          : undefined,
       number:
         json["number"] != null ? decodeString(json["number"], path, "number") : undefined,
       paidAt:
         json["paid_at"] != null
           ? decodeDateTime(json["paid_at"], path, "paid_at")
+          : undefined,
+      paymentAttemptCount:
+        json["payment_attempt_count"] != null
+          ? decodeInteger(json["payment_attempt_count"], path, "payment_attempt_count")
           : undefined,
       paymentStatus: PaymentStatusSerializer.parse(
         json["payment_status"],
@@ -347,6 +392,7 @@ export const InvoiceSerializer = {
         "amountDue",
         "amountPaid",
         "appliedCredits",
+        "autoCollection",
         "carriedBalance",
         "consolidatedInto",
         "correctedBy",
@@ -360,6 +406,7 @@ export const InvoiceSerializer = {
         "customerDetails",
         "discount",
         "dueDate",
+        "dunningStatus",
         "einvoicingStatus",
         "files",
         "finalizedAt",
@@ -369,8 +416,10 @@ export const InvoiceSerializer = {
         "markedUncollectibleAt",
         "memo",
         "netTerms",
+        "nextPaymentAttemptAt",
         "number",
         "paidAt",
+        "paymentAttemptCount",
         "paymentStatus",
         "payments",
         "periodEnd",
@@ -392,6 +441,7 @@ export const InvoiceSerializer = {
       amount_due: value.amountDue,
       amount_paid: value.amountPaid,
       applied_credits: value.appliedCredits,
+      auto_collection: value.autoCollection,
       carried_balance: value.carriedBalance,
       consolidated_into:
         value.consolidatedInto != null
@@ -417,6 +467,10 @@ export const InvoiceSerializer = {
       customer_details: DocumentCustomerSerializer.serialize(value.customerDetails),
       discount: value.discount,
       due_date: value.dueDate,
+      dunning_status:
+        value.dunningStatus != null
+          ? DunningStatusSerializer.serialize(value.dunningStatus)
+          : undefined,
       einvoicing_status:
         value.einvoicingStatus != null
           ? EInvoicingStatusSerializer.serialize(value.einvoicingStatus)
@@ -432,8 +486,10 @@ export const InvoiceSerializer = {
       marked_uncollectible_at: value.markedUncollectibleAt,
       memo: value.memo,
       net_terms: value.netTerms,
+      next_payment_attempt_at: value.nextPaymentAttemptAt,
       number: value.number,
       paid_at: value.paidAt,
+      payment_attempt_count: value.paymentAttemptCount,
       payment_status: PaymentStatusSerializer.serialize(value.paymentStatus),
       payments:
         value.payments != null

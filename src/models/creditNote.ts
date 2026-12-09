@@ -20,6 +20,7 @@ import { type DocumentLine, DocumentLineSerializer } from "./documentLine.js";
 import { type DocumentTax, DocumentTaxSerializer } from "./documentTax.js";
 import { type EInvoicingStatus, EInvoicingStatusSerializer } from "./eInvoicingStatus.js";
 import { type InvoiceRef, InvoiceRefSerializer } from "./invoiceRef.js";
+import { type RefundStatus, RefundStatusSerializer } from "./refundStatus.js";
 import { type SubscriptionRef, SubscriptionRefSerializer } from "./subscriptionRef.js";
 /**
  * A credit note, its amounts in minor units of its currency and negative, as it gives back.
@@ -60,7 +61,15 @@ export interface CreditNote {
   origin: CreditNoteOrigin;
   /** Why it was issued. */
   reason?: string | undefined;
-  /** Of the total, what was refunded in money (positive). */
+  /**
+   * Where the money of a refund note stands; read on a single note, absent from lists and on
+   * other notes.
+   */
+  refundStatus?: RefundStatus | undefined;
+  /**
+   * Of the total, what is to be refunded in money (positive): `refund_status` says whether
+   * the money moved.
+   */
   refunded: number;
   /** Where it is. */
   status: CreditNoteStatus;
@@ -105,6 +114,7 @@ export const CreditNoteSerializer = {
         "number",
         "origin",
         "reason",
+        "refund_status",
         "refunded",
         "status",
         "subscription",
@@ -162,6 +172,13 @@ export const CreditNoteSerializer = {
       ),
       reason:
         json["reason"] != null ? decodeString(json["reason"], path, "reason") : undefined,
+      refundStatus:
+        json["refund_status"] != null
+          ? RefundStatusSerializer.parse(
+              json["refund_status"],
+              decodePath(path, "refund_status")
+            )
+          : undefined,
       refunded: decodeInteger(json["refunded"], path, "refunded"),
       status: CreditNoteStatusSerializer.parse(
         json["status"],
@@ -212,6 +229,7 @@ export const CreditNoteSerializer = {
         "number",
         "origin",
         "reason",
+        "refundStatus",
         "refunded",
         "status",
         "subscription",
@@ -246,6 +264,10 @@ export const CreditNoteSerializer = {
       number: value.number,
       origin: CreditNoteOriginSerializer.serialize(value.origin),
       reason: value.reason,
+      refund_status:
+        value.refundStatus != null
+          ? RefundStatusSerializer.serialize(value.refundStatus)
+          : undefined,
       refunded: value.refunded,
       status: CreditNoteStatusSerializer.serialize(value.status),
       subscription:
