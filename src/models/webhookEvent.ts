@@ -117,6 +117,10 @@ import {
   InvoiceDeletedEventSerializer,
 } from "./invoiceDeletedEvent.js";
 import {
+  type InvoiceFinalizeFailedEvent,
+  InvoiceFinalizeFailedEventSerializer,
+} from "./invoiceFinalizeFailedEvent.js";
+import {
   type InvoiceFinalizedEvent,
   InvoiceFinalizedEventSerializer,
 } from "./invoiceFinalizedEvent.js";
@@ -418,6 +422,9 @@ export interface WebhookEventInvoiceCreated extends InvoiceCreatedEvent {
 export interface WebhookEventInvoiceDeleted extends InvoiceDeletedEvent {
   type: "invoice.deleted";
 }
+export interface WebhookEventInvoiceFinalizeFailed extends InvoiceFinalizeFailedEvent {
+  type: "invoice.finalize_failed";
+}
 export interface WebhookEventInvoiceFinalized extends InvoiceFinalizedEvent {
   type: "invoice.finalized";
 }
@@ -624,6 +631,7 @@ export type WebhookEvent =
   | WebhookEventInvoiceConsolidated
   | WebhookEventInvoiceCreated
   | WebhookEventInvoiceDeleted
+  | WebhookEventInvoiceFinalizeFailed
   | WebhookEventInvoiceFinalized
   | WebhookEventInvoicePaid
   | WebhookEventInvoiceVoided
@@ -828,6 +836,11 @@ export const WebhookEventSerializer = {
         return {
           ...InvoiceDeletedEventSerializer.parse(json, path),
           type: "invoice.deleted",
+        };
+      case "invoice.finalize_failed":
+        return {
+          ...InvoiceFinalizeFailedEventSerializer.parse(json, path),
+          type: "invoice.finalize_failed",
         };
       case "invoice.finalized":
         return {
@@ -1251,6 +1264,11 @@ export const WebhookEventSerializer = {
         return {
           ...InvoiceDeletedEventSerializer.serialize(value),
           type: "invoice.deleted",
+        };
+      case "invoice.finalize_failed":
+        return {
+          ...InvoiceFinalizeFailedEventSerializer.serialize(value),
+          type: "invoice.finalize_failed",
         };
       case "invoice.finalized":
         return {

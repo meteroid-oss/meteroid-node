@@ -68,6 +68,8 @@ export class PlansDraft {
   /**
    * Set the draft's phase template
    *
+   * Plan feature.
+   *
    * The phases a subscription to the version follows from its billing start, unless its creation
    * states its own (`phases` on `POST /subscriptions`): replaced whole, `[]` removes them. Each
    * phase starts `offset_months` after the billing start, a whole number of every period its
@@ -114,6 +116,8 @@ export class PlansDraft {
   /**
    * Set the draft's default term
    *
+   * Plan feature.
+   *
    * The contract term a subscription to the version signs, unless its creation states its own
    * (`term` on `POST /subscriptions`): its length and renewal a whole number of every period the
    * version's charges bill on, its notice shorter than the term. The draft written again with
@@ -134,6 +138,8 @@ export class PlansDraft {
 
   /**
    * Remove the draft's default term
+   *
+   * Plan feature.
    *
    * Subscriptions to the version then run until cancelled, unless their creation states a term.
    */

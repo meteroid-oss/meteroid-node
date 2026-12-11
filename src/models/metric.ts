@@ -9,9 +9,11 @@ import {
   decodeString,
 } from "../decode.js";
 import { type Aggregation, AggregationSerializer } from "./aggregation.js";
+import { type AmountsIn, AmountsInSerializer } from "./amountsIn.js";
 import { type AttributedTo, AttributedToSerializer } from "./attributedTo.js";
 import { type BillableMetricId, BillableMetricIdSerializer } from "./billableMetricId.js";
 import { type Filter, FilterSerializer } from "./filter.js";
+import { type MetricMeasure, MetricMeasureSerializer } from "./metricMeasure.js";
 import { type ProductFamilyRef, ProductFamilyRefSerializer } from "./productFamilyRef.js";
 import { type ProductRef, ProductRefSerializer } from "./productRef.js";
 import { type UnitConversion, UnitConversionSerializer } from "./unitConversion.js";
@@ -23,6 +25,8 @@ export interface Metric {
   aggregation: Aggregation;
   /** The event property aggregated, for all but a count. */
   aggregationKey?: string | undefined;
+  /** For a metric of money only. */
+  amountsIn?: AmountsIn | undefined;
   /** Archived: off the catalog for new uses; what already names it keeps billing. */
   archived: boolean;
   /** Whose subscriptions bill its events. */
@@ -31,11 +35,6 @@ export interface Metric {
   breakdownBy?: string | undefined;
   /** Unique per tenant, immutable: what paths and references name the metric by. */
   code: string;
-  /**
-   * Its usage is an amount of money in the subscription's currency: in whole units, or in
-   * cents with a unit conversion factor of 100. Required to bill it as a percentage.
-   */
-  countsMoney: boolean;
   createdAt: Date;
   description?: string | undefined;
   /** The code the usage events it reads carry; several metrics may read one. */
@@ -46,6 +45,7 @@ export interface Metric {
   /** The event property whose values are billed as lines of their own, each priced alone. */
   groupBy?: string | undefined;
   id: BillableMetricId;
+  measures: MetricMeasure;
   name: string;
   /** The product it measures. */
   product?: ProductRef | undefined;
@@ -65,11 +65,11 @@ export const MetricSerializer = {
       ...extraProperties(json, [
         "aggregation",
         "aggregation_key",
+        "amounts_in",
         "archived",
         "attributed_to",
         "breakdown_by",
         "code",
-        "counts_money",
         "created_at",
         "description",
         "event_code",
@@ -77,6 +77,7 @@ export const MetricSerializer = {
         "filters",
         "group_by",
         "id",
+        "measures",
         "name",
         "product",
         "unit_conversion",
@@ -91,6 +92,10 @@ export const MetricSerializer = {
         json["aggregation_key"] != null
           ? decodeString(json["aggregation_key"], path, "aggregation_key")
           : undefined,
+      amountsIn:
+        json["amounts_in"] != null
+          ? AmountsInSerializer.parse(json["amounts_in"], decodePath(path, "amounts_in"))
+          : undefined,
       archived: decodeBoolean(json["archived"], path, "archived"),
       attributedTo: AttributedToSerializer.parse(
         json["attributed_to"],
@@ -101,7 +106,6 @@ export const MetricSerializer = {
           ? decodeString(json["breakdown_by"], path, "breakdown_by")
           : undefined,
       code: decodeString(json["code"], path, "code"),
-      countsMoney: decodeBoolean(json["counts_money"], path, "counts_money"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       description:
         json["description"] != null
@@ -124,6 +128,10 @@ export const MetricSerializer = {
           ? decodeString(json["group_by"], path, "group_by")
           : undefined,
       id: BillableMetricIdSerializer.parse(json["id"], decodePath(path, "id")),
+      measures: MetricMeasureSerializer.parse(
+        json["measures"],
+        decodePath(path, "measures")
+      ),
       name: decodeString(json["name"], path, "name"),
       product:
         json["product"] != null
@@ -152,11 +160,11 @@ export const MetricSerializer = {
       ...extraProperties(value, [
         "aggregation",
         "aggregationKey",
+        "amountsIn",
         "archived",
         "attributedTo",
         "breakdownBy",
         "code",
-        "countsMoney",
         "createdAt",
         "description",
         "eventCode",
@@ -164,6 +172,7 @@ export const MetricSerializer = {
         "filters",
         "groupBy",
         "id",
+        "measures",
         "name",
         "product",
         "unitConversion",
@@ -172,11 +181,14 @@ export const MetricSerializer = {
       ]),
       aggregation: AggregationSerializer.serialize(value.aggregation),
       aggregation_key: value.aggregationKey,
+      amounts_in:
+        value.amountsIn != null
+          ? AmountsInSerializer.serialize(value.amountsIn)
+          : undefined,
       archived: value.archived,
       attributed_to: AttributedToSerializer.serialize(value.attributedTo),
       breakdown_by: value.breakdownBy,
       code: value.code,
-      counts_money: value.countsMoney,
       created_at: value.createdAt,
       description: value.description,
       event_code: value.eventCode,
@@ -184,6 +196,7 @@ export const MetricSerializer = {
       filters: value.filters.map((item: any) => FilterSerializer.serialize(item)),
       group_by: value.groupBy,
       id: BillableMetricIdSerializer.serialize(value.id),
+      measures: MetricMeasureSerializer.serialize(value.measures),
       name: value.name,
       product:
         value.product != null ? ProductRefSerializer.serialize(value.product) : undefined,

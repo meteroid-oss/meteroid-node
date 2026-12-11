@@ -30,6 +30,7 @@ import {
 } from "../models/updateSubscription.js";
 import { SubscriptionsAmendments } from "./subscriptionsAmendments.js";
 import { SubscriptionsCoupons } from "./subscriptionsCoupons.js";
+import { SubscriptionsEndTermEarly } from "./subscriptionsEndTermEarly.js";
 import { SubscriptionsLevels } from "./subscriptionsLevels.js";
 import { SubscriptionsPhases } from "./subscriptionsPhases.js";
 import { SubscriptionsPlanChange } from "./subscriptionsPlanChange.js";
@@ -159,6 +160,7 @@ export interface SubscriptionsApplyOfferOptions {
 export class Subscriptions {
   private _amendments?: SubscriptionsAmendments;
   private _coupons?: SubscriptionsCoupons;
+  private _endTermEarly?: SubscriptionsEndTermEarly;
   private _levels?: SubscriptionsLevels;
   private _phases?: SubscriptionsPhases;
   private _planChange?: SubscriptionsPlanChange;
@@ -177,6 +179,12 @@ export class Subscriptions {
   public get coupons(): SubscriptionsCoupons {
     this._coupons ??= new SubscriptionsCoupons(this.requestCtx);
     return this._coupons;
+  }
+
+  /** The end term early operations. */
+  public get endTermEarly(): SubscriptionsEndTermEarly {
+    this._endTermEarly ??= new SubscriptionsEndTermEarly(this.requestCtx);
+    return this._endTermEarly;
   }
 
   /** The levels operations. */
@@ -359,7 +367,7 @@ export class Subscriptions {
    * later, not after the subscription's end). An immediate cancellation answers the final invoice
    * and its credit note. A new cancellation replaces a scheduled one; `POST …/cancel/revoke`
    * revokes it. An ended subscription is refused (`409`). Dated before the day its contract term
-   * lets it end, a lock-in refuses it (`409`) unless `end_term_early` gives the reason; a term
+   * lets it end, a lock-in refuses it (`409`); a term
    * with an early-termination fee bills it on the final invoice and keeps the period billed in
    * advance.
    */
@@ -388,7 +396,7 @@ export class Subscriptions {
    * in advance after it, each as the facts with the ending laid over them price it. One that
    * cannot be priced is left out and named in `missing` (`incomplete: true`). A cancellation
    * ending its contract term early reads what that bills (`early_termination`), its fee and the
-   * milestones it bills on the final invoice; with `end_term_early`, as the operator ends it.
+   * milestones it bills on the final invoice.
    */
   public previewCancellation(
     idOrExternalId: string,

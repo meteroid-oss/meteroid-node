@@ -76,6 +76,7 @@ export const EventType = {
   FeatureRequestResolved: "feature_request.resolved",
   AlertTriggered: "alert.triggered",
   SubscriptionRenewalUpcoming: "subscription.renewal_upcoming",
+  InvoiceFinalizeFailed: "invoice.finalize_failed",
   EntitlementOverrideEndingSoon: "entitlement.override_ending_soon",
   EntitlementOverrideEnded: "entitlement.override_ended",
   SubscriptionTrialEndingSoon: "subscription.trial_ending_soon",

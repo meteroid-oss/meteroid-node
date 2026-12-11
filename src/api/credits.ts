@@ -120,8 +120,7 @@ export class Credits {
    * Sells credit: `charge` bills a saved payment method now (or answers a `checkout_url` without
    * one), `send_invoice` grants it once the invoice is paid. Credit pays usage from when it takes
    * effect: usage of a period that ended before it, back-billed later, stays due (back-billed fixed
-   * fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`
-   * (`PATCH /api/v2/credit-units/{id_or_code}`).
+   * fees are paid). An `Idempotency-Key` is required. A credit unit is sold once it has a `product`.
    */
   public createTopUp(
     idOrExternalId: string,
