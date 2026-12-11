@@ -31,6 +31,11 @@ export interface Metric {
   breakdownBy?: string | undefined;
   /** Unique per tenant, immutable: what paths and references name the metric by. */
   code: string;
+  /**
+   * Its usage is an amount of money in the subscription's currency: in whole units, or in
+   * cents with a unit conversion factor of 100. Required to bill it as a percentage.
+   */
+  countsMoney: boolean;
   createdAt: Date;
   description?: string | undefined;
   /** The code the usage events it reads carry; several metrics may read one. */
@@ -64,6 +69,7 @@ export const MetricSerializer = {
         "attributed_to",
         "breakdown_by",
         "code",
+        "counts_money",
         "created_at",
         "description",
         "event_code",
@@ -95,6 +101,7 @@ export const MetricSerializer = {
           ? decodeString(json["breakdown_by"], path, "breakdown_by")
           : undefined,
       code: decodeString(json["code"], path, "code"),
+      countsMoney: decodeBoolean(json["counts_money"], path, "counts_money"),
       createdAt: decodeDateTime(json["created_at"], path, "created_at"),
       description:
         json["description"] != null
@@ -149,6 +156,7 @@ export const MetricSerializer = {
         "attributedTo",
         "breakdownBy",
         "code",
+        "countsMoney",
         "createdAt",
         "description",
         "eventCode",
@@ -168,6 +176,7 @@ export const MetricSerializer = {
       attributed_to: AttributedToSerializer.serialize(value.attributedTo),
       breakdown_by: value.breakdownBy,
       code: value.code,
+      counts_money: value.countsMoney,
       created_at: value.createdAt,
       description: value.description,
       event_code: value.eventCode,

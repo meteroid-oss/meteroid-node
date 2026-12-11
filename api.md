@@ -221,6 +221,7 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | --- | --- | --- |
 | `client.customers.paymentMethods.list(idOrExternalId: string, options?: CustomersPaymentMethodsListOptions): PagePromise<PaymentMethodList, PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods` | [`PaymentMethodList`](src/models/paymentMethodList.ts) pages of [`PaymentMethod`](src/models/paymentMethod.ts) |
 | `client.customers.paymentMethods.retrieve(idOrExternalId: string, id: string): APIPromise<PaymentMethod>` | `GET /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | [`PaymentMethod`](src/models/paymentMethod.ts) |
+| `client.customers.paymentMethods.delete(idOrExternalId: string, id: string): APIPromise<void>` | `DELETE /api/v2/customers/{id_or_external_id}/payment-methods/{id}` | nothing |
 
 ## Entitlements
 

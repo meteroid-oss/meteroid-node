@@ -24,3 +24,15 @@ test("customers.payment_methods.retrieve", async () => {
     "GET /api/v2/customers/id_or_external_id/payment-methods/id",
   ]);
 });
+
+test("customers.payment_methods.delete", async () => {
+  const { client, requests } = mock({
+    status: 204,
+    contentType: null,
+    body: "",
+  });
+  await client.customers.paymentMethods.delete("id_or_external_id", "id");
+  assert.deepEqual(requests, [
+    "DELETE /api/v2/customers/id_or_external_id/payment-methods/id",
+  ]);
+});

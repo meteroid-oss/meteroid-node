@@ -13,7 +13,7 @@ test("metrics.list", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"data":[{"aggregation":"mean","archived":true,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_42"},"filters":[{"op":"in","property":"sample","values":["sample"]}],"id":"billable_metric_id_23","name":"sample"}],"has_more":true,"next_cursor":"sample"}',
+    body: '{"data":[{"aggregation":"mean","archived":true,"attributed_to":{"type":"customer"},"code":"sample","counts_money":true,"created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_83"},"filters":[{"op":"not_equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_67","name":"sample"}],"has_more":true,"next_cursor":"sample"}',
   });
   await client.metrics.list();
   assert.deepEqual(requests, ["GET /api/v2/metrics"]);
@@ -23,7 +23,7 @@ test("metrics.create", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
   });
   await client.metrics.create(
     CreateMetricSerializer.parse(parseJson('{"aggregation":"max","name":"sample"}'))
@@ -35,7 +35,7 @@ test("metrics.retrieve", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
   });
   await client.metrics.retrieve("id_or_code");
   assert.deepEqual(requests, ["GET /api/v2/metrics/id_or_code"]);
@@ -45,7 +45,7 @@ test("metrics.update", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
   });
   await client.metrics.update(
     "id_or_code",
@@ -58,7 +58,7 @@ test("metrics.archive", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
   });
   await client.metrics.archive("id_or_code");
   assert.deepEqual(requests, ["POST /api/v2/metrics/id_or_code/archive"]);
@@ -81,7 +81,7 @@ test("metrics.unarchive", async () => {
   const { client, requests } = mock({
     status: 200,
     contentType: "application/json",
-    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","created_at":"2023-12-31T23:59:59.999-05:30","event_code":"sample","family":{"code":"sample","id":"product_family_id_17"},"filters":[{"op":"equal","property":"sample","values":["sample"]}],"id":"billable_metric_id_83","name":"sample"}',
+    body: '{"aggregation":"max","archived":false,"attributed_to":{"type":"customer"},"code":"sample","counts_money":false,"created_at":"2024-03-15T10:30:45.123+02:00","event_code":"sample","family":{"code":"sample","id":"product_family_id_8"},"filters":[{"op":"not_in","property":"sample","values":["sample"]}],"id":"billable_metric_id_31","name":"sample"}',
   });
   await client.metrics.unarchive("id_or_code");
   assert.deepEqual(requests, ["POST /api/v2/metrics/id_or_code/unarchive"]);

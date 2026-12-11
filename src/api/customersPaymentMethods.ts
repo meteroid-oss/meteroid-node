@@ -38,7 +38,7 @@ export class CustomersPaymentMethods {
    * List a customer's payment methods
    *
    * The instruments the customer saved and has not removed, newest first unless `order=asc`,
-   * paged by cursor. Read only: a customer adds one through checkout or the portal.
+   * paged by cursor. A customer adds one through checkout or the portal.
    *
    * Await it for the first page: the response body, its properties read on the page, with
    * `items`, `hasNextPage()`, `getNextPage()` and `iterPages()`. Or iterate it with `for await`
@@ -101,5 +101,27 @@ export class CustomersPaymentMethods {
     request.setPathParam("id_or_external_id", idOrExternalId);
     request.setPathParam("id", id);
     return request.send(this.requestCtx, PaymentMethodSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Remove a customer's payment method
+   *
+   * Detaches it at the payment provider, which can no longer charge it. When it was the default,
+   * the customer's newest usable method becomes the default. A subscription it paid falls back to
+   * the customer's other methods, or to dunning when none is left. Removing it again is a no-op.
+   */
+  public delete(
+    idOrExternalId: string,
+    id: string,
+    requestOptions?: RequestOptions
+  ): APIPromise<void> {
+    const request = new MeteroidRequest(
+      "DELETE",
+      "/api/v2/customers/{id_or_external_id}/payment-methods/{id}"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setPathParam("id", id);
+    return request.sendNoResponseBody(this.requestCtx, requestOptions);
   }
 }

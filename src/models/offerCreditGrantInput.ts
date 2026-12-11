@@ -1,6 +1,6 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeObject, decodePath, decodeString } from "../decode.js";
+import { decodeMap, decodeObject, decodePath, decodeString } from "../decode.js";
 import { type CreditScope, CreditScopeSerializer } from "./creditScope.js";
 import {
   type OfferGrantWindowInput,
@@ -10,6 +10,8 @@ import {
 export interface OfferCreditGrantInput {
   /** Positive, in the major unit of `currency`. */
   amountDecimal: string;
+  /** The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it. */
+  amountsDecimal?: { [key: string]: string } | undefined;
   /** ISO 4217. */
   currency: string;
   /** `customer` when left out. */
@@ -24,8 +26,24 @@ export const OfferCreditGrantInputSerializer = {
   parse(json: any, path = "$"): OfferCreditGrantInput {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, ["amount_decimal", "currency", "scope", "type", "window"]),
+      ...extraProperties(json, [
+        "amount_decimal",
+        "amounts_decimal",
+        "currency",
+        "scope",
+        "type",
+        "window",
+      ]),
       amountDecimal: decodeString(json["amount_decimal"], path, "amount_decimal"),
+      amountsDecimal:
+        json["amounts_decimal"] != null
+          ? decodeMap(
+              json["amounts_decimal"],
+              path,
+              "amounts_decimal",
+              (entry: any, p: string, key: string) => decodeString(entry, p, key)
+            )
+          : undefined,
       currency: decodeString(json["currency"], path, "currency"),
       scope:
         json["scope"] != null
@@ -44,8 +62,16 @@ export const OfferCreditGrantInputSerializer = {
 
   serialize(value: OfferCreditGrantInput): any {
     return {
-      ...extraProperties(value, ["amountDecimal", "currency", "scope", "type", "window"]),
+      ...extraProperties(value, [
+        "amountDecimal",
+        "amountsDecimal",
+        "currency",
+        "scope",
+        "type",
+        "window",
+      ]),
       amount_decimal: value.amountDecimal,
+      amounts_decimal: value.amountsDecimal,
       currency: value.currency,
       scope:
         value.scope != null ? CreditScopeSerializer.serialize(value.scope) : value.scope,

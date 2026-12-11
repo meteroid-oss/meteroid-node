@@ -1,10 +1,21 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
+import {
+  decodeBoolean,
+  decodeList,
+  decodeObject,
+  decodePath,
+  decodeString,
+} from "../decode.js";
 import { type CardLevel, CardLevelSerializer } from "./cardLevel.js";
 import { type LevelsMore, LevelsMoreSerializer } from "./levelsMore.js";
 /** The usage levels a visitor picks between. */
 export interface CardLevels {
+  /**
+   * Its metric counts money: a level is an amount in the page's currency, its overage rate a
+   * share of the amount past it.
+   */
+  countsMoney: boolean;
   /** By the usage they include, smallest first. */
   levels: CardLevel[];
   /** What the charge counts, as its metric names it. */
@@ -28,6 +39,7 @@ export const CardLevelsSerializer = {
     decodeObject(json, path);
     return {
       ...extraProperties(json, [
+        "counts_money",
         "levels",
         "metric_name",
         "more",
@@ -35,6 +47,7 @@ export const CardLevelsSerializer = {
         "unit_plural",
         "unit_singular",
       ]),
+      countsMoney: decodeBoolean(json["counts_money"], path, "counts_money"),
       levels: decodeList(
         json["levels"],
         path,
@@ -65,6 +78,7 @@ export const CardLevelsSerializer = {
   serialize(value: CardLevels): any {
     return {
       ...extraProperties(value, [
+        "countsMoney",
         "levels",
         "metricName",
         "more",
@@ -72,6 +86,7 @@ export const CardLevelsSerializer = {
         "unitPlural",
         "unitSingular",
       ]),
+      counts_money: value.countsMoney,
       levels: value.levels.map((item: any) => CardLevelSerializer.serialize(item)),
       metric_name: value.metricName,
       more: value.more != null ? LevelsMoreSerializer.serialize(value.more) : undefined,
