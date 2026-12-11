@@ -98,6 +98,8 @@ export class FeatureRequests {
   /**
    * List feature requests
    *
+   * Plan feature.
+   *
    * Newest first unless `order=asc`; filter by status, customer or feature.
    *
    * Await it for the first page: the response body, its properties read on the page, with
@@ -149,6 +151,8 @@ export class FeatureRequests {
   /**
    * Create a feature request
    *
+   * Plan feature.
+   *
    * A customer asks for features (access, a trial with `trial_days`, or more of a limit with
    * `value`), a plan, an add-on or a product. It lands on the customer, open, and sends
    * `feature_request.created`.
@@ -165,7 +169,11 @@ export class FeatureRequests {
     return request.send(this.requestCtx, FeatureRequestSerializer.parse, requestOptions);
   }
 
-  /** Get a feature request */
+  /**
+   * Get a feature request
+   *
+   * Plan feature.
+   */
   public retrieve(
     id: string,
     requestOptions?: RequestOptions
@@ -178,6 +186,8 @@ export class FeatureRequests {
 
   /**
    * Accept a feature request
+   *
+   * Plan feature.
    *
    * Grants a customer override per feature in `grants` (every feature as asked when left out)
    * and sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
@@ -198,6 +208,8 @@ export class FeatureRequests {
 
   /**
    * Decline a feature request
+   *
+   * Plan feature.
    *
    * Sends `feature_request.resolved`. The customer is emailed only with `notify_customer`.
    */

@@ -57,7 +57,7 @@ export interface CreateCustomer {
   shippingAddress?: ShippingAddress | null | undefined;
   /**
    * On creation only: subscribes the customer to a product family's sign-up plan, both
-   * written or neither. Needs the portal self-service feature, and a restricted key the
+   * written or neither, where sign-up plans are available. A restricted key needs the
    * subscriptions write permission as well.
    */
   signup?: SignupInput | null | undefined;

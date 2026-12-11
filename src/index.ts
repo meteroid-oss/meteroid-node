@@ -302,6 +302,8 @@ export type { SubscriptionsAmendmentsCreateOptions } from "./api/subscriptionsAm
 export { SubscriptionsCoupons } from "./api/subscriptionsCoupons.js";
 export type { SubscriptionsCouponsRedeemOptions } from "./api/subscriptionsCoupons.js";
 export type { SubscriptionsCouponsEndOptions } from "./api/subscriptionsCoupons.js";
+export { SubscriptionsEndTermEarly } from "./api/subscriptionsEndTermEarly.js";
+export type { SubscriptionsEndTermEarlyCreateOptions } from "./api/subscriptionsEndTermEarly.js";
 export { SubscriptionsLevels } from "./api/subscriptionsLevels.js";
 export type { SubscriptionsLevelsUpdateOptions } from "./api/subscriptionsLevels.js";
 export { SubscriptionsPhases } from "./api/subscriptionsPhases.js";

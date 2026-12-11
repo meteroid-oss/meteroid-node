@@ -46,8 +46,8 @@ export interface PlanDraft {
   /** One "Standard" option when left out; 20 at most. */
   options?: OptionInput[] | undefined;
   /**
-   * Taken and ignored, so a version read is written back as is: written with
-   * `PUT …/draft/phases`, and kept from the version the draft replaces.
+   * Taken and ignored, so a version read is written back as is: kept from the version the
+   * draft replaces.
    */
   phases?: PlanPhase[] | null | undefined;
   /** The version's own, read-only: taken and ignored, so a version read is written back as is. */
@@ -55,8 +55,8 @@ export interface PlanDraft {
   /** Its prices include tax; `false` when left out. */
   taxInclusive?: boolean | undefined;
   /**
-   * Taken and ignored, so a version read is written back as is: written with
-   * `PUT …/draft/term`, and kept from the version the draft replaces.
+   * Taken and ignored, so a version read is written back as is: kept from the version the
+   * draft replaces.
    */
   term?: QuoteTerm | null | undefined;
 }
