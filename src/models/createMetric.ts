@@ -1,6 +1,12 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
+import {
+  decodeBoolean,
+  decodeList,
+  decodeObject,
+  decodePath,
+  decodeString,
+} from "../decode.js";
 import { type Aggregation, AggregationSerializer } from "./aggregation.js";
 import { type AttributedTo, AttributedToSerializer } from "./attributedTo.js";
 import { type Filter, FilterSerializer } from "./filter.js";
@@ -20,6 +26,11 @@ export interface CreateMetric {
   breakdownBy?: string | null | undefined;
   /** Unique per tenant, immutable; the event code, made unique (`-2`, `-3`…), when left out. */
   code?: string | null | undefined;
+  /**
+   * Its usage is an amount of money in the subscription's currency: in whole units, or in
+   * cents with a unit conversion factor of 100. Required to bill it as a percentage.
+   */
+  countsMoney?: boolean | undefined;
   description?: string | null | undefined;
   /**
    * The code the usage events it reads carry, immutable; `code` when left out. Several metrics
@@ -57,6 +68,7 @@ export const CreateMetricSerializer = {
         "attributed_to",
         "breakdown_by",
         "code",
+        "counts_money",
         "description",
         "event_code",
         "family",
@@ -89,6 +101,10 @@ export const CreateMetricSerializer = {
           : json["breakdown_by"],
       code:
         json["code"] != null ? decodeString(json["code"], path, "code") : json["code"],
+      countsMoney:
+        json["counts_money"] != null
+          ? decodeBoolean(json["counts_money"], path, "counts_money")
+          : undefined,
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
@@ -146,6 +162,7 @@ export const CreateMetricSerializer = {
         "attributedTo",
         "breakdownBy",
         "code",
+        "countsMoney",
         "description",
         "eventCode",
         "family",
@@ -165,6 +182,7 @@ export const CreateMetricSerializer = {
           : value.attributedTo,
       breakdown_by: value.breakdownBy,
       code: value.code,
+      counts_money: value.countsMoney,
       description: value.description,
       event_code: value.eventCode,
       family: value.family,

@@ -7925,7 +7925,7 @@ test("processing-fees-backbilled", { skip: SKIP }, async () => {
       "volume-metric",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}, ctx))))).withResponse();
+          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_charge_",{"$expr":"inputs.run"}]},"name":"Card volume","unit_plural":"dollars","unit_singular":"dollar"}, ctx))))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : MetricSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
@@ -8070,7 +8070,7 @@ test("negotiated-rates", { skip: SKIP }, async () => {
       "volume-metric",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}, ctx))))).withResponse();
+          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-ent-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_ent_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}, ctx))))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : MetricSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
@@ -8354,7 +8354,7 @@ test("disputed-fee-credit-note", { skip: SKIP }, async () => {
       "metric",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}, ctx))))).withResponse();
+          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-invoiced-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_invoice_paid_",{"$expr":"inputs.run"}]},"name":"Invoiced volume"}, ctx))))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : MetricSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),
@@ -9192,7 +9192,7 @@ test("negotiated-rate-estimate-licensed", { skip: SKIP }, async () => {
       "volume-metric",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}, ctx))))).withResponse();
+          const { data, response } = await client.metrics.create(CreateMetricSerializer.parse(parseJson(stringifyJson(resolve({"aggregation":"sum","aggregation_key":"amount","code":{"$concat":["pay-est-volume-",{"$expr":"inputs.run"}]},"counts_money":true,"event_code":{"$concat":["pay_est_charge_",{"$expr":"inputs.run"}]},"name":"Card volume"}, ctx))))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : MetricSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":201}]],"text":"$statusCode == 201"}], ctx),

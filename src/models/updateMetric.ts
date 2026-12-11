@@ -1,6 +1,12 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeList, decodeObject, decodePath, decodeString } from "../decode.js";
+import {
+  decodeBoolean,
+  decodeList,
+  decodeObject,
+  decodePath,
+  decodeString,
+} from "../decode.js";
 import { type AttributedTo, AttributedToSerializer } from "./attributedTo.js";
 import { type Filter, FilterSerializer } from "./filter.js";
 import { type UnitConversion, UnitConversionSerializer } from "./unitConversion.js";
@@ -16,6 +22,8 @@ export interface UpdateMetric {
    * (`403`) when usage breakdowns are not in the organization's plan.
    */
   breakdownBy?: string | null | undefined;
+  /** Refused while a percentage or a price from events bills the metric. */
+  countsMoney?: boolean | null | undefined;
   description?: string | null | undefined;
   /** Replaces every filter; `[]` removes them. */
   filters?: Filter[] | null | undefined;
@@ -36,6 +44,7 @@ export const UpdateMetricSerializer = {
       ...extraProperties(json, [
         "attributed_to",
         "breakdown_by",
+        "counts_money",
         "description",
         "filters",
         "name",
@@ -54,6 +63,10 @@ export const UpdateMetricSerializer = {
         json["breakdown_by"] != null
           ? decodeString(json["breakdown_by"], path, "breakdown_by")
           : json["breakdown_by"],
+      countsMoney:
+        json["counts_money"] != null
+          ? decodeBoolean(json["counts_money"], path, "counts_money")
+          : json["counts_money"],
       description:
         json["description"] != null
           ? decodeString(json["description"], path, "description")
@@ -93,6 +106,7 @@ export const UpdateMetricSerializer = {
       ...extraProperties(value, [
         "attributedTo",
         "breakdownBy",
+        "countsMoney",
         "description",
         "filters",
         "name",
@@ -105,6 +119,7 @@ export const UpdateMetricSerializer = {
           ? AttributedToSerializer.serialize(value.attributedTo)
           : value.attributedTo,
       breakdown_by: value.breakdownBy,
+      counts_money: value.countsMoney,
       description: value.description,
       filters:
         value.filters != null

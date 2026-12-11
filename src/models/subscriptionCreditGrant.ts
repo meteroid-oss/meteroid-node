@@ -1,6 +1,12 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
-import { decodeDateTime, decodeObject, decodePath, decodeString } from "../decode.js";
+import {
+  decodeDateTime,
+  decodeMap,
+  decodeObject,
+  decodePath,
+  decodeString,
+} from "../decode.js";
 import { type CreditGrantId, CreditGrantIdSerializer } from "./creditGrantId.js";
 import { type CreditScope, CreditScopeSerializer } from "./creditScope.js";
 import { type GrantDates, GrantDatesSerializer } from "./grantDates.js";
@@ -15,6 +21,8 @@ import {
 export interface SubscriptionCreditGrant {
   /** In the major unit of `currency`. */
   amountDecimal: string;
+  /** The amount in other currencies, by ISO 4217 code: a subscription in a currency with no amount is not given it. */
+  amountsDecimal?: { [key: string]: string } | undefined;
   appliedAt: Date;
   /** The credit grant funded; null until the subscription starts. */
   creditGrant: CreditGrantId | null;
@@ -38,6 +46,7 @@ export const SubscriptionCreditGrantSerializer = {
     return {
       ...extraProperties(json, [
         "amount_decimal",
+        "amounts_decimal",
         "applied_at",
         "credit_grant",
         "currency",
@@ -50,6 +59,15 @@ export const SubscriptionCreditGrantSerializer = {
         "window",
       ]),
       amountDecimal: decodeString(json["amount_decimal"], path, "amount_decimal"),
+      amountsDecimal:
+        json["amounts_decimal"] != null
+          ? decodeMap(
+              json["amounts_decimal"],
+              path,
+              "amounts_decimal",
+              (entry: any, p: string, key: string) => decodeString(entry, p, key)
+            )
+          : undefined,
       appliedAt: decodeDateTime(json["applied_at"], path, "applied_at"),
       creditGrant:
         json["credit_grant"] != null
@@ -85,6 +103,7 @@ export const SubscriptionCreditGrantSerializer = {
     return {
       ...extraProperties(value, [
         "amountDecimal",
+        "amountsDecimal",
         "appliedAt",
         "creditGrant",
         "currency",
@@ -97,6 +116,7 @@ export const SubscriptionCreditGrantSerializer = {
         "window",
       ]),
       amount_decimal: value.amountDecimal,
+      amounts_decimal: value.amountsDecimal,
       applied_at: value.appliedAt,
       credit_grant:
         value.creditGrant != null
