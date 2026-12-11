@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.2.0](https://github.com/meteroid-oss/meteroid-node/compare/v2.1.0...v2.2.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#51](https://github.com/meteroid-oss/meteroid-node/issues/51))
+* **api:** `GET /api/v2/metrics`: removed the required property `data/items/counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/metrics/{id_or_code}`: removed the required property `counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/pricing-pages/{family}`: removed the required property `cards/items/price/levels/counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/webhooks/events`: added `#/components/schemas/InvoiceFinalizeFailedEvent` to the `data/items/` response property `oneOf` list for the response status `200`
+* **api:** `GET /api/v2/webhooks/events`: removed the required property `data/items/oneOf[#/components/schemas/MetricArchivedEvent]/data/counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/webhooks/events`: removed the required property `data/items/oneOf[#/components/schemas/MetricCreatedEvent]/data/counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/webhooks/events`: removed the required property `data/items/oneOf[#/components/schemas/MetricUpdatedEvent]/data/counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/webhooks/events/{id}`: added `#/components/schemas/InvoiceFinalizeFailedEvent` to the response body `oneOf` list for the response status `200`
+* **api:** `GET /api/v2/webhooks/events/{id}`: removed the required property `oneOf[#/components/schemas/MetricArchivedEvent]/data/counts_money` from the response with the `200` status
+* **api:** `GET /api/v2/webhooks/events/{id}`: removed the required property `oneOf[#/components/schemas/MetricCreatedEvent]/data/counts_money` from the response with the `200` status
+* **api:** 8 more breaking changes
+
+### Features
+
+* **api:** `GET /api/v2/metrics/{id_or_code}`: removed the required property `counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/metrics`: removed the required property `data/items/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/pricing-pages/{family}`: removed the required property `cards/items/price/levels/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events/{id}`: added `#/components/schemas/InvoiceFinalizeFailedEvent` to the response body `oneOf` list for the response status `200` ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events/{id}`: removed the required property `oneOf[#/components/schemas/MetricArchivedEvent]/data/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events/{id}`: removed the required property `oneOf[#/components/schemas/MetricCreatedEvent]/data/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events`: added `#/components/schemas/InvoiceFinalizeFailedEvent` to the `data/items/` response property `oneOf` list for the response status `200` ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events`: removed the required property `data/items/oneOf[#/components/schemas/MetricArchivedEvent]/data/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events`: removed the required property `data/items/oneOf[#/components/schemas/MetricCreatedEvent]/data/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** `GET /api/v2/webhooks/events`: removed the required property `data/items/oneOf[#/components/schemas/MetricUpdatedEvent]/data/counts_money` from the response with the `200` status ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** 8 more breaking changes ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** update `GET /api/v2/credit-notes`, `GET /api/v2/credit-notes/{id}`, `GET /api/v2/invoices`, `GET /api/v2/invoices/{id}`, `GET /api/v2/metrics` and 55 more ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#51](https://github.com/meteroid-oss/meteroid-node/issues/51)) ([6e868a9](https://github.com/meteroid-oss/meteroid-node/commit/6e868a9c5e64c96d8ff8fe7020dcce55f7ac967d))
+
 ## [2.1.0](https://github.com/meteroid-oss/meteroid-node/compare/v2.0.1...v2.1.0) (2026-12-11)
 
 
