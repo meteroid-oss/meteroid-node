@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/meteroid-oss/meteroid-node/compare/v2.2.0...v2.3.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **api:** update SDKs to Meteroid API v2 2026-12-04 ([#53](https://github.com/meteroid-oss/meteroid-node/issues/53)) ([b0be406](https://github.com/meteroid-oss/meteroid-node/commit/b0be4068723e9de5a13b4a29473bbfdbc54fba8b))
+
 ## [2.2.0](https://github.com/meteroid-oss/meteroid-node/compare/v2.1.0...v2.2.0) (2026-12-11)
 
 
