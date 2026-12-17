@@ -22,6 +22,13 @@ export interface CreatePortalToken {
    */
   resource?: ResourceName | null | undefined;
   /**
+   * Your page to send the customer back to after a payment provider's own page (adding a card
+   * or a mandate, paying an invoice), with `meteroid_status=succeeded|processing|failed|canceled`.
+   * A hint for your UI: confirm through the API or a webhook. Without it, the customer stays on
+   * the portal.
+   */
+  returnUrl?: string | null | undefined;
+  /**
    * Every scope by default; `["read"]` for a token that only reads, e.g. to gate features in
    * a browser.
    */
@@ -33,7 +40,13 @@ export const CreatePortalTokenSerializer = {
   parse(json: any, path = "$"): CreatePortalToken {
     decodeObject(json, path);
     return {
-      ...extraProperties(json, ["attributes", "expires_in", "resource", "scopes"]),
+      ...extraProperties(json, [
+        "attributes",
+        "expires_in",
+        "resource",
+        "return_url",
+        "scopes",
+      ]),
       attributes:
         json["attributes"] != null
           ? decodeMap(
@@ -51,6 +64,10 @@ export const CreatePortalTokenSerializer = {
         json["resource"] != null
           ? ResourceNameSerializer.parse(json["resource"], decodePath(path, "resource"))
           : json["resource"],
+      returnUrl:
+        json["return_url"] != null
+          ? decodeString(json["return_url"], path, "return_url")
+          : json["return_url"],
       scopes:
         json["scopes"] != null
           ? decodeList(
@@ -66,13 +83,20 @@ export const CreatePortalTokenSerializer = {
 
   serialize(value: CreatePortalToken): any {
     return {
-      ...extraProperties(value, ["attributes", "expiresIn", "resource", "scopes"]),
+      ...extraProperties(value, [
+        "attributes",
+        "expiresIn",
+        "resource",
+        "returnUrl",
+        "scopes",
+      ]),
       attributes: value.attributes,
       expires_in: value.expiresIn,
       resource:
         value.resource != null
           ? ResourceNameSerializer.serialize(value.resource)
           : value.resource,
+      return_url: value.returnUrl,
       scopes:
         value.scopes != null
           ? value.scopes.map((item: any) => PortalScopeSerializer.serialize(item))
