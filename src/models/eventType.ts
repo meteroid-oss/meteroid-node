@@ -17,6 +17,7 @@ export const EventType = {
   InvoicePaid: "invoice.paid",
   InvoiceVoided: "invoice.voided",
   InvoiceClosed: "invoice.closed",
+  InvoiceMarkedUncollectible: "invoice.marked_uncollectible",
   InvoiceConsolidated: "invoice.consolidated",
   InvoiceDeleted: "invoice.deleted",
   InvoiceAccountingPdfGenerated: "invoice.accounting_pdf_generated",

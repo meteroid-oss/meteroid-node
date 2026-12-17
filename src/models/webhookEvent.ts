@@ -124,6 +124,10 @@ import {
   type InvoiceFinalizedEvent,
   InvoiceFinalizedEventSerializer,
 } from "./invoiceFinalizedEvent.js";
+import {
+  type InvoiceMarkedUncollectibleEvent,
+  InvoiceMarkedUncollectibleEventSerializer,
+} from "./invoiceMarkedUncollectibleEvent.js";
 import { type InvoicePaidEvent, InvoicePaidEventSerializer } from "./invoicePaidEvent.js";
 import {
   type InvoiceVoidedEvent,
@@ -428,6 +432,10 @@ export interface WebhookEventInvoiceFinalizeFailed extends InvoiceFinalizeFailed
 export interface WebhookEventInvoiceFinalized extends InvoiceFinalizedEvent {
   type: "invoice.finalized";
 }
+export interface WebhookEventInvoiceMarkedUncollectible
+  extends InvoiceMarkedUncollectibleEvent {
+  type: "invoice.marked_uncollectible";
+}
 export interface WebhookEventInvoicePaid extends InvoicePaidEvent {
   type: "invoice.paid";
 }
@@ -633,6 +641,7 @@ export type WebhookEvent =
   | WebhookEventInvoiceDeleted
   | WebhookEventInvoiceFinalizeFailed
   | WebhookEventInvoiceFinalized
+  | WebhookEventInvoiceMarkedUncollectible
   | WebhookEventInvoicePaid
   | WebhookEventInvoiceVoided
   | WebhookEventMetricArchived
@@ -846,6 +855,11 @@ export const WebhookEventSerializer = {
         return {
           ...InvoiceFinalizedEventSerializer.parse(json, path),
           type: "invoice.finalized",
+        };
+      case "invoice.marked_uncollectible":
+        return {
+          ...InvoiceMarkedUncollectibleEventSerializer.parse(json, path),
+          type: "invoice.marked_uncollectible",
         };
       case "invoice.paid":
         return {
@@ -1274,6 +1288,11 @@ export const WebhookEventSerializer = {
         return {
           ...InvoiceFinalizedEventSerializer.serialize(value),
           type: "invoice.finalized",
+        };
+      case "invoice.marked_uncollectible":
+        return {
+          ...InvoiceMarkedUncollectibleEventSerializer.serialize(value),
+          type: "invoice.marked_uncollectible",
         };
       case "invoice.paid":
         return {
