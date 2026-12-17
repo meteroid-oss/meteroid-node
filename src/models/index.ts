@@ -697,6 +697,8 @@ export type { InvoiceLineInput } from "./invoiceLineInput.js";
 export { InvoiceLineInputSerializer } from "./invoiceLineInput.js";
 export type { InvoiceList } from "./invoiceList.js";
 export { InvoiceListSerializer } from "./invoiceList.js";
+export type { InvoiceMarkedUncollectibleEvent } from "./invoiceMarkedUncollectibleEvent.js";
+export { InvoiceMarkedUncollectibleEventSerializer } from "./invoiceMarkedUncollectibleEvent.js";
 export type { InvoicePaidEvent } from "./invoicePaidEvent.js";
 export { InvoicePaidEventSerializer } from "./invoicePaidEvent.js";
 export type { InvoicePayment } from "./invoicePayment.js";
