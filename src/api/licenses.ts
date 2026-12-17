@@ -62,8 +62,8 @@ export interface LicensesCreateOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The query and header parameters of `signOffline`. */
-export interface LicensesSignOfflineOptions {
+/** The query and header parameters of `revoke`. */
+export interface LicensesRevokeOptions {
   /**
    * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
    * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
@@ -74,8 +74,8 @@ export interface LicensesSignOfflineOptions {
   idempotencyKey?: string | undefined;
 }
 
-/** The query and header parameters of `revoke`. */
-export interface LicensesRevokeOptions {
+/** The query and header parameters of `signOffline`. */
+export interface LicensesSignOfflineOptions {
   /**
    * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
    * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
@@ -198,30 +198,6 @@ export class Licenses {
   }
 
   /**
-   * Sign an offline license
-   *
-   * Plan feature.
-   *
-   * A long-lived license for an air-gapped installation, signed from an existing license (to
-   * renew an offline license before it expires, say). Given an installation id, the license is
-   * bound to it; a license bound already is signed for its installation only. Answered this
-   * once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
-   */
-  public signOffline(
-    id: string,
-    signOfflineLicense: SignOfflineLicense,
-    options?: LicensesSignOfflineOptions,
-    requestOptions?: RequestOptions
-  ): APIPromise<OfflineLicense> {
-    const request = new MeteroidRequest("POST", "/api/v2/licenses/{id}/offline");
-
-    request.setPathParam("id", id);
-    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
-    request.setBody(SignOfflineLicenseSerializer.serialize(signOfflineLicense));
-    return request.send(this.requestCtx, OfflineLicenseSerializer.parse, requestOptions);
-  }
-
-  /**
    * Revoke a license
    *
    * Plan feature.
@@ -242,6 +218,30 @@ export class Licenses {
     request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
     request.setBody(RevokeLicenseSerializer.serialize(revokeLicense));
     return request.send(this.requestCtx, LicenseSerializer.parse, requestOptions);
+  }
+
+  /**
+   * Sign an offline license
+   *
+   * Plan feature.
+   *
+   * A long-lived license for an air-gapped installation, signed from an existing license (to
+   * renew an offline license before it expires, say). Given an installation id, the license is
+   * bound to it; a license bound already is signed for its installation only. Answered this
+   * once: a retry under the same `Idempotency-Key` answers no signed license; sign another.
+   */
+  public signOffline(
+    id: string,
+    signOfflineLicense: SignOfflineLicense,
+    options?: LicensesSignOfflineOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<OfflineLicense> {
+    const request = new MeteroidRequest("POST", "/api/v2/licenses/{id}/sign-offline");
+
+    request.setPathParam("id", id);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(SignOfflineLicenseSerializer.serialize(signOfflineLicense));
+    return request.send(this.requestCtx, OfflineLicenseSerializer.parse, requestOptions);
   }
 
   /**

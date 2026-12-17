@@ -112,7 +112,7 @@ import { RetentionReasonListSerializer } from "../../src/models/retentionReasonL
 import { RetentionSettingsSerializer } from "../../src/models/retentionSettings.js";
 import { RolloutSerializer } from "../../src/models/rollout.js";
 import { RolloutSubscriptionListSerializer } from "../../src/models/rolloutSubscriptionList.js";
-import { ScheduleSerializer } from "../../src/models/schedule.js";
+import { ScheduledChangeListSerializer } from "../../src/models/scheduledChangeList.js";
 import { ScheduleRolloutSerializer } from "../../src/models/scheduleRollout.js";
 import { SendQuoteSerializer } from "../../src/models/sendQuote.js";
 import { SentQuoteSerializer } from "../../src/models/sentQuote.js";
@@ -2354,10 +2354,10 @@ test("collab-downgrade-revoked", { skip: SKIP }, async () => {
       "scheduled",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.retrieve(str(resolve({"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
-          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduleSerializer.serialize(data))), headers: headersOf(response.headers) };
+          const { data, response } = await client.subscriptions.scheduledChanges.list(str(resolve({"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduledChangeListSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
-      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/changes/0/type == \"plan_change\""}], ctx),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/type == \"plan_change\""}], ctx),
       { afterMs: 0, limit: 0 }
     );
   await step(
@@ -2374,7 +2374,7 @@ test("collab-downgrade-revoked", { skip: SKIP }, async () => {
       "revoke",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.revoke(str(resolve({"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.downgrade.outputs.change"}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.scheduledChanges.revoke(str(resolve({"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.downgrade.outputs.change"}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/schedule/length","subject":"body","value":0}]],"text":"$response.body#/schedule/length == 0"},{"any":[[{"op":"==","pointer":"/add_ons/length","subject":"body","value":1}]],"text":"$response.body#/add_ons/length == 1"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":19400}]],"text":"$response.body#/mrr/amount == 19400"}], ctx),
@@ -2384,10 +2384,10 @@ test("collab-downgrade-revoked", { skip: SKIP }, async () => {
       "nothing-scheduled",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.retrieve(str(resolve({"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
-          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduleSerializer.serialize(data))), headers: headersOf(response.headers) };
+          const { data, response } = await client.subscriptions.scheduledChanges.list(str(resolve({"$concat":["collab-downgrade-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduledChangeListSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
-      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":0}]],"text":"$response.body#/changes/length == 0"}], ctx),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":0}]],"text":"$response.body#/data/length == 0"}], ctx),
       { afterMs: 0, limit: 0 }
     );
   await step(
@@ -3042,10 +3042,10 @@ test("crm-negotiated-contract", { skip: SKIP }, async () => {
       "scheduled",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.retrieve(str(resolve({"$concat":["crm-deal-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
-          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduleSerializer.serialize(data))), headers: headersOf(response.headers) };
+          const { data, response } = await client.subscriptions.scheduledChanges.list(str(resolve({"$concat":["crm-deal-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduledChangeListSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
-      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/changes/0/type == \"amendment\""}], ctx),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/data/0/type == \"amendment\""}], ctx),
       { afterMs: 0, limit: 0 }
     );
   await step(
@@ -6540,17 +6540,17 @@ test("cloud-usage-levels", { skip: SKIP }, async () => {
       "schedule",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.retrieve(str(resolve({"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
-          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduleSerializer.serialize(data))), headers: headersOf(response.headers) };
+          const { data, response } = await client.subscriptions.scheduledChanges.list(str(resolve({"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduledChangeListSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
-      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/changes/0/type == \"amendment\""}], ctx),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"amendment"}]],"text":"$response.body#/data/0/type == \"amendment\""}], ctx),
       { afterMs: 0, limit: 0 }
     );
   await step(
       "keep-level",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.revoke(str(resolve({"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.level-down.outputs.scheduled"}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.scheduledChanges.revoke(str(resolve({"$concat":["cloud-lv-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.level-down.outputs.scheduled"}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/schedule/length","subject":"body","value":0}]],"text":"$response.body#/schedule/length == 0"},{"any":[[{"op":"==","pointer":"/levels/cloud_functions","subject":"body","value":"10000000"}]],"text":"$response.body#/levels/cloud_functions == \"10000000\""}], ctx),
@@ -10609,7 +10609,7 @@ test("contact-level-up-and-down", { skip: SKIP }, async () => {
       "revoke-down",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.revoke(str(resolve({"$concat":["em-grow-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.level-down.outputs.scheduled"}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.scheduledChanges.revoke(str(resolve({"$concat":["em-grow-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.level-down.outputs.scheduled"}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/schedule/length","subject":"body","value":0}]],"text":"$response.body#/schedule/length == 0"}], ctx),
@@ -12191,10 +12191,10 @@ test("downgrade-then-stay", { skip: SKIP }, async () => {
       "schedule",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.retrieve(str(resolve({"$concat":["cs-noah-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
-          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduleSerializer.serialize(data))), headers: headersOf(response.headers) };
+          const { data, response } = await client.subscriptions.scheduledChanges.list(str(resolve({"$concat":["cs-noah-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : ScheduledChangeListSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
-      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/changes/length","subject":"body","value":1}]],"text":"$response.body#/changes/length == 1"},{"any":[[{"op":"==","pointer":"/changes/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/changes/0/type == \"plan_change\""},{"any":[[{"op":"==","pointer":"/changes/0/id","subject":"body","value":{"$expr":"steps.to-duo.outputs.scheduled"}}]],"text":"$response.body#/changes/0/id == $steps.to-duo.outputs.scheduled"}], ctx),
+      resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/data/length","subject":"body","value":1}]],"text":"$response.body#/data/length == 1"},{"any":[[{"op":"==","pointer":"/data/0/type","subject":"body","value":"plan_change"}]],"text":"$response.body#/data/0/type == \"plan_change\""},{"any":[[{"op":"==","pointer":"/data/0/id","subject":"body","value":{"$expr":"steps.to-duo.outputs.scheduled"}}]],"text":"$response.body#/data/0/id == $steps.to-duo.outputs.scheduled"}], ctx),
       { afterMs: 0, limit: 0 }
     );
   await step(
@@ -12231,7 +12231,7 @@ test("downgrade-then-stay", { skip: SKIP }, async () => {
       "revoke",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.schedule.revoke(str(resolve({"$concat":["cs-noah-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.to-duo.outputs.scheduled"}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.scheduledChanges.revoke(str(resolve({"$concat":["cs-noah-",{"$expr":"inputs.run"}]}, ctx)), str(resolve({"$expr":"steps.to-duo.outputs.scheduled"}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : SubscriptionSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/schedule/length","subject":"body","value":0}]],"text":"$response.body#/schedule/length == 0"},{"any":[[{"op":"==","pointer":"/mrr/amount","subject":"body","value":1999}]],"text":"$response.body#/mrr/amount == 1999"}], ctx),
@@ -14457,7 +14457,7 @@ test("clock-term-renews-with-uplift", { skip: SKIP }, async () => {
       "term-moved",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["tc-uplift-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["tc-uplift-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"!=","pointer":"/term/term_end","subject":"body","value":{"$expr":"steps.subscribe.outputs.renewal"}}]],"text":"$response.body#/term/term_end != $steps.subscribe.outputs.renewal"}], ctx),
@@ -16521,7 +16521,7 @@ test("contract-ramp-licensed", { skip: SKIP }, async () => {
       "timeline",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":3}]],"text":"$response.body#/phases/length == 3"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Launch"}]],"text":"$response.body#/phases/0/label == \"Launch\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"20"}]],"text":"$response.body#/phases/0/charges/0/price == \"20\""},{"any":[[{"op":"==","pointer":"/phases/0/min_seats/0/seats","subject":"body","value":"10"}]],"text":"$response.body#/phases/0/min_seats/0/seats == \"10\""},{"any":[[{"op":"==","pointer":"/phases/0/promotions/length","subject":"body","value":2}]],"text":"$response.body#/phases/0/promotions/length == 2"},{"any":[[{"op":"==","pointer":"/phases/1/label","subject":"body","value":"Standard"}]],"text":"$response.body#/phases/1/label == \"Standard\""},{"any":[[{"op":"==","pointer":"/phases/2/label","subject":"body","value":"Scale"}]],"text":"$response.body#/phases/2/label == \"Scale\""},{"any":[[{"op":"==","pointer":"/phases/2/end_date","subject":"body","value":null}]],"text":"$response.body#/phases/2/end_date == null"},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":true}]],"text":"$response.body#/term/auto_renew == true"},{"any":[[{"op":"==","pointer":"/term/notice_days","subject":"body","value":30}]],"text":"$response.body#/term/notice_days == 30"}], ctx),
@@ -16534,7 +16534,7 @@ test("contract-ramp-licensed", { skip: SKIP }, async () => {
       "phases-follow-each-other",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-ramp-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/1/start_date","subject":"body","value":{"$expr":"steps.timeline.outputs.launch_end"}}]],"text":"$response.body#/phases/1/start_date == $steps.timeline.outputs.launch_end"}], ctx),
@@ -16625,7 +16625,7 @@ test("contract-trial-then-phases-licensed", { skip: SKIP }, async () => {
       "timeline",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-trial-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-trial-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":2}]],"text":"$response.body#/phases/length == 2"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Launch"}]],"text":"$response.body#/phases/0/label == \"Launch\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"20"}]],"text":"$response.body#/phases/0/charges/0/price == \"20\""},{"any":[[{"op":"==","pointer":"/phases/0/start_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.trial_end"}}]],"text":"$response.body#/phases/0/start_date == $steps.subscribe.outputs.trial_end"},{"any":[[{"op":"==","pointer":"/phases/1/label","subject":"body","value":"List"}]],"text":"$response.body#/phases/1/label == \"List\""},{"any":[[{"op":"==","pointer":"/phases/1/charges/0/price","subject":"body","value":"40"}]],"text":"$response.body#/phases/1/charges/0/price == \"40\""},{"any":[[{"op":"==","pointer":"/projection/invoices/0/date","subject":"body","value":{"$expr":"steps.subscribe.outputs.trial_end"}}]],"text":"$response.body#/projection/invoices/0/date == $steps.subscribe.outputs.trial_end"},{"any":[[{"op":"==","pointer":"/projection/invoices/0/total","subject":"body","value":10000}]],"text":"$response.body#/projection/invoices/0/total == 10000"},{"any":[[{"op":"==","pointer":"/projection/invoices/1/total","subject":"body","value":20000}]],"text":"$response.body#/projection/invoices/1/total == 20000"}], ctx),
@@ -16707,7 +16707,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "before",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":0}]],"text":"$response.body#/phases/length == 0"},{"any":[[{"op":"==","pointer":"/term","subject":"body","value":null}]],"text":"$response.body#/term == null"}], ctx),
@@ -16721,7 +16721,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "preview",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.preview(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"}]}, ctx))))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.preview(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"}]}, ctx))))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelinePreviewSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"!=","pointer":"/projection/total","subject":"body","value":{"$expr":"steps.before.outputs.total"}}]],"text":"$response.body#/projection/total != $steps.before.outputs.total"}], ctx),
@@ -16733,7 +16733,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "still-none",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":0}]],"text":"$response.body#/phases/length == 0"},{"any":[[{"op":"==","pointer":"/projection/total","subject":"body","value":{"$expr":"steps.before.outputs.total"}}]],"text":"$response.body#/projection/total == $steps.before.outputs.total"}], ctx),
@@ -16743,7 +16743,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "refused-batch",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.edit(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":false,"term_end":"2000-01-01"},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-edit-refused-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          const { data, response } = await client.subscriptions.timeline.edit(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":false,"term_end":"2000-01-01"},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-edit-refused-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":422}]],"text":"$statusCode == 422"}], ctx),
@@ -16753,7 +16753,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "unchanged",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":0}]],"text":"$response.body#/phases/length == 0"},{"any":[[{"op":"==","pointer":"/term","subject":"body","value":null}]],"text":"$response.body#/term == null"}], ctx),
@@ -16763,7 +16763,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "edit",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.edit(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          const { data, response } = await client.subscriptions.timeline.edit(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":1}]],"text":"$response.body#/phases/length == 1"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Year 1 price"}]],"text":"$response.body#/phases/0/label == \"Year 1 price\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"360"}]],"text":"$response.body#/phases/0/charges/0/price == \"360\""},{"any":[[{"op":"==","pointer":"/phases/0/start_date","subject":"body","value":{"$expr":"steps.subscribe.outputs.renewal"}}]],"text":"$response.body#/phases/0/start_date == $steps.subscribe.outputs.renewal"},{"any":[[{"op":"==","pointer":"/term/term_end","subject":"body","value":{"$expr":"steps.before.outputs.year_end"}}]],"text":"$response.body#/term/term_end == $steps.before.outputs.year_end"},{"any":[[{"op":"==","pointer":"/projection/total","subject":"body","value":{"$expr":"steps.preview.outputs.total"}}]],"text":"$response.body#/projection/total == $steps.preview.outputs.total"}], ctx),
@@ -16773,7 +16773,7 @@ test("contract-timeline-edit-licensed", { skip: SKIP }, async () => {
       "replay",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.edit(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          const { data, response } = await client.subscriptions.timeline.edit(str(resolve({"$concat":["ct-edit-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"phases":[{"charges":[{"plan_charge":{"$expr":"steps.subscribe.outputs.charge"},"price":"360"}],"label":"Year 1 price","start_date":{"$expr":"steps.subscribe.outputs.renewal"}}],"type":"set_phases"},{"term":{"auto_renew":true,"notice_days":0,"renewal_months":12,"term_end":{"$expr":"steps.before.outputs.year_end"}},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-edit-ramp-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"name":"idempotent-replayed","op":"==","subject":"header","value":"true"}]],"text":"$response.header.Idempotent-Replayed == \"true\""},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":1}]],"text":"$response.body#/phases/length == 1"}], ctx),
@@ -16896,7 +16896,7 @@ test("contract-quote-ramp-licensed", { skip: SKIP }, async () => {
       "subscription-timeline",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$expr":"steps.converted.outputs.subscription"}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$expr":"steps.converted.outputs.subscription"}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":2}]],"text":"$response.body#/phases/length == 2"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Onboarding"}]],"text":"$response.body#/phases/0/label == \"Onboarding\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"500"}]],"text":"$response.body#/phases/0/charges/0/price == \"500\""},{"any":[[{"op":"==","pointer":"/phases/1/label","subject":"body","value":"Full price"}]],"text":"$response.body#/phases/1/label == \"Full price\""},{"any":[[{"op":"==","pointer":"/phases/1/charges/0/price","subject":"body","value":"1000"}]],"text":"$response.body#/phases/1/charges/0/price == \"1000\""},{"any":[[{"op":"==","pointer":"/projection/invoices/0/total","subject":"body","value":150000}]],"text":"$response.body#/projection/invoices/0/total == 150000"},{"any":[[{"op":"==","pointer":"/projection/invoices/6/total","subject":"body","value":200000}]],"text":"$response.body#/projection/invoices/6/total == 200000"},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":true}]],"text":"$response.body#/term/auto_renew == true"},{"any":[[{"op":"==","pointer":"/term/notice_days","subject":"body","value":30}]],"text":"$response.body#/term/notice_days == 30"},{"any":[[{"op":"==","pointer":"/term/cancellation/type","subject":"body","value":"with_fee"}]],"text":"$response.body#/term/cancellation/type == \"with_fee\""},{"any":[[{"op":"==","pointer":"/term/cancellation/fee/amount","subject":"body","value":250000}]],"text":"$response.body#/term/cancellation/fee/amount == 250000"}], ctx),
@@ -16996,7 +16996,7 @@ test("contract-offer-mid-phase-licensed", { skip: SKIP }, async () => {
       "schedule-kept",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-offer-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-offer-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":2}]],"text":"$response.body#/phases/length == 2"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Launch"}]],"text":"$response.body#/phases/0/label == \"Launch\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"200"}]],"text":"$response.body#/phases/0/charges/0/price == \"200\""},{"any":[[{"op":"==","pointer":"/phases/1/label","subject":"body","value":"List"}]],"text":"$response.body#/phases/1/label == \"List\""},{"any":[[{"op":"==","pointer":"/phases/1/charges/0/price","subject":"body","value":"400"}]],"text":"$response.body#/phases/1/charges/0/price == \"400\""}], ctx),
@@ -17084,7 +17084,7 @@ test("contract-lock-in-licensed", { skip: SKIP }, async () => {
       "timeline",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-lock-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-lock-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":false}]],"text":"$response.body#/term/auto_renew == false"}], ctx),
@@ -17315,7 +17315,7 @@ test("contract-opt-out-notice-licensed", { skip: SKIP }, async () => {
       "timeline",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-notice-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-notice-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":true}]],"text":"$response.body#/term/auto_renew == true"},{"any":[[{"op":"==","pointer":"/term/notice_days","subject":"body","value":45}]],"text":"$response.body#/term/notice_days == 45"}], ctx),
@@ -17327,7 +17327,7 @@ test("contract-opt-out-notice-licensed", { skip: SKIP }, async () => {
       "opt-out-late",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.edit(str(resolve({"$concat":["ct-notice-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-notice-late-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          const { data, response } = await client.subscriptions.timeline.edit(str(resolve({"$concat":["ct-notice-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term"}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-notice-late-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":409}]],"text":"$statusCode == 409"},{"any":[[{"op":"==","pointer":"/code","subject":"body","value":"conflict"}]],"text":"$response.body#/code == \"conflict\""}], ctx),
@@ -17337,7 +17337,7 @@ test("contract-opt-out-notice-licensed", { skip: SKIP }, async () => {
       "opt-out-waived",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.edit(str(resolve({"$concat":["ct-notice-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term","waive_notice":{"reason":"Agreed with the account owner on the renewal call"}}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-notice-waived-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
+          const { data, response } = await client.subscriptions.timeline.edit(str(resolve({"$concat":["ct-notice-",{"$expr":"inputs.run"}]}, ctx)), TimelineEditSerializer.parse(parseJson(stringifyJson(resolve({"ops":[{"term":{"auto_renew":false,"term_end":{"$expr":"steps.timeline.outputs.term_end"}},"type":"set_term","waive_notice":{"reason":"Agreed with the account owner on the renewal call"}}]}, ctx)))), { idempotencyKey: str(resolve({"$concat":["ct-notice-waived-",{"$expr":"inputs.run"}]}, ctx)) }).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":false}]],"text":"$response.body#/term/auto_renew == false"}], ctx),
@@ -17450,7 +17450,7 @@ test("contract-plan-template-licensed", { skip: SKIP }, async () => {
       "timeline",
       () =>
         sdkCall(async () => {
-          const { data, response } = await client.subscriptions.phases.retrieve(str(resolve({"$concat":["ct-tpl-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
+          const { data, response } = await client.subscriptions.timeline.retrieve(str(resolve({"$concat":["ct-tpl-",{"$expr":"inputs.run"}]}, ctx))).withResponse();
           return { status: response.status, body: parseJson(stringifyJson(data === undefined || data === null ? null : TimelineSerializer.serialize(data))), headers: headersOf(response.headers) };
         }),
       resolve([{"any":[[{"op":"==","subject":"status","value":200}]],"text":"$statusCode == 200"},{"any":[[{"op":"==","pointer":"/phases/length","subject":"body","value":2}]],"text":"$response.body#/phases/length == 2"},{"any":[[{"op":"==","pointer":"/phases/0/label","subject":"body","value":"Launch"}]],"text":"$response.body#/phases/0/label == \"Launch\""},{"any":[[{"op":"==","pointer":"/phases/0/charges/0/price","subject":"body","value":"20"}]],"text":"$response.body#/phases/0/charges/0/price == \"20\""},{"any":[[{"op":"==","pointer":"/phases/1/label","subject":"body","value":"List"}]],"text":"$response.body#/phases/1/label == \"List\""},{"any":[[{"op":"==","pointer":"/term/auto_renew","subject":"body","value":false}]],"text":"$response.body#/term/auto_renew == false"},{"any":[[{"op":"==","pointer":"/term/cancellation/type","subject":"body","value":"at_term_end"}]],"text":"$response.body#/term/cancellation/type == \"at_term_end\""},{"any":[[{"op":"==","pointer":"/projection/invoices/0/total","subject":"body","value":60000}]],"text":"$response.body#/projection/invoices/0/total == 60000"},{"any":[[{"op":"==","pointer":"/projection/invoices/1/total","subject":"body","value":60000}]],"text":"$response.body#/projection/invoices/1/total == 60000"},{"any":[[{"op":"==","pointer":"/projection/invoices/2/total","subject":"body","value":70000}]],"text":"$response.body#/projection/invoices/2/total == 70000"}], ctx),

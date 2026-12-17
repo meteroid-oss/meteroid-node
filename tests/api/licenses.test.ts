@@ -4,8 +4,8 @@ import { test } from "node:test";
 import {
   parseJson,
   CreateLicenseSerializer,
-  SignOfflineLicenseSerializer,
   RevokeLicenseSerializer,
+  SignOfflineLicenseSerializer,
 } from "../../src/index.js";
 import { mock } from "./mock.js";
 
@@ -49,6 +49,16 @@ test("licenses.retrieve_activation_code", async () => {
   assert.deepEqual(requests, ["GET /api/v2/licenses/id/activation-code"]);
 });
 
+test("licenses.revoke", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer":{"id":"customer_id_19","name":"sample"},"delivery":"offline","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_13","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":true,"status":"pending","subscription":{"id":"subscription_id_88"},"validity_days":-123456789}',
+  });
+  await client.licenses.revoke("id", RevokeLicenseSerializer.parse(parseJson("{}")));
+  assert.deepEqual(requests, ["POST /api/v2/licenses/id/revoke"]);
+});
+
 test("licenses.sign_offline", async () => {
   const { client, requests } = mock({
     status: 200,
@@ -59,17 +69,7 @@ test("licenses.sign_offline", async () => {
     "id",
     SignOfflineLicenseSerializer.parse(parseJson("{}"))
   );
-  assert.deepEqual(requests, ["POST /api/v2/licenses/id/offline"]);
-});
-
-test("licenses.revoke", async () => {
-  const { client, requests } = mock({
-    status: 200,
-    contentType: "application/json",
-    body: '{"auto_issued":false,"created_at":"2024-03-15T10:30:45.123+02:00","customer":{"id":"customer_id_19","name":"sample"},"delivery":"offline","ephemeral_hours":-2147483648,"has_activation_code":true,"id":"license_id_13","instance_id":"sample","last_refreshed_at":"2023-12-31T23:59:59.999-05:30","metadata":{"alpha":"sample"},"revoked_at":"2023-12-31T23:59:59.999-05:30","revoked_immediately":true,"status":"pending","subscription":{"id":"subscription_id_88"},"validity_days":-123456789}',
-  });
-  await client.licenses.revoke("id", RevokeLicenseSerializer.parse(parseJson("{}")));
-  assert.deepEqual(requests, ["POST /api/v2/licenses/id/revoke"]);
+  assert.deepEqual(requests, ["POST /api/v2/licenses/id/sign-offline"]);
 });
 
 test("licenses.list_signing_keys", async () => {
