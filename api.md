@@ -15,7 +15,7 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 `blob()` or `text()` read it whole, `for await` and `body` stream its chunks. In Node.js,
 `await writeFile(path, response)` streams it to disk.
 
-[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions phases](#subscriptions-phases) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions schedule](#subscriptions-schedule) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
+[Add ons](#add-ons) · [Adoption](#adoption) · [Ai](#ai) · [Cancellation flow](#cancellation-flow) · [Cancellation flow retention offers](#cancellation-flow-retention-offers) · [Cancellation flow retention reasons](#cancellation-flow-retention-reasons) · [Checkout sessions](#checkout-sessions) · [Connected accounts](#connected-accounts) · [Coupons](#coupons) · [Credit notes](#credit-notes) · [Credit units](#credit-units) · [Credits](#credits) · [Credits grants](#credits-grants) · [Credits wallets](#credits-wallets) · [Custom property definitions](#custom-property-definitions) · [Customers](#customers) · [Customers payment methods](#customers-payment-methods) · [Entitlements](#entitlements) · [Entitlements overrides](#entitlements-overrides) · [Events](#events) · [Feature requests](#feature-requests) · [Features](#features) · [Invoices](#invoices) · [Invoices payments](#invoices-payments) · [Invoicing entities](#invoicing-entities) · [Licenses](#licenses) · [Managed quantities](#managed-quantities) · [Me](#me) · [Metrics](#metrics) · [Oauth apps](#oauth-apps) · [Offers](#offers) · [Plans](#plans) · [Plans draft](#plans-draft) · [Plans entitlements](#plans-entitlements) · [Pricing pages](#pricing-pages) · [Product families](#product-families) · [Products](#products) · [Quotes](#quotes) · [Rate cards](#rate-cards) · [Resource types](#resource-types) · [Resources](#resources) · [Rollouts](#rollouts) · [Spend limits](#spend-limits) · [Subscriptions](#subscriptions) · [Subscriptions amendments](#subscriptions-amendments) · [Subscriptions coupons](#subscriptions-coupons) · [Subscriptions end term early](#subscriptions-end-term-early) · [Subscriptions levels](#subscriptions-levels) · [Subscriptions plan change](#subscriptions-plan-change) · [Subscriptions quantities](#subscriptions-quantities) · [Subscriptions scheduled changes](#subscriptions-scheduled-changes) · [Subscriptions timeline](#subscriptions-timeline) · [Subscriptions trial](#subscriptions-trial) · [Tenant api](#tenant-api) · [Usage](#usage) · [Usage costs api](#usage-costs-api) · [Usage events](#usage-events) · [Webhooks](#webhooks) · [Webhooks deliveries](#webhooks-deliveries) · [Webhooks endpoints](#webhooks-endpoints) · [Webhooks events](#webhooks-events)
 
 ## Add ons
 
@@ -336,8 +336,8 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | `client.licenses.create(createLicense: CreateLicense, options?: LicensesCreateOptions): APIPromise<IssuedLicenseResponse>` | `POST /api/v2/licenses` | [`IssuedLicenseResponse`](src/models/issuedLicenseResponse.ts) |
 | `client.licenses.retrieve(id: string): APIPromise<License>` | `GET /api/v2/licenses/{id}` | [`License`](src/models/license.ts) |
 | `client.licenses.retrieveActivationCode(id: string): APIPromise<ActivationCode>` | `GET /api/v2/licenses/{id}/activation-code` | [`ActivationCode`](src/models/activationCode.ts) |
-| `client.licenses.signOffline(id: string, signOfflineLicense: SignOfflineLicense, options?: LicensesSignOfflineOptions): APIPromise<OfflineLicense>` | `POST /api/v2/licenses/{id}/offline` | [`OfflineLicense`](src/models/offlineLicense.ts) |
 | `client.licenses.revoke(id: string, revokeLicense: RevokeLicense, options?: LicensesRevokeOptions): APIPromise<License>` | `POST /api/v2/licenses/{id}/revoke` | [`License`](src/models/license.ts) |
+| `client.licenses.signOffline(id: string, signOfflineLicense: SignOfflineLicense, options?: LicensesSignOfflineOptions): APIPromise<OfflineLicense>` | `POST /api/v2/licenses/{id}/sign-offline` | [`OfflineLicense`](src/models/offlineLicense.ts) |
 | `client.licenses.listSigningKeys(): APIPromise<SigningKeys>` | `GET /api/v2/licensing/signing-keys` | [`SigningKeys`](src/models/signingKeys.ts) |
 
 ## Managed quantities
@@ -611,16 +611,6 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | `client.subscriptions.levels.update(idOrExternalId: string, product: string, changeLevel: ChangeLevel, options: SubscriptionsLevelsUpdateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}` | [`ChangeResult`](src/models/changeResult.ts) |
 | `client.subscriptions.levels.preview(idOrExternalId: string, product: string, changeLevel: ChangeLevel): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/levels/{product}/preview` | [`ChangePreview`](src/models/changePreview.ts) |
 
-### Subscriptions phases
-
-[`client.subscriptions.phases`](src/api/subscriptionsPhases.ts)
-
-| Method | Request | Returns |
-| --- | --- | --- |
-| `client.subscriptions.phases.retrieve(idOrExternalId: string, options?: SubscriptionsPhasesRetrieveOptions): APIPromise<Timeline>` | `GET /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.ts) |
-| `client.subscriptions.phases.edit(idOrExternalId: string, timelineEdit: TimelineEdit, options?: SubscriptionsPhasesEditOptions): APIPromise<Timeline>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases` | [`Timeline`](src/models/timeline.ts) |
-| `client.subscriptions.phases.preview(idOrExternalId: string, timelineEdit: TimelineEdit): APIPromise<TimelinePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/phases/preview` | [`TimelinePreview`](src/models/timelinePreview.ts) |
-
 ### Subscriptions plan change
 
 [`client.subscriptions.planChange`](src/api/subscriptionsPlanChange.ts)
@@ -639,14 +629,24 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | `client.subscriptions.quantities.update(idOrExternalId: string, quantity: string, changeQuantity: ChangeQuantity, options: SubscriptionsQuantitiesUpdateOptions): APIPromise<ChangeResult>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}` | [`ChangeResult`](src/models/changeResult.ts) |
 | `client.subscriptions.quantities.preview(idOrExternalId: string, quantity: string, changeQuantity: ChangeQuantity): APIPromise<ChangePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/quantities/{quantity}/preview` | [`ChangePreview`](src/models/changePreview.ts) |
 
-### Subscriptions schedule
+### Subscriptions scheduled changes
 
-[`client.subscriptions.schedule`](src/api/subscriptionsSchedule.ts)
+[`client.subscriptions.scheduledChanges`](src/api/subscriptionsScheduledChanges.ts)
 
 | Method | Request | Returns |
 | --- | --- | --- |
-| `client.subscriptions.schedule.retrieve(idOrExternalId: string): APIPromise<Schedule>` | `GET /api/v2/subscriptions/{id_or_external_id}/schedule` | [`Schedule`](src/models/schedule.ts) |
-| `client.subscriptions.schedule.revoke(idOrExternalId: string, id: string): APIPromise<Subscription>` | `DELETE /api/v2/subscriptions/{id_or_external_id}/schedule/{id}` | [`Subscription`](src/models/subscription.ts) |
+| `client.subscriptions.scheduledChanges.list(idOrExternalId: string): APIPromise<ScheduledChangeList>` | `GET /api/v2/subscriptions/{id_or_external_id}/scheduled-changes` | [`ScheduledChangeList`](src/models/scheduledChangeList.ts) |
+| `client.subscriptions.scheduledChanges.revoke(idOrExternalId: string, id: string): APIPromise<Subscription>` | `DELETE /api/v2/subscriptions/{id_or_external_id}/scheduled-changes/{id}` | [`Subscription`](src/models/subscription.ts) |
+
+### Subscriptions timeline
+
+[`client.subscriptions.timeline`](src/api/subscriptionsTimeline.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.subscriptions.timeline.retrieve(idOrExternalId: string, options?: SubscriptionsTimelineRetrieveOptions): APIPromise<Timeline>` | `GET /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](src/models/timeline.ts) |
+| `client.subscriptions.timeline.edit(idOrExternalId: string, timelineEdit: TimelineEdit, options?: SubscriptionsTimelineEditOptions): APIPromise<Timeline>` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline` | [`Timeline`](src/models/timeline.ts) |
+| `client.subscriptions.timeline.preview(idOrExternalId: string, timelineEdit: TimelineEdit): APIPromise<TimelinePreview>` | `POST /api/v2/subscriptions/{id_or_external_id}/timeline/preview` | [`TimelinePreview`](src/models/timelinePreview.ts) |
 
 ### Subscriptions trial
 

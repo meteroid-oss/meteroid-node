@@ -1389,12 +1389,12 @@ export { RolloutTrack, RolloutTrackSerializer } from "./rolloutTrack.js";
 export type { Rollover } from "./rollover.js";
 export { RolloverSerializer } from "./rollover.js";
 export { Rounding, RoundingSerializer } from "./rounding.js";
-export type { Schedule } from "./schedule.js";
-export { ScheduleSerializer } from "./schedule.js";
 export type { ScheduleRollout } from "./scheduleRollout.js";
 export { ScheduleRolloutSerializer } from "./scheduleRollout.js";
 export type { ScheduledChange } from "./scheduledChange.js";
 export { ScheduledChangeSerializer } from "./scheduledChange.js";
+export type { ScheduledChangeList } from "./scheduledChangeList.js";
+export { ScheduledChangeListSerializer } from "./scheduledChangeList.js";
 export {
   ScheduledChangeType,
   ScheduledChangeTypeSerializer,

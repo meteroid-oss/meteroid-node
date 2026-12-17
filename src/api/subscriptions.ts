@@ -32,10 +32,10 @@ import { SubscriptionsAmendments } from "./subscriptionsAmendments.js";
 import { SubscriptionsCoupons } from "./subscriptionsCoupons.js";
 import { SubscriptionsEndTermEarly } from "./subscriptionsEndTermEarly.js";
 import { SubscriptionsLevels } from "./subscriptionsLevels.js";
-import { SubscriptionsPhases } from "./subscriptionsPhases.js";
 import { SubscriptionsPlanChange } from "./subscriptionsPlanChange.js";
 import { SubscriptionsQuantities } from "./subscriptionsQuantities.js";
-import { SubscriptionsSchedule } from "./subscriptionsSchedule.js";
+import { SubscriptionsScheduledChanges } from "./subscriptionsScheduledChanges.js";
+import { SubscriptionsTimeline } from "./subscriptionsTimeline.js";
 import { SubscriptionsTrial } from "./subscriptionsTrial.js";
 import type { APIPromise } from "../apiPromise.js";
 import { PagePromise } from "../pagination.js";
@@ -162,10 +162,10 @@ export class Subscriptions {
   private _coupons?: SubscriptionsCoupons;
   private _endTermEarly?: SubscriptionsEndTermEarly;
   private _levels?: SubscriptionsLevels;
-  private _phases?: SubscriptionsPhases;
   private _planChange?: SubscriptionsPlanChange;
   private _quantities?: SubscriptionsQuantities;
-  private _schedule?: SubscriptionsSchedule;
+  private _scheduledChanges?: SubscriptionsScheduledChanges;
+  private _timeline?: SubscriptionsTimeline;
   private _trial?: SubscriptionsTrial;
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
@@ -193,12 +193,6 @@ export class Subscriptions {
     return this._levels;
   }
 
-  /** The phases operations. */
-  public get phases(): SubscriptionsPhases {
-    this._phases ??= new SubscriptionsPhases(this.requestCtx);
-    return this._phases;
-  }
-
   /** The plan change operations. */
   public get planChange(): SubscriptionsPlanChange {
     this._planChange ??= new SubscriptionsPlanChange(this.requestCtx);
@@ -211,10 +205,16 @@ export class Subscriptions {
     return this._quantities;
   }
 
-  /** The schedule operations. */
-  public get schedule(): SubscriptionsSchedule {
-    this._schedule ??= new SubscriptionsSchedule(this.requestCtx);
-    return this._schedule;
+  /** The scheduled changes operations. */
+  public get scheduledChanges(): SubscriptionsScheduledChanges {
+    this._scheduledChanges ??= new SubscriptionsScheduledChanges(this.requestCtx);
+    return this._scheduledChanges;
+  }
+
+  /** The timeline operations. */
+  public get timeline(): SubscriptionsTimeline {
+    this._timeline ??= new SubscriptionsTimeline(this.requestCtx);
+    return this._timeline;
   }
 
   /** The trial operations. */
@@ -417,7 +417,7 @@ export class Subscriptions {
    * Revoke a cancellation
    *
    * Withdraws the cancellation waiting for its date: the subscription renews again. The same as
-   * `DELETE …/schedule/{id}` with the cancellation's id, without reading the schedule first.
+   * `DELETE …/scheduled-changes/{id}` with the cancellation's id, without listing them first.
    */
   public revokeCancellation(
     idOrExternalId: string,

@@ -14,13 +14,13 @@ import {
 } from "../request.js";
 
 /** The query and header parameters of `retrieve`. */
-export interface SubscriptionsPhasesRetrieveOptions {
+export interface SubscriptionsTimelineRetrieveOptions {
   /** How far the projection reads, 1 to 60 months; 12 by default. */
   months?: number | undefined;
 }
 
 /** The query and header parameters of `edit`. */
-export interface SubscriptionsPhasesEditOptions {
+export interface SubscriptionsTimelineEditOptions {
   /**
    * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
    * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
@@ -32,10 +32,10 @@ export interface SubscriptionsPhasesEditOptions {
 }
 
 /**
- * The subscriptions phases operations, reached through the client's `subscriptions.phases`, or on their own
+ * The subscriptions timeline operations, reached through the client's `subscriptions.timeline`, or on their own
  * from `createMeteroidContext(options)`, which bundles no other API.
  */
-export class SubscriptionsPhases {
+export class SubscriptionsTimeline {
   public constructor(private readonly requestCtx: MeteroidRequestContext) {}
 
   /**
@@ -51,12 +51,12 @@ export class SubscriptionsPhases {
    */
   public retrieve(
     idOrExternalId: string,
-    options?: SubscriptionsPhasesRetrieveOptions,
+    options?: SubscriptionsTimelineRetrieveOptions,
     requestOptions?: RequestOptions
   ): APIPromise<Timeline> {
     const request = new MeteroidRequest(
       "GET",
-      "/api/v2/subscriptions/{id_or_external_id}/phases"
+      "/api/v2/subscriptions/{id_or_external_id}/timeline"
     );
 
     request.setPathParam("id_or_external_id", idOrExternalId);
@@ -77,12 +77,12 @@ export class SubscriptionsPhases {
   public edit(
     idOrExternalId: string,
     timelineEdit: TimelineEdit,
-    options?: SubscriptionsPhasesEditOptions,
+    options?: SubscriptionsTimelineEditOptions,
     requestOptions?: RequestOptions
   ): APIPromise<Timeline> {
     const request = new MeteroidRequest(
       "POST",
-      "/api/v2/subscriptions/{id_or_external_id}/phases"
+      "/api/v2/subscriptions/{id_or_external_id}/timeline"
     );
 
     request.setPathParam("id_or_external_id", idOrExternalId);
@@ -106,7 +106,7 @@ export class SubscriptionsPhases {
   ): APIPromise<TimelinePreview> {
     const request = new MeteroidRequest(
       "POST",
-      "/api/v2/subscriptions/{id_or_external_id}/phases/preview"
+      "/api/v2/subscriptions/{id_or_external_id}/timeline/preview"
     );
 
     request.setPathParam("id_or_external_id", idOrExternalId);
