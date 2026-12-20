@@ -5,6 +5,7 @@ import {
   parseJson,
   CreateCustomerSerializer,
   UpdateCustomerSerializer,
+  PaymentMethodSetupInputSerializer,
   CreatePortalTokenSerializer,
 } from "../../src/index.js";
 import { mock } from "./mock.js";
@@ -60,6 +61,35 @@ test("customers.archive", async () => {
   });
   await client.customers.archive("id_or_external_id");
   assert.deepEqual(requests, ["POST /api/v2/customers/id_or_external_id/archive"]);
+});
+
+test("customers.list_payment_method_options", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"data":[{"available":false,"type":"direct_debit"}]}',
+  });
+  await client.customers.listPaymentMethodOptions("id_or_external_id");
+  assert.deepEqual(requests, [
+    "GET /api/v2/customers/id_or_external_id/payment-method-options",
+  ]);
+});
+
+test("customers.create_payment_method_setup", async () => {
+  const { client, requests } = mock({
+    status: 200,
+    contentType: "application/json",
+    body: '{"type":"direct_debit","url":"sample"}',
+  });
+  await client.customers.createPaymentMethodSetup(
+    "id_or_external_id",
+    PaymentMethodSetupInputSerializer.parse(
+      parseJson('{"return_url":"sample","type":"card"}')
+    )
+  );
+  assert.deepEqual(requests, [
+    "POST /api/v2/customers/id_or_external_id/payment-method-setups",
+  ]);
 });
 
 test("customers.create_portal_token", async () => {

@@ -968,6 +968,18 @@ export type { PaymentMethod } from "./paymentMethod.js";
 export { PaymentMethodSerializer } from "./paymentMethod.js";
 export type { PaymentMethodList } from "./paymentMethodList.js";
 export { PaymentMethodListSerializer } from "./paymentMethodList.js";
+export type { PaymentMethodOption } from "./paymentMethodOption.js";
+export { PaymentMethodOptionSerializer } from "./paymentMethodOption.js";
+export type { PaymentMethodOptionList } from "./paymentMethodOptionList.js";
+export { PaymentMethodOptionListSerializer } from "./paymentMethodOptionList.js";
+export type { PaymentMethodSetup } from "./paymentMethodSetup.js";
+export { PaymentMethodSetupSerializer } from "./paymentMethodSetup.js";
+export type { PaymentMethodSetupInput } from "./paymentMethodSetupInput.js";
+export { PaymentMethodSetupInputSerializer } from "./paymentMethodSetupInput.js";
+export {
+  PaymentMethodSetupType,
+  PaymentMethodSetupTypeSerializer,
+} from "./paymentMethodSetupType.js";
 export { PaymentMethodType, PaymentMethodTypeSerializer } from "./paymentMethodType.js";
 export type { PaymentMethods } from "./paymentMethods.js";
 export { PaymentMethodsSerializer } from "./paymentMethods.js";
