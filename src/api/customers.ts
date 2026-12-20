@@ -11,6 +11,18 @@ import {
 import { type Customer, CustomerSerializer } from "../models/customer.js";
 import { type CustomerList, CustomerListSerializer } from "../models/customerList.js";
 import type { Order } from "../models/order.js";
+import {
+  type PaymentMethodOptionList,
+  PaymentMethodOptionListSerializer,
+} from "../models/paymentMethodOptionList.js";
+import {
+  type PaymentMethodSetup,
+  PaymentMethodSetupSerializer,
+} from "../models/paymentMethodSetup.js";
+import {
+  type PaymentMethodSetupInput,
+  PaymentMethodSetupInputSerializer,
+} from "../models/paymentMethodSetupInput.js";
 import { type PortalToken, PortalTokenSerializer } from "../models/portalToken.js";
 import {
   type UpdateCustomer,
@@ -63,6 +75,18 @@ export interface CustomersCreateOptions {
 
 /** The query and header parameters of `archive`. */
 export interface CustomersArchiveOptions {
+  /**
+   * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
+   * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
+   * - Same key, other request: `422 idempotency_key_reused`.
+   * - First still running: `409 idempotency_request_in_progress`.
+   * - First applied, response lost: `409 idempotency_response_lost`; read the resource.
+   */
+  idempotencyKey?: string | undefined;
+}
+
+/** The query and header parameters of `createPaymentMethodSetup`. */
+export interface CustomersCreatePaymentMethodSetupOptions {
   /**
    * Makes a retry safe on operations whose `x-idempotency` is `required` (`400 idempotency_key_required` without it) or `optional`. Kept 24 hours.
    * - Same key and request: the first response is replayed (`Idempotent-Replayed: true`), or `409 idempotency_response_not_kept` if it was not kept (it held a secret, or was larger than 512 KB); read the resource by the problem's `id`.
@@ -234,6 +258,56 @@ export class Customers {
     request.setPathParam("id_or_external_id", idOrExternalId);
     request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
     return request.send(this.requestCtx, CustomerSerializer.parse, requestOptions);
+  }
+
+  /**
+   * List a customer's payment method options
+   *
+   * The payment methods the customer may set up with `POST …/payment-method-setups`, per the
+   * providers of their invoicing entity.
+   */
+  public listPaymentMethodOptions(
+    idOrExternalId: string,
+    requestOptions?: RequestOptions
+  ): APIPromise<PaymentMethodOptionList> {
+    const request = new MeteroidRequest(
+      "GET",
+      "/api/v2/customers/{id_or_external_id}/payment-method-options"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    return request.send(
+      this.requestCtx,
+      PaymentMethodOptionListSerializer.parse,
+      requestOptions
+    );
+  }
+
+  /**
+   * Start a payment method set-up
+   *
+   * The page to send the customer's browser to, to add a card or a direct debit mandate from your
+   * own UI. They come back to `return_url`.
+   */
+  public createPaymentMethodSetup(
+    idOrExternalId: string,
+    paymentMethodSetupInput: PaymentMethodSetupInput,
+    options?: CustomersCreatePaymentMethodSetupOptions,
+    requestOptions?: RequestOptions
+  ): APIPromise<PaymentMethodSetup> {
+    const request = new MeteroidRequest(
+      "POST",
+      "/api/v2/customers/{id_or_external_id}/payment-method-setups"
+    );
+
+    request.setPathParam("id_or_external_id", idOrExternalId);
+    request.setHeaderParam("Idempotency-Key", options?.idempotencyKey);
+    request.setBody(PaymentMethodSetupInputSerializer.serialize(paymentMethodSetupInput));
+    return request.send(
+      this.requestCtx,
+      PaymentMethodSetupSerializer.parse,
+      requestOptions
+    );
   }
 
   /**

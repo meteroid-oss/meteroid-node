@@ -161,6 +161,7 @@ export { Customers } from "./api/customers.js";
 export type { CustomersListOptions } from "./api/customers.js";
 export type { CustomersCreateOptions } from "./api/customers.js";
 export type { CustomersArchiveOptions } from "./api/customers.js";
+export type { CustomersCreatePaymentMethodSetupOptions } from "./api/customers.js";
 export type { CustomersCreatePortalTokenOptions } from "./api/customers.js";
 export type { CustomersUnarchiveOptions } from "./api/customers.js";
 export { CustomersPaymentMethods } from "./api/customersPaymentMethods.js";

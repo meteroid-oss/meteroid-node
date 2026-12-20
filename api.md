@@ -210,6 +210,8 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | `client.customers.retrieve(idOrExternalId: string): APIPromise<Customer>` | `GET /api/v2/customers/{id_or_external_id}` | [`Customer`](src/models/customer.ts) |
 | `client.customers.update(idOrExternalId: string, updateCustomer: UpdateCustomer): APIPromise<Customer>` | `PATCH /api/v2/customers/{id_or_external_id}` | [`Customer`](src/models/customer.ts) |
 | `client.customers.archive(idOrExternalId: string, options?: CustomersArchiveOptions): APIPromise<Customer>` | `POST /api/v2/customers/{id_or_external_id}/archive` | [`Customer`](src/models/customer.ts) |
+| `client.customers.listPaymentMethodOptions(idOrExternalId: string): APIPromise<PaymentMethodOptionList>` | `GET /api/v2/customers/{id_or_external_id}/payment-method-options` | [`PaymentMethodOptionList`](src/models/paymentMethodOptionList.ts) |
+| `client.customers.createPaymentMethodSetup(idOrExternalId: string, paymentMethodSetupInput: PaymentMethodSetupInput, options?: CustomersCreatePaymentMethodSetupOptions): APIPromise<PaymentMethodSetup>` | `POST /api/v2/customers/{id_or_external_id}/payment-method-setups` | [`PaymentMethodSetup`](src/models/paymentMethodSetup.ts) |
 | `client.customers.createPortalToken(idOrExternalId: string, createPortalToken: CreatePortalToken, options?: CustomersCreatePortalTokenOptions): APIPromise<PortalToken>` | `POST /api/v2/customers/{id_or_external_id}/portal-token` | [`PortalToken`](src/models/portalToken.ts) |
 | `client.customers.unarchive(idOrExternalId: string, options?: CustomersUnarchiveOptions): APIPromise<Customer>` | `POST /api/v2/customers/{id_or_external_id}/unarchive` | [`Customer`](src/models/customer.ts) |
 
