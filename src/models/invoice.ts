@@ -67,8 +67,8 @@ export interface Invoice {
   /** What coupons and discounts took off, before tax. */
   discount: number;
   /**
-   * When it is due: `invoice_date` plus `net_terms`, unless set by hand; absent on a draft
-   * whose due date is computed when it is issued.
+   * When it is due: `invoice_date` plus `net_terms`, unless the due date was overridden;
+   * `net_terms` then counts the days up to it.
    */
   dueDate?: string | undefined;
   /**
